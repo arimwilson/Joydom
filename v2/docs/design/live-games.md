@@ -303,9 +303,11 @@ the length, and then starts.
 The [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) decide how these
 look, including colors, type, and spacing. They cover the table, the waiting room,
 the scores between rounds, and the final scores, on a phone and on a desktop.
-Home, Join, and Rules weren't drawn, and neither were "Reconnecting" and "Let the
-computer play". Those follow the same look. The bar is easy to use, high design
-quality, a tight interface, and no extra text.
+The bar is easy to use, high design quality, a tight interface, and no extra text.
+
+These weren't drawn, and follow the same look: Home, Join, Rules, "Reconnecting",
+"Let the computer play", and what everyone but the host sees on the two score
+screens.
 
 | Screen | What it has to do |
 | --- | --- |
