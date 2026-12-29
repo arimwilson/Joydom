@@ -46,6 +46,7 @@ proposals in this doc.
 | Late arrivals | They take over a computer's seat right away, not at the next round | owner | Waiting could take a whole round, and it works the same way as coming back |
 | Seats | The order people joined, unless the host moves them | owner | Shuffling seats that the host can also arrange was confusing |
 | Walking button | It appears only when you're walking | owner | It's a fun quirk, not a trap |
+| Starting a round | Whoever holds the double plays it themselves | owner | You should feel in control of your play, even when you have no choice |
 | Passing | You tap Pass, even though it's the only thing you can do | owner | It works like Draw, and nobody wonders why they were skipped |
 | Layout | Lines on every screen | owner | Pinwheel comes with the themes |
 | Where rules run | Only on the server. The browser is told what fits | design | One copy of the rules, and nothing to trust in the browser |
@@ -145,10 +146,10 @@ aren't enough bones for everyone, the players with the lowest totals draw, with
 ties in seat order. This rule matters often: in random four-player games, about a
 third of rounds start on a lower double.
 
-**R3. First turn.** The game plays the starting double for whoever holds it, and
-it becomes the start of every line. That player must follow it on their own line
-if they can. If they can't, their turn ends with no draw and no penny. Play then
-goes clockwise.
+**R3. First turn.** Whoever holds the starting double goes first, and it's the only
+tile they can play. It becomes the start of every line. They must then follow it on
+their own line if they can. If they can't, their turn ends with no draw and no
+penny. Play then goes clockwise.
 
 **R4. What fits.** A tile fits a line if one side matches the line's end. You can
 play on your own line, or on any line with a penny.
@@ -175,7 +176,8 @@ R3's first turn is the only exception.
 
 **R9. What the table hears.** When you play on someone else's line, the game says
 "Could play on my own" if something left in your hand fits your own line, and
-"Can't play on my own" if not. It says so once, when your turn ends.
+"Can't play on my own" if not. It says so once, when your turn ends. If you can't
+follow the starting double, or a double on your own line, it says "Can't follow".
 
 Examples, starting with no penny on your line. Reece's line has one.
 
@@ -186,7 +188,7 @@ Examples, starting with no penny on your line. Reece's line has one.
 | 5 | 3 | You play 5-3 on Reece's. It was your only 5 | Yes | Can't play on my own |
 | 5 | 3 | Nothing fits, so you draw 5-3 and play it on Reece's | Yes | Can't play on my own |
 | 4 | 5 | You play 5-5 on Reece's, can't follow it, and still hold 4-2 | No | Could play on my own |
-| 5 | 3 | You play 5-5 on your own line and can't follow it | Yes | Nothing |
+| 5 | 3 | You play 5-5 on your own line and can't follow it | Yes | Can't follow |
 
 **R10. Walking.** You're walking when your turn has ended, you have one tile left,
 it fits your own line, and your line has no penny. You can say "Walking" from
@@ -246,7 +248,8 @@ show.
   someone adds it to the list.
 - **What everyone gets:** names, lines, pennies, tile counts, the number of bones
   left, whose turn it is, scores, who is connected, and recent events. An event
-  names a tile only if it was played. A draw is just "Reece drew".
+  names a tile only if it was played. A draw is just "Reece drew". Which double
+  starts the round is hidden until it's played.
 - **What only you get:** your tiles, which lines each of them fits, and whether
   you're walking.
 - **What nobody gets:** other hands, the order of the bone pile, and whether
@@ -330,8 +333,8 @@ interface, and no extra text.
 | Join | Before the game starts: who's here, and a box for your name. After: tap your name to come back, or type a name and take over a computer's seat. With no free seat: "You're in the next game". With no such game: "No game here" |
 | Waiting room | Who's here, share the link, the host's controls. Everyone else sees the length and "Waiting for Ari to start" |
 | Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, and "14 bones left" or "No bones left" |
-| Between rounds | Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
-| Final scores | Comes straight after the last round. The winner or winners, points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
+| Between rounds | Opens when you tap "See scores". Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
+| Final scores | Opens from "See scores" after the last round, in place of Between rounds. The winner or winners, points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
 | Rules | The rules page and Joyce's story |
 
 **The menu**, at the upper right of the table and the waiting room, holds Scores,
@@ -346,9 +349,9 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
   showing where it fits.
 - A line that's too long shows the starting double, then "+4" for the hidden tiles,
   then the latest ones. Tapping "+4" shows them all.
-- What the table is told, such as "Could play on my own", "Drew, can't play", or
-  "Passed", appears on that player's line. It stays until the next player plays, and
-  for at least 5 seconds.
+- What the table is told, such as "Could play on my own", "Can't follow", "Drew,
+  can't play", or "Passed", appears on that player's line. It stays until the next
+  player plays, and for at least 5 seconds.
 - "Call out" appears on the line of anyone else who has one tile left and hasn't
   said "Walking", between their turns, until you've used your call.
 - A disconnected player is marked "offline" beside their name. On their turn, "Let
@@ -358,10 +361,20 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
   smaller, so all eight lines fit on most phones. The smallest phones scroll a
   little.
 
+**Starting and ending a round**
+
+- Every line starts empty, and the starting double is the only tile its player can
+  pick. Once picked, it lights up at the head of every line, and a tap on any of them
+  plays it. Everyone else sees "Waiting for Reece".
+- When a round ends, the table stays up, with the last tile outlined. The title says
+  why: "Reece went out", "You went out", or "Nobody can play".
+- "See scores" is each person's own button, so they can look for as long as they
+  like. If the host starts the next round first, everyone goes to it.
+
 **Your hand**
 
-- The title above your hand says "Your turn" or "Waiting for Reece", and nothing
-  else.
+- During a round, the title above your hand says "Your turn" or "Waiting for Reece",
+  and nothing else.
 - Tiles are sorted by their bigger number, then their smaller one.
 - On your turn, tiles you can't play are gray and can't be picked. After a double
   you have to follow, only the tiles that match it can be.
@@ -378,8 +391,8 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
 
 **Everywhere**
 
-- The one button that moves the game along (Draw, Pass, Start game, Let the computer
-  play, Start round 3, Play again) is filled gold. Optional ones, such as Walking
+- The one button that moves the game along (Draw, Pass, See scores, Start game,
+  Let the computer play, Start round 3, Play again) is filled gold. Optional ones, such as Walking
   and Take back, are outlined.
 - Nothing depends on color alone.
 - **Errors** all go in one place: a message across the top of the screen, with a red
@@ -523,7 +536,7 @@ phone and a tablet or desktop.
 | 4. Lock the phone for a minute and unlock it | The desktop shows it as disconnected. The phone returns to the same tiles |
 | 5. Close the phone's browser on its turn and wait a minute | The desktop offers "Let the computer play". Tap it, and the game goes on |
 | 6. Open the link in a private tab on the phone and tap your name | You're back in your seat, and the table is told |
-| 7. Finish the round | Both screens show the same scores and the next double |
+| 7. Finish the round and tap "See scores" on each | Both screens show the same scores and the next double |
 | 8. Finish the game and tap "Play again" | Both are back in the waiting room at the same link |
 
 ## 13. Building it

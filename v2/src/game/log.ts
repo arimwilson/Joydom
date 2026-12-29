@@ -1,17 +1,14 @@
 // A game as readable text, for debugging. It shows every hand, so never send it to a player (§5).
 
-import { type Action, type Game, type Outcome, isDouble, lineEnd } from "./game";
+import { type Action, type Game, type Outcome, isDouble, lineEnd, linesFor } from "./game";
 import { viewFor } from "./view";
 
 /** The start of a round: what it took to find a starting double, and everyone's hand. */
 export function describeRound(game: Game): string {
   const text = [`Round ${game.startingDoubles.length} of ${game.rounds}`];
   for (const event of game.events) {
-    const { name } = game.players[event.seat];
-    if (event.type === "drew") text.push(`${name} draws, because nobody can start`);
-    if (event.type === "started") {
-      const cannotFollow = game.turn.seat !== event.seat;
-      text.push(`${name} starts with ${event.tile.join("-")}${cannotFollow ? ", can't follow it" : ""}`);
+    if (event.type === "drew") {
+      text.push(`${game.players[event.seat].name} draws, because nobody can start`);
     }
   }
   const hands = game.players.map((_, seat) => row(game, seat, "is dealt"));
@@ -34,6 +31,9 @@ function attempt(game: Game, seat: number, action: Action): string {
   const name = (other: number) => game.players[other]?.name;
   switch (action.type) {
     case "play":
+      if (!game.started && linesFor(game, seat, action.tile).length > 0) {
+        return `starts the round with ${action.tile.join("-")}`;
+      }
       return `plays ${action.tile.join("-")} on ${action.line === seat ? "own" : `${name(action.line)}'s`} line`;
     case "draw":
       return "draws";
@@ -106,7 +106,7 @@ const header = (game: Game) => columns(game, "", "", "Line ends", "Bones", "Hand
 
 function row(game: Game, seat: number, what: string): string {
   const { name } = game.players[seat];
-  const ends = game.players.map(({ penny }, line) => `${lineEnd(game, line)}${penny ? "¢" : " "}`);
+  const ends = game.players.map(({ penny }, line) => `${game.started ? lineEnd(game, line) : "-"}${penny ? "¢" : " "}`);
   const hand = viewFor(game, seat).hand.map(({ tile }) => tile.join("-"));
   return columns(game, name, what, ends.join(" "), String(game.bones.length), hand.join(" "));
 }

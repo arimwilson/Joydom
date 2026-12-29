@@ -29,7 +29,8 @@ export interface View {
   seat: number;
   round: number;
   rounds: number;
-  startingDouble: number;
+  /** Null until it's played, since it's still in someone's hand. */
+  startingDouble: number | null;
   /** The seat whose turn it is, or null between rounds. */
   turn: number | null;
   bones: number;
@@ -59,7 +60,7 @@ export function viewFor(game: Game, seat: number): View {
     seat,
     round: game.startingDoubles.length,
     rounds: game.rounds,
-    startingDouble: game.startingDoubles.at(-1)!,
+    startingDouble: game.started ? game.startingDoubles.at(-1)! : null,
     turn: game.result ? null : game.turn.seat,
     bones: game.bones.length,
     players: game.players.map((player, other) => ({

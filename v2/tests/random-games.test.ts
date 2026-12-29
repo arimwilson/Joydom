@@ -61,11 +61,16 @@ const allowed = (view: View): Action[] => [
 /** The same number for a tile either way around: 97 for 9-7. */
 const id = ([a, b]: Tile) => (a > b ? a * 10 + b : b * 10 + a);
 
+/** The starting double, once it's on the table. Until then, it's in someone's hand. */
+function startingTile(game: Game): Tile[] {
+  const double = game.startingDoubles.at(-1)!;
+  return game.started ? [[double, double]] : [];
+}
+
 /** All 55 tiles exist exactly once. */
 function checkTiles(game: Game) {
-  const start = game.startingDoubles.at(-1)!;
   const tiles: Tile[] = [
-    [start, start],
+    ...startingTile(game),
     ...game.bones,
     ...game.players.flatMap(({ hand, line }) => [...hand, ...line]),
   ];
@@ -87,10 +92,9 @@ function checkTurn(game: Game, views: View[]) {
 /** Every tile in a view is in that player's hand, on a line, or in an event about a played tile. */
 function checkTilesSeen(game: Game, view: View, seat: number, checkedEvents: number) {
   const events = view.events.slice(checkedEvents);
-  const start = game.startingDoubles.at(-1)!;
   const known = new Set(
     [
-      [start, start] as Tile,
+      ...startingTile(game),
       ...game.players[seat].hand,
       ...game.players.flatMap(({ line }) => line),
       ...events.flatMap((e) => (e.type === "played" ? [e.tile] : [])),

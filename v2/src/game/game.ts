@@ -29,6 +29,7 @@ export interface Turn {
 export type GameEvent =
   | { type: "started"; seat: number; tile: Tile }
   | { type: "played"; seat: number; tile: Tile; line: number }
+  | { type: "couldNotFollow"; seat: number }
   | { type: "playedElsewhere"; seat: number; couldPlayOwn: boolean }
   | { type: "drew"; seat: number }
   | { type: "passed"; seat: number }
@@ -46,6 +47,8 @@ export interface Game {
   rounds: number;
   /** One for each round so far. The last is this round's. */
   startingDoubles: number[];
+  /** Whether this round's starting double is on the table yet. */
+  started: boolean;
   players: Player[];
   bones: Tile[];
   turn: Turn;
@@ -72,6 +75,7 @@ export function newGame(names: string[], length: "quick" | "full", random: Rando
   const game: Game = {
     rounds: length === "quick" ? 3 : 10,
     startingDoubles: [],
+    started: false,
     players: names.map((name) => newPlayer(name, 0, [])),
     bones: [],
     turn: { seat: 0, plays: [], pennyBefore: false },
@@ -136,9 +140,13 @@ export const isGameOver = (game: Game) =>
 export const unplayedDoubles = (game: Game) =>
   [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].filter((n) => !game.startingDoubles.includes(n));
 
-/** The lines this player can put this tile on right now (R4, R5). */
+/** The lines this player can put this tile on right now (R3, R4, R5). */
 export function linesFor(game: Game, seat: number, tile: Tile): number[] {
   if (game.result || game.turn.seat !== seat) return [];
+  if (!game.started) {
+    // It heads every line, so it can be placed on any of them.
+    return isDoubleOf(tile, game.startingDoubles.at(-1)!) ? game.players.map((_, line) => line) : [];
+  }
   const doubleToFollow = game.turn.plays.at(-1);
   return game.players.flatMap((player, line) => {
     const open =
@@ -216,13 +224,9 @@ function startRound(game: Game, random: Random) {
     start = findStart(game);
   }
 
-  // R3. The starting double plays itself, then its player follows it if they can.
-  const { seat, double } = start;
-  const starter = players[seat];
-  starter.hand = starter.hand.filter((tile) => !isDoubleOf(tile, double));
-  game.startingDoubles.push(double);
-  game.events.push({ type: "started", seat, tile: [double, double] });
-  startTurn(game, fitsOwnLine(game, seat) ? seat : seatAfter(game, seat));
+  game.startingDoubles.push(start.double);
+  game.started = false;
+  startTurn(game, start.seat);
 }
 
 function shuffledTiles(random: Random): Tile[] {
@@ -276,14 +280,18 @@ function endTurn(game: Game) {
   const { seat, plays } = game.turn;
   const player = game.players[seat];
   const line = plays.at(-1);
-
-  // R8. A turn that ends on a double left it without a follow.
+  // A turn that ends on a double left it without a follow.
+  const unfollowed = line !== undefined && isDouble(game.players[line].line.at(-1)!);
   const couldPlayOwn = fitsOwnLine(game, seat);
-  if (line === seat && !isDouble(player.line.at(-1)!)) player.penny = false;
+
+  // R8
+  if (line === seat && !unfollowed) player.penny = false;
   else if (!couldPlayOwn) player.penny = true;
 
   // R9
-  if (line !== undefined && line !== seat) {
+  if (line === seat && unfollowed) {
+    game.events.push({ type: "couldNotFollow", seat });
+  } else if (line !== undefined && line !== seat) {
     game.events.push({ type: "playedElsewhere", seat, couldPlayOwn });
   }
 
@@ -301,14 +309,17 @@ function play(game: Game, seat: number, tile: Tile, line: number): string | void
   const index = hand.findIndex(([high, low]) => high === tile[0] && low === tile[1]);
   if (index < 0) return "You don't have that tile";
   if (!linesFor(game, seat, tile).includes(line)) {
+    if (!game.started) return "You have to start with your double";
     return game.turn.plays.length > 0
       ? "You have to follow your double"
       : "That tile doesn't fit there";
   }
 
+  hand.splice(index, 1);
+  if (!game.started) return playStartingDouble(game, seat, tile);
+
   const [high, low] = tile;
   const placed: Tile = high === lineEnd(game, line) ? [high, low] : [low, high];
-  hand.splice(index, 1);
   game.players[line].line.push(placed);
   game.turn.plays.push(line);
   game.lastTurn = null;
@@ -317,6 +328,15 @@ function play(game: Game, seat: number, tile: Tile, line: number): string | void
   if (hand.length === 0) return endRound(game, seat);
   const mustFollow = isDouble(tile) && canPlay(game, seat);
   if (!mustFollow) endTurn(game);
+}
+
+/** R3. Without a follow, the turn ends with no draw and no penny. It can't be taken back. */
+function playStartingDouble(game: Game, seat: number, tile: Tile) {
+  game.started = true;
+  game.events.push({ type: "started", seat, tile });
+  if (fitsOwnLine(game, seat)) return;
+  game.events.push({ type: "couldNotFollow", seat });
+  startTurn(game, seatAfter(game, seat));
 }
 
 function draw(game: Game, seat: number): string | void {

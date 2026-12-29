@@ -41,6 +41,7 @@ export function table(setup: {
   const { hands, lines = [], pennies = [], bones = [[1, 0], [2, 0], [2, 1]], turn = 0 } = setup;
   const game = newGame(["Ari", "Reece", "Ana", "Joe"].slice(0, hands.length), "quick", seeded(1));
   game.startingDoubles = [9];
+  game.started = true;
   game.players.forEach((player, seat) => {
     player.hand = hands[seat];
     player.line = lines[seat] ?? [];
