@@ -289,7 +289,8 @@ computers, remove anyone, reorder seats, and pick the length. Starting takes at
 least two players. People sit in the order they joined unless the host moves them.
 Leaving the waiting room gives up your seat. If the host removes you, you go to the
 home page, and the link still works if you open it again. If all 8 seats are taken,
-you type a name and wait, and sit down as soon as there's a seat.
+you type a name and wait, and sit down as soon as there's a seat. If you close the
+page while you wait, your name is free for you to use somewhere else.
 
 **One-tap game.** It creates a Quick game with you and three computers and starts
 right away. You're "You" until you've typed a name, so the scores say "You win". If
@@ -369,13 +370,15 @@ round, Scores shows the totals without that round, and "Back to the table".
 - The last tile played has a solid gold outline. It hides while a picked tile is
   showing where it fits.
 - A line that's too long shows the starting double, then "+4" for the hidden tiles,
-  then the latest ones. Tapping "+4" shows them all.
+  then the latest ones. Tapping "+4" shows them all, smaller, and on more than one row
+  if they need it.
 - What the table is told appears on that player's line, in the words below. It stays
   until the next player moves, and for at least 5 seconds, or until that player moves
   again.
 - "Call out" appears on the line of anyone else who has one tile left and hasn't
   said "Walking", between their turns, until you've used your call. It shows beside
-  whatever that line says. If that's too much for a phone, that line's tiles shrink.
+  whatever that line says. If that's too much for a phone, that line's tiles shrink,
+  and then the two stack.
 - A disconnected player is marked "offline" beside their name. On their turn, "Let
   the computer play" appears on their line when it's due (§6), and everyone sees
   it. Once someone taps it, the computer mark replaces "offline".
@@ -523,7 +526,9 @@ None of this is built now. The design only has to avoid blocking it.
 
 ## 12. Testing
 
-`npm test` runs the first three, on a laptop, with no Cloudflare account.
+`npm test` runs the first three, on a laptop, with no Cloudflare account. It also
+tests the computer's choices, who sits where and what's due (with a pretend clock),
+and what each player's line says.
 `npm run test:browser` runs the fourth. Both pass before every deploy.
 
 **1. Rules.** At least one test for each rule in §4, named by its number, and one
@@ -571,8 +576,9 @@ one-tap game, messages that make no sense, and deleting old games.
 **4. Browsers.** Playwright opens four browsers, two phone-sized, one tablet, and
 one desktop. They create a game, join by link, and play a full round by tapping.
 One takes back a play, one goes offline and back, and one closes and reopens. A
-second test plays the whole one-tap game. It uses the Chrome that's already on the
-laptop.
+second test plays the whole one-tap game. The rest show the page situations that are
+hard to reach by playing, such as being caught, and check that nothing runs off the
+side of any phone. It uses the Chrome that's already on the laptop.
 
 **5. By hand, before the family round.** The owner plays one Quick game on a real
 phone and a tablet or desktop.

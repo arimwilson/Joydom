@@ -197,15 +197,16 @@ function Line(props: LineProps) {
   const saying = ghost ? null : props.saying;
   const canCallOut = player.canCallOut && !ghost;
 
+  // The most that can come after the tiles. These widths match style.css.
+  const said = [saying ? 112 : 0, canCallOut ? 100 : 0, player.canCover ? 124 : 0];
   const extra =
     (ghost ? (isDouble(ghost) ? 1 : 2) * lineTile + 14 : 0) +
     (player.penny ? lineTile + 8 : 0) +
-    (saying ? 112 : 0) +
-    (canCallOut ? 100 : 0) +
-    (player.canCover ? 124 : 0);
+    (layout.dense ? Math.max(...said) : said[0] + said[1] + said[2]);
   const { size, hidden } = fitLine(player.line, layout.room, lineTile, extra, open);
   const shown = player.line.slice(hidden);
-  const tapHeight = Math.max(44, lineTile * TALL);
+  const height = lineTile * TALL;
+  const tapHeight = Math.max(44, height);
 
   return (
     <section
@@ -229,7 +230,10 @@ function Line(props: LineProps) {
           <b>{player.tiles}</b>
         </span>
       </div>
-      <div className="tiles" style={{ height: lineTile * TALL }}>
+      <div
+        className={open ? "tiles open" : "tiles"}
+        style={open ? { minHeight: height } : { height }}
+      >
         {!starting ? (
           <Domino tile={[startingDouble, startingDouble]} size={size} />
         ) : picked ? (

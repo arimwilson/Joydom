@@ -657,6 +657,10 @@ main.away,
   gap: 3px;
   min-width: 0;
 }
+/* If they don't all fit on one row even when they're small */
+.tiles.open {
+  flex-wrap: wrap;
+}
 .empty-start {
   flex: none;
   border: 2px solid var(--slot);
@@ -818,8 +822,15 @@ main.away,
 .small .tiles {
   flex: none;
 }
+/* If two don't fit side by side, they stack, and cover the edges of the lines above and below. */
 .small .said {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px 8px;
   margin-left: auto;
+}
+.small .said .outlined {
+  background: var(--felt);
 }
 .small footer {
   flex-wrap: wrap;

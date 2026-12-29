@@ -44,7 +44,7 @@ function saying(event: GameEvent, players: View["players"]): [seat: number, text
  * What each player's line says now. It stays until that player moves again. It also goes once
  * someone else has moved, but not before it's been up for 5 seconds.
  */
-function sayingsAt({ events, players }: View, seenAt: number[], now: number): (string | null)[] {
+export function sayingsAt({ events, players }: View, seenAt: number[], now: number): (string | null)[] {
   const said = players.map((): string | null => null);
   events.forEach((event, at) => {
     if (isMove(event)) said[event.seat] = null;
@@ -64,11 +64,14 @@ export function useSayings(view: View) {
   const now = Date.now();
   while (seenAt.length < view.events.length) seenAt.push(now);
 
+  // Look again as soon as the next one has been up for long enough.
   const [, refresh] = useState(0);
+  const next = Math.min(...seenAt.map((at) => at + NOTICE).filter((at) => at > now));
   useEffect(() => {
-    const timer = setTimeout(() => refresh(Date.now()), NOTICE + 50);
+    if (next === Infinity) return;
+    const timer = setTimeout(() => refresh(next), next - Date.now() + 20);
     return () => clearTimeout(timer);
-  }, [view.events.length]);
+  }, [next]);
   return sayingsAt(view, seenAt, now);
 }
 

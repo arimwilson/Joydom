@@ -45,8 +45,8 @@ export interface Room {
   version: number;
   /** In a game, a seat has the same number here as in the rules. */
   seats: Seat[];
-  /** People who sit down in the next game, in the order they came. */
-  waiting: { name: string; key: string }[];
+  /** People who sit down in the next game, in the order they came, if they're still here. */
+  waiting: { name: string; key: string; here: boolean }[];
   /** Keys of people the host removed, so that their browsers can be told. */
   removed: string[];
   length: Length;
@@ -179,8 +179,9 @@ function join(room: Room, key: string, name: string): string | void {
   if (room.waiting.some((person) => person.key === key)) return "You're in the next game";
   const problem = badName(room, name);
   if (problem) return problem;
+  stopWaiting(room, key, name);
   // seatWaiting gives them a seat at once if there's room.
-  room.waiting.push({ name, key });
+  room.waiting.push({ name, key, here: true });
 }
 
 function comeBack(room: Room, key: string, name: string): string | void {
@@ -188,7 +189,9 @@ function comeBack(room: Room, key: string, name: string): string | void {
   const seat = room.seats[number];
   if (!room.game || !seat) return `${name} doesn't have a seat`;
   if (seat.goneSince === null) return `${name} is already here`;
-  sit(room, seat, key);
+  // Whoever had this seat is signed out, because their key no longer matches it.
+  seat.key = key;
+  stopWaiting(room, key, name);
   room.game.events.push({ type: "cameBack", seat: number });
 }
 
@@ -198,15 +201,17 @@ function takeOver(room: Room, key: string, computer: string, name: string): stri
   if (!room.game || !seat) return "Someone already took that seat";
   const problem = badName(room, name, key);
   if (problem) return problem;
-  sit(room, seat, key);
+  seat.key = key;
+  stopWaiting(room, key, name);
   rename(room, seat, name);
   room.game.events.push({ type: "tookOver", seat: number, from: computer });
 }
 
-/** Whoever had this seat is signed out, because their key no longer matches it. */
-function sit(room: Room, seat: Seat, key: string) {
-  seat.key = key;
-  room.waiting = room.waiting.filter((person) => person.key !== key);
+/** For someone who has a seat now, and for anyone gone whose name they took. */
+function stopWaiting(room: Room, key: string, name: string) {
+  room.waiting = room.waiting.filter(
+    (person) => person.key !== key && !sameName(person.name, name),
+  );
 }
 
 function rename(room: Room, seat: Seat, name: string) {
@@ -218,12 +223,15 @@ function rename(room: Room, seat: Seat, name: string) {
 function badName(room: Room, name: string, key?: string): string | null {
   if (!name) return "Type your name first";
   if (name.length > MAX_NAME) return `Names can be up to ${MAX_NAME} letters`;
-  const others = room.waiting.filter((person) => person.key !== key);
+  // If you waited, closed the page, and came back some other way, your name is still yours.
+  const others = room.waiting.filter((person) => person.here && person.key !== key);
   const taken = [NO_NAME, ...[...room.seats, ...others].map((person) => person.name)];
-  return taken.some((other) => other.toLowerCase() === name.toLowerCase())
+  return taken.some((other) => sameName(other, name))
     ? `There's already a ${name}. Try another name.`
     : null;
 }
+
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 function letComputerPlay(room: Room, number: number): string | void {
   const seat = room.seats[number];
@@ -291,11 +299,14 @@ export function settle(
     if (connected.has(seat.key)) Object.assign(seat, { goneSince: null, left: false, covered: false });
     else seat.goneSince ??= now;
   }
+  for (const person of room.waiting) person.here = connected.has(person.key);
 
   passHosting(room, now, times);
   // Leaving gives up your seat, except during a game.
   if (!room.game) room.seats = room.seats.filter((seat) => !seat.left);
-  seatWaiting(room, connected);
+  seatWaiting(room);
+  // Someone who just sat down may be the only one here.
+  passHosting(room, now, times);
 
   room.seats.forEach((seat, number) => {
     seat.canCover = offerComputerAt(room, number, times) <= now;
@@ -317,16 +328,13 @@ function passHosting(room: Room, now: number, times: Times) {
 }
 
 /** In the waiting room, people who were waiting sit down as soon as there's a seat. */
-function seatWaiting(room: Room, connected: Set<string>) {
+function seatWaiting(room: Room) {
   if (room.game) return;
-  for (const person of [...room.waiting]) {
-    if (room.seats.length >= MAX_SEATS) return;
-    if (!connected.has(person.key)) continue;
-    const seat = newSeat(person.name, person.key);
-    seat.host = !room.seats.some((other) => other.host);
-    room.seats.push(seat);
-    room.waiting.splice(room.waiting.indexOf(person), 1);
-  }
+  const next = room.waiting
+    .filter((person) => person.here)
+    .slice(0, MAX_SEATS - room.seats.length);
+  room.seats.push(...next.map(({ name, key }) => newSeat(name, key)));
+  room.waiting = room.waiting.filter((person) => !next.includes(person));
 }
 
 /** Plays for the computer whose turn it is, if it's time. */

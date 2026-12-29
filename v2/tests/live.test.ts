@@ -335,7 +335,7 @@ test("names", async () => {
   const other = await open(ari.code, "Other");
   expect(await other.refusal({ type: "join", name: "  " })).toBe("Type your name first");
   expect(await other.refusal({ type: "join", name: "a".repeat(21) })).toMatch("up to 20");
-  for (const name of ["ari", "ARI ", "A\u200bri", "Ａｒｉ", "you"]) {
+  for (const name of ["ari", "ARI ", "A\u200bri", "Ari\ufe0f", "Ari\u3164", "Ａｒｉ", "you"]) {
     expect(await other.refusal({ type: "join", name })).toMatch("Try another name");
   }
   expect(await ari.refusal({ type: "start" })).toBe("You need at least two players");
@@ -419,6 +419,37 @@ test("a one-tap game starts right away", async () => {
   await you.does({ type: "setName", name: "Ari" });
   expect(you.room.seats[0].name).toBe("Ari");
   expect(await you.refusal({ type: "setName", name: "Reece" })).toBe("You already have a name");
+});
+
+test("a computer waits long enough for you to take back your play", async () => {
+  const [ari] = await startGame(["Ari"], 1);
+  while (!ari.myTurn || !ari.view.hand.some(({ lines }) => lines.length > 0)) {
+    if (ari.view.result) await nextRound([ari]);
+    if (ari.myTurn) await ari.does({ type: ari.view.canDraw ? "draw" : "pass" });
+    await ari.until(() => ari.myTurn || ari.view.result);
+  }
+  // However long you took, the wait starts when you play.
+  await wait(short.computerMoves * 5);
+  while (ari.myTurn) await ari.does(chooseMove(ari.view));
+  const played = Date.now();
+  if (!ari.view.canTakeBack) return;
+  const { length } = ari.view.events;
+  await ari.until(() => ari.view.events.length > length);
+  expect(Date.now() - played).toBeGreaterThanOrEqual(short.computerMoves - 5);
+});
+
+test("what computers do is saved too", async () => {
+  const [ari] = await startGame(["Ari"], 3);
+  while (!(ari.myTurn && ari.view.events.length > 4)) {
+    if (ari.view.result) await nextRound([ari]);
+    if (ari.myTurn) await ari.does(chooseMove(ari.view));
+    await ari.until(() => ari.myTurn || ari.view.result);
+  }
+  const before = shared(ari);
+  await server.getWorker().evictDurableObject("Game", { name: ari.code, webSockets: "close" });
+  await ari.until(() => ari.closed);
+  await ari.connect();
+  expect(shared(ari)).toEqual(before);
 });
 
 test("a game nobody has touched for a week is deleted", async () => {

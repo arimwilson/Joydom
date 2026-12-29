@@ -3,6 +3,9 @@ import type { View } from "../src/game/view";
 import type { JoinScreen, Message, Update, WaitingRoomScreen } from "../src/server/messages";
 import { id, tilesIn } from "./helpers";
 
+/** Every key given out so far, and what nobody but its owner may be sent. */
+const allKeys = new Set<string>();
+
 /** One browser, connected to a live game. It keeps and checks every message it gets. */
 export class Player {
   key: string | null;
@@ -28,7 +31,7 @@ export class Player {
     const socket = (this.socket = new WebSocket(url));
     this.closed = false;
     socket.onmessage = ({ data }) => {
-      if (data !== "pong") this.receive(JSON.parse(data));
+      if (data !== "pong") this.receive(data);
     };
     socket.onclose = () => {
       if (socket !== this.socket) return;
@@ -44,10 +47,14 @@ export class Player {
     return this;
   }
 
-  private receive(update: Update) {
-    checkNothingHidden(update);
+  private receive(data: string) {
+    const update: Update = JSON.parse(data);
     this.updates.push(update);
     this.key = update.key ?? this.key;
+    if (this.key) allKeys.add(this.key);
+    const leaked = [...allKeys].filter((key) => key !== this.key && data.includes(key));
+    if (leaked.length > 0) throw new Error(`${this.label} was sent someone else's key`);
+    checkNothingHidden(update);
     this.wake();
   }
 

@@ -127,4 +127,4 @@ const isTile = (value: unknown): value is Tile =>
 
 /** A name as people see it, so that two names that look the same are the same. */
 export const tidy = (name: string) =>
-  name.normalize("NFKC").replace(/\p{C}/gu, "").replace(/\s+/g, " ").trim();
+  name.normalize("NFKC").replace(/[\p{C}\p{DI}\u2800]/gu, "").replace(/\s+/g, " ").trim();

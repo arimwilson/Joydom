@@ -27,6 +27,7 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
     clearTimeout(retry);
     const opened = new WebSocket(`${location.origin.replace("http", "ws")}/api/games/${code}`);
     socket = opened;
+    giveUp = setTimeout(drop, longestWait);
     opened.onopen = () => opened.send(JSON.stringify({ type: "hello", key } satisfies Message));
     opened.onmessage = ({ data }) => {
       clearTimeout(giveUp);
