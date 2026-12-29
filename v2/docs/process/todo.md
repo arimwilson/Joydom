@@ -20,16 +20,21 @@ What each item has to do for players is in [requirements.md](../requirements.md)
 
 ## Next
 
+1. Mockups of live games in the Lines layout, with four players, on a phone and
+   on a desktop: your turn, the waiting room, and the scores between rounds.
+   Building starts once they're approved.
 1. Live games that follow all of Joyce's rules, including invite links, the
    waiting room, rejoining, and "Walking". Update the rules page to say that you
-   can play a tile you just drew.
-   - 2.0 starts out at joydominoes.ariwilson.com, until the owner decides what to
+   can play a tile you just drew. Design: [live-games.md](../design/live-games.md).
+   - 2.0 starts out at joycedominoes.ariwilson.com, until the owner decides what to
      do with it. Today's game stays at joydominoes.web.app.
-1. Reactions, avatars, and computer personalities.
 1. Play a round with immediate family over the Christmas break. The question to
    answer is whether it's fun.
-1. Both themes in full, with music and sound effects. The goal is for the game to
-   be visually impressive.
+1. Reactions, avatars, and computer personalities. Also dragging tiles, arranging
+   your hand, and first-game tips.
+1. Both themes in full, with music and sound effects, and the pinwheel layout,
+   where doubles sit crosswise to the tiles around them. The goal is for the game
+   to be visually impressive.
 1. Play a game with extended family at a time chosen in advance.
 1. Get the game into the app store. This comes once it follows all the rules, is
    fun in a real family round, and is visually impressive.

@@ -1,0 +1,458 @@
+# Live games
+
+**Date:** 2026-12-28
+**Status:** Proposed. Nothing is built. Once this is approved, mockups come
+next, and building starts when those are approved.
+**From:** todo.md's "Live games that follow all of Joyce's rules" item.
+
+## 1. What it is
+
+The first playable version of 2.0. You open a link, type a name, sit down, and
+play a whole game by Joyce's rules with people and computers on any mix of
+phones, tablets, and desktops.
+
+**Included**
+
+- Home page: play the computer in one tap, or create a game and share its link.
+- Waiting room, with all of the host's controls except the theme.
+- Quick and Full games, all of Joyce's rules, "Walking", and take-backs.
+- Dropping out, coming back, and a computer filling in.
+- Late arrivals taking over a computer's seat.
+- Scores between rounds, final scores, and "Play again".
+- One plain computer player.
+- The rules and Joyce's story.
+
+**Left out for now** (all in [todo.md](../process/todo.md))
+
+- Reactions, avatars, computer personalities, and computers calling people out.
+- Dragging tiles, arranging your hand, and first-game tips.
+- Themes, music, sound effects, and the pinwheel layout.
+
+## 2. Decisions
+
+"owner" rows were settled with the owner on 2026-12-28. "design" rows are
+proposals in this doc.
+
+| Decision | Choice | Who | Why |
+| --- | --- | --- | --- |
+| Hosting | Cloudflare, with one Durable Object per game | owner | One service covers the site, live connections, saved games, and timers. Vercel would also need Turso and Ably |
+| Address | `joycedominoes.ariwilson.com` | owner | Today's game stays at joydominoes.web.app |
+| Today's code | Keep only the rules text and Joyce's story | owner | Its rules have gaps, and its drag and drop doesn't work on touchscreens (§11) |
+| Language and tools | TypeScript, React, Vite, plain CSS. No component, routing, or state library | owner for the first three, design for the rest | There are two addresses, `/` and `/g/<code>`, and the server holds the state |
+| Hidden tiles | Your tiles are never sent to anyone else, even when a round ends | owner | Simple to state and to test (§5) |
+| Coming back | Anyone with the link can tap a disconnected player's name, and so see their tiles. The table is told | owner | It's family, and it needs no accounts |
+| Computer fills in | Anyone at the table can choose it, not only the host | owner | The host may be the one who dropped |
+| Late arrivals | They take over a computer's seat right away, not at the next round | owner | Waiting could take a whole round, and it works the same way as coming back |
+| Layout | Lines on every screen | owner | Pinwheel comes with the themes |
+| Where rules run | Only on the server. The browser is told what fits | design | One copy of the rules, and nothing to trust in the browser |
+| Updates | The server sends the whole table after every change, not just the change | design | Reconnecting is then the same as any other update. A table is a few kilobytes |
+
+## 3. How it fits together
+
+```
+ phone ─┐                        ┌─ static files: the page, code, and art
+ tablet ─┼── Cloudflare Worker ──┤
+ desktop ┘                       └─ Durable Object "k7m2xq9f4t" (one per game)
+                                      rules, hands, timers, its own database
+```
+
+- **The Worker** serves the page, creates games, and passes each live connection
+  (a WebSocket) to the right game.
+- **The Durable Object** is one running copy of our code for one game. Cloudflare
+  guarantees that a code has only one copy, so everyone with a link reaches the
+  same one. It handles one message at a time, so two moves can't clash.
+- **Saving:** the whole game is one saved record in the object's own SQLite
+  storage, written after every change. It survives restarts, deploys, and
+  everyone leaving.
+- **Sleeping:** the object uses Cloudflare's
+  [hibernating WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets/),
+  so it can sleep between moves without dropping anyone. It reloads the saved
+  game when it wakes.
+
+A move, start to finish:
+
+1. You tap a tile, then a spot. The browser sends `play 5-3 on Reece's line`.
+2. The game checks that it's you, that it's your turn, and that the tile fits.
+3. It saves the new state and sends each person their own view (§5).
+4. If the move isn't allowed, nothing changes, and only you are told why.
+
+### Code layout
+
+```
+v2/
+  src/game/     the rules: plain functions with no network, clock, or storage
+  src/server/   the Worker and the Durable Object
+  src/client/   the React app
+  tests/        rules, live, and browser tests
+```
+
+`src/game` has two main functions. Everything else is built around them.
+
+```ts
+act(game, seat, action, random)  // the next game, or the reason it's refused
+viewFor(game, seat)              // what that seat may see
+```
+
+### Messages
+
+- **From the browser:** hello, join, sit down as (a disconnected player), take
+  over (a computer), add computer, remove, move seat, set length, start, play,
+  draw, take back, walking, call out, let the computer play, next round, play
+  again, leave.
+- **From the server:** a view, or a private note such as "You're not walking".
+
+### Timers
+
+A Durable Object has
+[one alarm](https://developers.cloudflare.com/durable-objects/api/alarms/). The
+game sets it for whichever of these is due first, and each time it rings, handles
+everything that's due. The times are in one file and are shortened in tests.
+
+| What | Time |
+| --- | --- |
+| A computer moves, or a turn passes by itself. After a person's play, this is also their time to take it back | 2 seconds |
+| The browser says "still here" | every 10 seconds |
+| A silent browser counts as disconnected | 25 seconds |
+| "Let the computer play" appears | 1 minute after a disconnected player's turn starts, or after they disconnect during it |
+| Hosting passes on | 1 minute after the host disconnects |
+| The game is deleted | 1 week after the last move |
+
+## 4. The rules, exactly
+
+The rules tests use these numbers. Where this section and the rules page differ,
+this section is right.
+
+**R1. Deal.** All 55 tiles are shuffled every round. Everyone gets 9 tiles with 2
+to 4 players, 8 with 5 or 6, and 6 with 7 or 8. The rest are the bone pile.
+
+**R2. Starting double.** The round aims for the highest double not yet played. If
+nobody holds it, it uses the next lower unplayed one that somebody holds. A
+skipped double is aimed for again next round, even in a Quick game. If nobody
+holds any unplayed double, everyone draws one bone and we look again. If there
+aren't enough bones for everyone, the players with the lowest totals draw, with
+ties in seat order. This rule matters often: in random four-player games, about a
+third of rounds start on a lower double.
+
+**R3. First turn.** The game plays the starting double for whoever holds it, and
+it becomes the start of every line. That player must follow it on their own line
+if they can. If they can't, their turn ends with no draw and no penny. Play then
+goes clockwise.
+
+**R4. What fits.** A tile fits a line if one side matches the line's end. You can
+play on your own line, or on any line with a penny.
+
+**R5. Playing.** If you can play, you must. You play one tile. If it's a double
+and you hold a tile that matches it, you must also play one of those on that
+double. A double nobody has followed doesn't limit the next player.
+
+**R6. Drawing.** You can draw only if nothing fits. You draw one tile. If it fits
+somewhere, you must play it, and R5 applies. If not, your turn ends.
+
+**R7. No bones left.** If nothing fits and there are no bones, your turn passes by
+itself, and the table is told.
+
+**R8. Pennies.** Decided once, when your turn ends:
+
+- If your last tile went on your own line, and it isn't a double left without a
+  follow, any penny on your line comes off.
+- Otherwise, if nothing left in your hand fits your own line, your line gets a
+  penny.
+- Otherwise nothing changes. A penny you already had stays.
+
+R3's first turn is the only exception.
+
+**R9. What the table hears.** When you play on someone else's line, the game says
+"Could play on my own" if something left in your hand fits your own line, and
+"Can't play on my own" if not.
+
+Examples, starting with no penny on your line. Reece's line has one.
+
+| Your line ends in | Reece's ends in | What happens | Penny? | The table hears |
+| --- | --- | --- | --- | --- |
+| 5 | 3 | You play 3-1 on Reece's. Nothing left fits a 5 | Yes | Can't play on my own |
+| 5 | 3 | You play 3-1 on Reece's and still hold 5-2 | No | Could play on my own |
+| 5 | 3 | You play 5-3 on Reece's. It was your only 5 | Yes | Can't play on my own |
+| 5 | 3 | Nothing fits, so you draw 5-3 and play it on Reece's | Yes | Can't play on my own |
+| 4 | 5 | You play 5-5 on Reece's, can't follow it, and still hold 4-2 | No | Could play on my own |
+| 5 | 3 | You play 5-5 on your own line and can't follow it | Yes | Nothing |
+
+**R10. Walking.** You're walking when your turn has ended, you have one tile left,
+it fits your own line, and your line has no penny. You can say "Walking" from
+then until your next turn starts. If you press it when you aren't walking, only
+you are told.
+
+**R11. Calling out.** Between a player's turns, any other person can call them out
+if they have one tile and haven't said "Walking".
+
+- **Right:** the player draws two tiles, or whatever is left if there are fewer.
+- **Wrong:** nothing happens, but the whole table sees the call.
+- Each person gets one call per suspect until the suspect's next turn.
+- If nobody calls before the suspect's next turn starts, they got away with it.
+
+**R12. Taking back.** You can take back your last tile until the next player plays
+or draws, one tile at a time. It undoes only what your play did: the tile, your
+penny, and saying "Walking". Anything others did meanwhile stays. You can't take
+back the starting double, a draw, a play that ended the round, or a play after
+you've been caught.
+
+**R13. End of a round.** The round ends as soon as someone plays their last tile,
+including a double, or when the bones are gone and no tile in anyone's hand fits
+the end of any line. That second check can ignore pennies: a player who has to
+pass gets one, so every line would open anyway.
+
+**R14. Scoring.** Everyone adds the pips left in their hand to their total. The
+double blank is 0. The round's winner is whoever went out or, in a blocked round,
+whoever had the fewest pips.
+
+**R15. End of the game.** A Quick game is three rounds and a Full game is ten. The
+lowest total wins, and a tie is a shared win.
+
+The in-game rules page is
+[today's text](../../../src/about.html.js) with one change: it says that you can
+play a tile you just drew, and that it saves you from a penny only if it goes on
+your own line.
+
+## 5. Keeping tiles hidden
+
+Today's game sends every browser the whole game, including every hand and the
+order of the bone pile. In 2.0, a browser never receives anything it shouldn't
+show.
+
+- **One way out.** Everything about the game that leaves the server is made by
+  `viewFor`. It builds a new object from a list of allowed fields, rather than
+  copying the game and removing secrets, so a new field stays private until
+  someone adds it to the list.
+- **What everyone gets:** names, lines, pennies, tile counts, the number of bones
+  left, whose turn it is, scores, who is connected, and recent events. An event
+  names a tile only if it was played. A draw is just "Reece drew".
+- **What only you get:** your tiles, and which lines each of them fits.
+- **What nobody gets:** other hands, the order of the bone pile, and whether
+  someone forgot to say "Walking".
+- **People without a seat** get the names and which seats are free. They don't
+  get the table, because watching isn't in 2.0.
+- **Computer players** choose moves from their own seat's view, so they can't
+  peek.
+- **Who you are:** when you sit down, the server gives your browser a long random
+  key, kept in that browser. The browser sends it when it connects, and it
+  decides which seat you play and see. It's never in the link.
+- **Finding a game:** a link ends in 10 random characters, about a quadrillion
+  possibilities. A code that was never created gets "No game here" and saves
+  nothing.
+
+One limit remains: the owner of the Cloudflare account can look inside a saved
+game, tiles included.
+
+## 6. Sitting down, dropping out, and coming back
+
+**Joining.** Before the game starts, you type a name and take a seat, up to 8.
+Names are up to 20 characters, and no two in a game can match. The host can add
+computers, remove anyone, reorder seats, and pick the length. Starting takes at
+least two players. Seats are shuffled at the start unless the host moved any.
+
+**One-tap game.** It creates a Quick game with you and three computers and starts
+right away. You're "You" until you've typed a name.
+
+**Dropping out.** You're disconnected when your browser closes the connection or
+goes silent (§3). "Leave game" does the same thing on purpose. Your seat, tiles,
+and score stay.
+
+- The table waits, unless someone taps "Let the computer play". That appears
+  after a minute on your turn, or right away if you left on purpose.
+- The computer then plays every turn until you return.
+- Computers pause while no person is connected.
+
+**Coming back.**
+
+- **Same browser:** it reconnects by itself and gets the current table. It tries
+  right away, then waits longer each time, up to 10 seconds.
+- **Another device:** open the link and tap your name. This works only while your
+  seat is disconnected. The seat gets a new key, the old device is signed out, and
+  the table is told.
+- Your seat is yours again at once, even in the middle of the computer's turn.
+
+**Arriving late.** You type a name and pick a computer's seat. Its tiles and score
+are yours at once, even in the middle of its turn, and the table is told. If
+there's no computer, you wait for "Play again". A seat held for someone who
+dropped out isn't offered.
+
+**Hosting.** It passes to the next connected person in seat order, right away if
+the host leaves on purpose, or after a minute disconnected. It doesn't pass back.
+
+**Play again.** The host taps it, and everyone returns to the waiting room at the
+same link, along with anyone who was waiting. People who left on purpose are
+dropped. The host can change the players or the length, and then starts.
+
+## 7. The plain computer player
+
+- Goes out if it can.
+- Otherwise prefers its own line, and then its highest tile. It plays a double
+  first when it can follow it.
+- Always says "Walking". Never calls anyone out.
+- Is named "Computer 1", "Computer 2", and so on, and is always marked as a
+  computer. A computer filling in shows both: "Reece (computer playing)".
+
+## 8. Screens
+
+The mockups decide how these look. They cover four players, on a phone and on a
+desktop: your turn, the waiting room, and the scores between rounds. The bar is
+easy to use, high design quality, a tight interface, and no extra text.
+
+| Screen | What it has to do |
+| --- | --- |
+| Home | Play the computer, create a game, rules |
+| Join | Type a name, or tap yours to come back, or pick a computer's seat |
+| Waiting room | Who's here, share the link, the host's controls |
+| Table | Every line with its penny and tile count, your hand, whose turn it is, bones left |
+| Between rounds | Who won, points added, totals, and then the next double |
+| Final scores | The winner or winners, totals, play again |
+| Rules | The rules page and Joyce's story |
+
+At the table:
+
+- Tap a tile to light up where it fits, and tap a spot to play it. A tile that
+  fits nowhere says so.
+- When nothing fits, Draw becomes the main button. Otherwise it isn't offered.
+- The Walking button is always there and always looks the same.
+- Take back appears only when you can.
+- Tap a player with one tile left to call them out.
+- Your hand is sorted by biggest pip value.
+- Nothing depends on color alone.
+- When the connection drops, the table stays visible with "Reconnecting".
+
+Tiles are drawn in code, not with today's image files, so they stay sharp at any
+size and themes can restyle them.
+
+## 9. Room for later
+
+None of this is built now. The design only has to avoid blocking it.
+
+| Later | What makes it possible |
+| --- | --- |
+| Reactions and emoji storms | One more message type on the same live connection, passed to everyone and not saved |
+| Reactions offered at big moments | The game already records events. An offer meant for one person goes only in their view |
+| Avatars | One more field per seat, unique in the same way as names |
+| Personalities | The computer is one function from a view to a move. Each personality is another one |
+| Computers calling out | The same call-out action, on a timer |
+| Themes | Colors in CSS variables, and one component that draws every tile |
+| Sound | Each kind of event gets a sound |
+| Pinwheel | A view lists each line's tiles in order and says nothing about position |
+| Dragging, hand order, and tips | Only the browser changes |
+
+## 10. Hosting
+
+- **Tool:** `cf`, which Cloudflare
+  [recommends for new projects](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
+  Settings are one short file:
+
+  ```ts
+  export default defineConfig({
+    worker: {
+      name: "joyce-dominoes",
+      entrypoint,
+      compatibilityDate: "2026-12-28",
+      domains: ["joycedominoes.ariwilson.com"],
+      assets: {
+        notFoundHandling: "single-page-application",
+        runWorkerFirst: ["/api/*"],
+      },
+      exports: { Game: exports.durableObject({ storage: "sqlite" }) },
+    },
+  });
+  ```
+
+- **Address:** `ariwilson.com`'s DNS is already on Cloudflare, so the first deploy
+  creates the DNS record and certificate. `www.ariwilson.com` stays on Vercel.
+- **One step for the owner:** run `npx cf auth login` once, with the Cloudflare
+  account that has `ariwilson.com`.
+- **Deploying:** `npm run deploy` from a laptop, after the tests pass. Deploying
+  on merge can come later.
+- **Trying a branch:** `npx cf previews deploy` makes a separate copy with its own
+  link and its own games.
+- **Deploying during a game:** at worst, everyone reconnects. If an update changes
+  how games are saved, unfinished ones end with "This game is from an older
+  version", so don't ship one of those on family night.
+- **Cost:** free.
+  [The free plan](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+  covers about 28 hours of awake game time a day, and games sleep between moves.
+  Past the limit, games fail until midnight UTC, but nothing is charged.
+
+## 11. What not to repeat from today's game
+
+| Today | In 2.0 |
+| --- | --- |
+| Anyone can read every game, all hands included | §5 |
+| Game IDs are numbers under 1500, and starting a game can overwrite another | Long random codes, which can't be reused |
+| The server never checks who is making a move | Every action is tied to a seat's key |
+| Two people joining at once can erase each other | One message at a time per game |
+| Refreshing the page loses your seat | The browser keeps your key, or you tap your name |
+| You can draw when you could play, and play as many tiles as you like | R5 and R6 |
+| Playing your last tile on your own line may not end the round unless you said "Walking" | R13 |
+| Blocked rounds never end | R13 |
+| Nobody can be caught for not saying "Walking" | R11 |
+| The next round starts right away, before the scores are shown | The host starts it |
+| A tie has one winner | R15 |
+| Playing a tile without dragging means typing a line number | Tap the tile, then tap the spot |
+
+## 12. Testing
+
+`npm test` runs the first three, on a laptop, with no Cloudflare account.
+`npm run test:browser` runs the fourth. Both pass before every deploy.
+
+**1. Rules.** At least one test for each rule in §4, named by its number, and one
+for each row of the examples table.
+
+**2. Random games.** About 1,000 full games with 2 to 8 players making random
+allowed moves, take-backs, and calls. After every action:
+
+- All 55 tiles exist exactly once.
+- The player whose turn it is can play or draw, or their turn passes by itself.
+- Every round ends.
+- For every seat, every tile in its view is in its own hand, on a line, or in an
+  event about a played tile.
+
+A failure prints the number that replays the same game.
+
+**3. Live play.** Starts the real server locally and connects several players at
+once, with short timers. It keeps every message each player receives, and runs the
+hidden-tile check on them too.
+
+| Case | Expected |
+| --- | --- |
+| Four players finish a Quick game | Everyone ends with the same lines and scores |
+| Two players act at the same moment | One is accepted, the other gets a reason |
+| A player closes the browser and returns | Same seat, same tiles |
+| A player goes silent without closing | Shown as disconnected, and the seat can be claimed |
+| Someone claims a disconnected seat | The new device plays, the old key is refused, and the table is told |
+| Someone claims a connected seat, or uses a wrong key | Refused, and no tiles are sent |
+| A player drops on their turn | "Let the computer play" appears after the wait. The player returns mid-turn and carries on |
+| The host drops | Hosting passes on, and the next round can start |
+| Everyone drops | Computers pause. The game continues when someone returns |
+| Someone arrives late | They get a computer's seat, tiles, and score right away, and no tiles before they sit down |
+| The server restarts mid-round | Everyone reconnects to the same game |
+
+**4. Browsers.** Playwright opens four browsers, two phone-sized, one tablet, and
+one desktop. They create a game, join by link, and play a full round by tapping.
+One goes offline and back, and one closes and reopens. A second test plays the
+one-tap game.
+
+**5. By hand, before the family round.** The owner plays one Quick game on a real
+phone and a tablet or desktop.
+
+| Step | Expected |
+| --- | --- |
+| 1. Create a game on the desktop and text yourself the link | The phone opens it to a name box |
+| 2. Join on the phone, add two computers, and start | Both screens show the same table. Each shows only its own tiles |
+| 3. Play a tile, then take it back | It returns to your hand, and it's your turn again |
+| 4. Lock the phone for a minute and unlock it | The desktop shows it as disconnected. The phone returns to the same tiles |
+| 5. Close the phone's browser on its turn and wait a minute | The desktop offers "Let the computer play". Tap it, and the game goes on |
+| 6. Open the link in a private tab on the phone and tap your name | You're back in your seat, and the table is told |
+| 7. Finish the round | Both screens show the same scores and the next double |
+| 8. Finish the game and tap "Play again" | Both are back in the waiting room at the same link |
+
+## 13. Building it
+
+Two PRs, so that the rules can be reviewed on their own:
+
+1. The rules (`src/game`) with tests 1 and 2.
+2. The server and screens, following the approved mockups, with tests 3 and 4.
+   Then deploy and do test 5.
