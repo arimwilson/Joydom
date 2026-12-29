@@ -170,11 +170,11 @@ function mightBeWalking(game: Game, seat: number): boolean {
   return !game.result && game.turn.seat !== seat && hand.length === 1 && !saidWalking;
 }
 
-const isDouble = ([a, b]: Tile) => a === b;
+export const isDouble = ([a, b]: Tile) => a === b;
 
 const isDoubleOf = ([a, b]: Tile, number: number) => a === number && b === number;
 
-const lineEnd = (game: Game, line: number) =>
+export const lineEnd = (game: Game, line: number) =>
   game.players[line].line.at(-1)?.[1] ?? game.startingDoubles.at(-1)!;
 
 const fitsOwnLine = (game: Game, seat: number) =>

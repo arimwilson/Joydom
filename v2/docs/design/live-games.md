@@ -102,6 +102,9 @@ viewFor(game, seat)              // what that seat may see
 
 `newGame(names, length, random)` deals the first round.
 
+`log.ts` turns a deal, or a call to `act` and its result, into a line of readable
+text, for tests and debugging. It shows every hand, so it's never sent to a player.
+
 ### Messages
 
 - **From the browser:** hello, join, sit down as (a disconnected player), take
@@ -479,7 +482,12 @@ allowed moves, take-backs, and calls. After every action:
 - Nothing else in a view hints at a hidden tile. Shuffling the tiles a player can't
   see leaves their view exactly the same.
 
-A failure prints the number that replays the same game.
+A failure prints the number that replays the same game. This replays game 123 and
+prints every move:
+
+```
+LOG=1 npm test -- -t "game 123:"
+```
 
 **3. Live play.** Starts the real server locally and connects several players at
 once, with short timers. It keeps every message each player receives, and runs the

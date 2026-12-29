@@ -1,18 +1,18 @@
 import { test } from "vitest";
-import { type Action, type Game, type Random, type Tile, newGame } from "../src/game/game";
+import { type Action, type Game, type Random, type Tile } from "../src/game/game";
 import { type View, viewFor } from "../src/game/view";
-import { names, ok, seeded } from "./helpers";
+import { deal, names, ok, seeded } from "./helpers";
 
 // Plays random allowed moves and checks every position (§12, test 2). A failure names its game.
-// To replay just game 123, keep the space at the end: npm test -- -t "game 123 "
+// To replay just game 123 and see every move: LOG=1 npm test -- -t "game 123:"
 
 const numbers = Array.from({ length: 1000 }, (_, i) => i);
 
-test.each(numbers)("game %i follows the rules and hides every hand", playGame);
+test.each(numbers)("game %i: follows the rules and hides every hand", playGame);
 
 function playGame(number: number) {
   const random = seeded(number);
-  let game = newGame(names(2 + (number % 7)), number % 2 ? "quick" : "full", random);
+  let game = deal(names(2 + (number % 7)), number % 2 ? "quick" : "full", random);
   let actions = 0;
   let checkedEvents = 0;
 

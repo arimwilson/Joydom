@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { type Game, type Tile, linesFor, newGame } from "../src/game/game";
+import { type Game, type Tile, linesFor } from "../src/game/game";
 import { viewFor } from "../src/game/view";
-import { names, ok, play, refusal, seeded, table } from "./helpers";
+import { deal, names, ok, play, refusal, seeded, table } from "./helpers";
 
 const pennies = (game: Game) => game.players.map((player) => player.penny);
 
@@ -21,7 +21,7 @@ describe("R1. Deal", () => {
     [2, 9], [3, 9], [4, 9], [5, 8], [6, 8], [7, 6], [8, 6],
   ])("%i players get %i tiles each", (players, size) => {
     // Seed 1 needs no R2 draws for any number of players.
-    const game = newGame(names(players), "quick", seeded(1));
+    const game = deal(names(players), "quick", seeded(1));
     expect(game.events.map((e) => e.type)).toEqual(["started"]);
     // The starting double is already on the table.
     expect(game.players.flatMap(({ hand }) => hand)).toHaveLength(players * size - 1);
@@ -42,7 +42,7 @@ describe("R1. Deal", () => {
 describe("R2. Starting double", () => {
   test("is the highest unplayed one that somebody holds", () => {
     // Unshuffled, two players hold 0-0 to 5-2, so 4-4 is the highest double.
-    const game = newGame(names(2), "quick", unshuffled);
+    const game = deal(names(2), "quick", unshuffled);
     expect(game.startingDoubles).toEqual([4]);
   });
 
@@ -68,7 +68,7 @@ describe("R2. Starting double", () => {
 
   test("if bones run short, the lowest totals draw, with ties in seat order", () => {
     // Eight players hold 48 tiles. Unshuffled, that's everything up to 9-2, leaving 7 bones.
-    let game = newGame(names(8), "full", unshuffled);
+    let game = deal(names(8), "full", unshuffled);
     game.players.forEach((p, seat) => (p.total = seat === 0 ? 50 : seat === 3 ? 10 : 20));
     game.result = { winners: [3], points: [] };
     game.startingDoubles = [0, 1, 2, 3, 4, 5, 6, 7, 8];
@@ -83,7 +83,7 @@ describe("R2. Starting double", () => {
 
 describe("R3. First turn", () => {
   test("the double's player must follow it on their own line", () => {
-    const game = newGame(names(4), "quick", seeded(4));
+    const game = deal(names(4), "quick", seeded(4));
     expect(game.events).toEqual([{ type: "started", seat: 3, tile: [9, 9] }]);
     expect(game.turn.seat).toBe(3);
     expect(refusal(game, 3, { type: "draw" })).toBe("You can play, so you can't draw");
@@ -91,7 +91,7 @@ describe("R3. First turn", () => {
   });
 
   test("without a follow, their turn ends with no draw and no penny", () => {
-    const game = newGame(names(4), "quick", seeded(26));
+    const game = deal(names(4), "quick", seeded(26));
     expect(game.events).toMatchObject([{ type: "started", seat: 3 }]);
     expect(game.turn.seat).toBe(0);
     expect(game.players[3].hand).toHaveLength(8);
@@ -486,7 +486,7 @@ describe("R12. Taking back", () => {
   });
 
   test("not the starting double or a draw", () => {
-    const start = newGame(names(4), "quick", seeded(1));
+    const start = deal(names(4), "quick", seeded(1));
     for (const seat of [0, 1, 2, 3]) refusal(start, seat, takeBack);
     let game = table({ hands: [[[5, 4]], [[1, 0]]], bones: [[3, 3], [9, 1]] });
     game = ok(game, 0, { type: "draw" });
@@ -580,8 +580,8 @@ describe("R15. End of the game", () => {
   };
 
   test("a Quick game is three rounds and a Full game is ten", () => {
-    expect(newGame(names(2), "quick", seeded(1)).rounds).toBe(3);
-    expect(newGame(names(2), "full", seeded(1)).rounds).toBe(10);
+    expect(deal(names(2), "quick", seeded(1)).rounds).toBe(3);
+    expect(deal(names(2), "full", seeded(1)).rounds).toBe(10);
     for (const rounds of [3, 10]) {
       const game = finish(rounds, [0, 0]);
       expect(refusal(game, 0, { type: "nextRound" })).toBe("The game is over");

@@ -1,4 +1,15 @@
 import { type Action, type Game, type Random, type Tile, act, newGame } from "../src/game/game";
+import { describeRound, describeUpdate } from "../src/game/log";
+
+declare const process: { env: Record<string, string | undefined> };
+
+/**
+ * With LOG=1, tests print every deal and every move. When Vitest is run by a coding agent, it
+ * hides what tests print unless you add --reporter=default.
+ */
+function log(describe: () => string) {
+  if (process.env.LOG) console.log(describe());
+}
 
 /** The same numbers every time for the same seed (mulberry32). */
 export function seeded(seed: number): Random {
@@ -8,6 +19,12 @@ export function seeded(seed: number): Random {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
   };
+}
+
+export function deal(names: string[], length: "quick" | "full", random: Random): Game {
+  const game = newGame(names, length, random);
+  log(() => describeRound(game));
+  return game;
 }
 
 export const names = (count: number) => Array.from({ length: count }, (_, i) => `P${i}`);
@@ -32,12 +49,14 @@ export function table(setup: {
   game.bones = bones;
   game.turn = { seat: turn, plays: [], pennyBefore: pennies.includes(turn) };
   game.events = [];
+  log(() => describeRound(game));
   return game;
 }
 
 /** Takes an action that has to be allowed. */
 export function ok(game: Game, seat: number, action: Action, random = seeded(1)): Game {
   const outcome = act(game, seat, action, random);
+  log(() => describeUpdate(game, seat, action, outcome));
   if ("refused" in outcome) {
     throw new Error(`Seat ${seat}, ${JSON.stringify(action)}: ${outcome.refused}`);
   }
@@ -47,6 +66,7 @@ export function ok(game: Game, seat: number, action: Action, random = seeded(1))
 /** Takes an action that has to be refused, and returns the reason. */
 export function refusal(game: Game, seat: number, action: Action): string {
   const outcome = act(game, seat, action, seeded(1));
+  log(() => describeUpdate(game, seat, action, outcome));
   if ("game" in outcome) throw new Error(`Seat ${seat} ${action.type} was allowed`);
   return outcome.refused;
 }
