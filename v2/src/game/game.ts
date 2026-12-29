@@ -336,6 +336,7 @@ function playStartingDouble(game: Game, seat: number, tile: Tile) {
   game.events.push({ type: "started", seat, tile });
   if (fitsOwnLine(game, seat)) return;
   game.events.push({ type: "couldNotFollow", seat });
+  game.lastTurn = game.turn;
   startTurn(game, seatAfter(game, seat));
 }
 
@@ -362,7 +363,7 @@ function takeBack(game: Game, seat: number): string | void {
   if (!turn) {
     return game.turn.seat === seat || game.lastTurn?.seat === seat
       ? "You can't take that back"
-      : `Too late, ${game.players[seatAfter(game, seat)].name} already played`;
+      : `Too late, ${game.players[seatAfter(game, seat)].name} already moved`;
   }
 
   const player = game.players[seat];

@@ -61,8 +61,9 @@ function result(game: Game, seat: number, action: Action, next: Game): string {
   const notes: string[] = [];
   let tiles = "";
 
-  if (action.type === "play" && !next.result && isDouble(action.tile)) {
-    notes.push(stillTheirTurn ? "has to follow it" : "can't follow it");
+  const wentOut = next.players[seat].hand.length === 0;
+  if (action.type === "play" && isDouble(action.tile) && !wentOut) {
+    notes.push(stillTheirTurn && !next.result ? "has to follow it" : "can't follow it");
   }
   if (action.type === "draw") {
     tiles = ` ${gained(seat)}`;

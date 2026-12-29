@@ -203,8 +203,9 @@ if they have one tile and haven't said "Walking".
 - Each person gets one call per suspect until the suspect's next turn.
 - If nobody calls before the suspect's next turn starts, they got away with it.
 
-**R12. Taking back.** You can take back your last tile until the next player
-plays, draws, or passes, one tile at a time. It undoes only what your play did: the
+**R12. Taking back.** You can take back your last tile, and then the one before it
+if you played two. Your chance ends when the next player plays, draws, or passes,
+even if they then take back their own play. It undoes only what your play did: the
 tile, your penny, and saying "Walking". Anything others did meanwhile stays. You
 can't take back the starting double, a draw, a play that ended the round, or a play
 after someone has called you out, right or wrong. If your play had started the next
@@ -245,7 +246,8 @@ show.
 - **One way out.** Everything about the game that leaves the server is made by
   `viewFor`. It builds a new object from a list of allowed fields, rather than
   copying the game and removing secrets, so a new field stays private until
-  someone adds it to the list.
+  someone adds it to the list. The one exception is the reason a move was refused,
+  which says nothing that the player can't already see.
 - **What everyone gets:** names, lines, pennies, tile counts, the number of bones
   left, whose turn it is, scores, who is connected, and recent events. An event
   names a tile only if it was played. A draw is just "Reece drew". Which double
@@ -397,7 +399,7 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
 - Nothing depends on color alone.
 - **Errors** all go in one place: a message across the top of the screen, with a red
   "!", for 5 seconds or until you tap it. It covers the top bar and never the lines
-  or your hand. Examples: "Too late, Reece already played" and "There's already a
+  or your hand. Examples: "Too late, Reece already moved" and "There's already a
   Reece. Try another name."
 - When the connection drops, "Reconnecting" shows in the same place until it's back.
   The table stays visible but dimmed, and can't be tapped.

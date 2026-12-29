@@ -51,8 +51,8 @@ export interface View {
 }
 
 /**
- * What one seat may see (§5). This is the only way anything leaves the server, so
- * add a field here only if that seat may know it.
+ * What one seat may see (§5). Apart from the reason a move was refused, this is the only way
+ * anything leaves the server, so add a field here only if that seat may know it.
  */
 export function viewFor(game: Game, seat: number): View {
   const gameOver = isGameOver(game);
