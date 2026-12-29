@@ -598,7 +598,7 @@ input {
   justify-content: space-evenly;
   min-height: 0;
   padding: 0 24px;
-  overflow-y: auto;
+  overflow: hidden auto;
 }
 .away {
   pointer-events: none;
@@ -714,13 +714,16 @@ main.away,
 }
 .said {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   margin-left: 16px;
 }
 .said:empty {
   display: none;
+}
+.said button {
+  flex: none;
 }
 .said .outlined {
   height: 44px;
@@ -877,6 +880,22 @@ main.away,
   }
   .small .hand {
     gap: 8px;
+  }
+}
+
+/* The smallest phones, where "Walking" and "Take back" leave little room for the title */
+@media (max-width: 359px) {
+  .small footer h1,
+  .small footer h1.long {
+    font-size: 17px;
+  }
+  .small .actions {
+    gap: 6px;
+  }
+  .small .actions .outlined {
+    gap: 5px;
+    padding: 0 9px;
+    font-size: 15px;
   }
 }
 

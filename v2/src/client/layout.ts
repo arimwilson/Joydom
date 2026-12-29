@@ -50,7 +50,8 @@ export function layoutFor(width: number, height: number, tiles: number, lines: n
 
 /**
  * Which of a line's tiles to show, after the starting double, and how big. It hides the oldest
- * ones to leave `extra` pixels for what comes after them, or shrinks them all if it's `open`.
+ * ones to leave `extra` pixels for what comes after them. It shrinks them only if that isn't
+ * enough, or if the line is `open` to show them all.
  */
 export function fitLine(line: Tile[], room: number, size: number, extra: number, open: boolean) {
   const needed = (count: number, tile: number) => {
@@ -60,7 +61,8 @@ export function fitLine(line: Tile[], room: number, size: number, extra: number,
     return tile + 3 + tiles + more + extra;
   };
   let count = line.length;
-  if (open) while (size > 12 && needed(count, size) > room) size--;
-  else while (count > 1 && needed(count, size) > room) count--;
+  while (!open && count > 1 && needed(count, size) > room) count--;
+  const smallest = open ? 12 : (size * 2) / 3;
+  while (size > smallest && needed(count, size) > room) size--;
   return { size, hidden: line.length - count };
 }
