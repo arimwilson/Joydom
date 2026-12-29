@@ -57,6 +57,21 @@ async function takeTurn(page: Page) {
   await expect(hand(page)).toHaveCount(before - 1);
 }
 
+/** Plays until the first person can take back a play, and then takes it back. */
+async function playAndTakeBack(pages: Page[]) {
+  const [ari, reece] = pages;
+  const canTakeBack = () => button(ari, "Take back").isVisible();
+  for (let i = 0; !(await canTakeBack()); i = (i + 1) % pages.length) {
+    if (await isMyTurn(pages[i])) await takeTurn(pages[i]);
+  }
+  const before = (await handOf(ari)).length;
+  await tap(button(ari, "Take back"));
+  await expect(hand(ari)).toHaveCount(before + 1);
+  await expect(ari.getByText("Took it back")).toBeVisible();
+  await expect(reece.getByText("Took it back")).toBeVisible();
+  await expect(ari.locator('.hand button[aria-pressed="true"]')).toHaveCount(0);
+}
+
 async function playRound(pages: Page[]) {
   while (!(await roundIsOver(pages[0]))) {
     for (const page of pages) {
@@ -121,6 +136,7 @@ test("four people play a round on two phones, a tablet, and a desktop", async ({
   expect(await handOf(pages[1])).toEqual(before);
   await expect(ari.getByText("offline")).toBeHidden();
 
+  await playAndTakeBack(pages);
   await playRound(pages);
   for (const page of pages) {
     await expect(page.locator("footer h1")).toHaveText(/went out|Nobody can play/);

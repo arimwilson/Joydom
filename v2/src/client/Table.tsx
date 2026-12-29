@@ -21,6 +21,11 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
   const { width, height } = useWindowSize();
   const layout = layoutFor(width, height, view.hand.length, view.players.length);
   const [picked, setPicked] = useState<Tile | null>(null);
+  const targets = view.hand.find(({ tile }) => picked && same(tile, picked))?.lines ?? [];
+  // So that a tile you take back isn't still picked.
+  useEffect(() => {
+    if (targets.length === 0) setPicked(null);
+  }, [view]);
   const drawn = useDrawn(view, setPicked);
   const sayings = useSayings(view);
   const last = lastPlayed(view.events);
@@ -28,7 +33,6 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
   const [open, setOpen] = useState<number | null>(null);
 
   const myTurn = view.turn === view.seat;
-  const targets = view.hand.find(({ tile }) => picked && same(tile, picked))?.lines ?? [];
   const title = titleFor(view);
   const play = (line: number) => send({ type: "play", tile: picked!, line });
   // Your line is at the bottom, and the others are above it in turn order.
