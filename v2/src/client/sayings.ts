@@ -9,20 +9,14 @@ const moves: GameEvent["type"][] = ["started", "played", "drew", "passed"];
 const isMove = (event: GameEvent) => moves.includes(event.type);
 
 /** Who said something, and what, or nothing. */
-function saying({ events, players, turn }: View, at: number): [seat: number, text: string] | null {
-  const event = events[at];
+function saying(event: GameEvent, players: View["players"]): [seat: number, text: string] | null {
   switch (event.type) {
     case "couldNotFollow":
       return [event.seat, "Can’t follow"];
     case "playedElsewhere":
       return [event.seat, event.couldPlayOwn ? "Could play on my own" : "Can’t play on my own"];
-    case "drew": {
-      // Before the round starts, everyone draws because nobody holds a double (R2).
-      if (!events.slice(0, at).some(({ type }) => type === "started")) return null;
-      const next = events.slice(at + 1).find(isMove);
-      const stillTheirs = (next ? next.seat : turn) === event.seat;
-      return stillTheirs ? null : [event.seat, "Drew, can’t play"];
-    }
+    case "couldNotPlay":
+      return [event.seat, "Drew, can’t play"];
     case "passed":
       return [event.seat, "Passed"];
     case "tookBack":
@@ -50,36 +44,32 @@ function saying({ events, players, turn }: View, at: number): [seat: number, tex
  * What each player's line says now. It stays until that player moves again. It also goes once
  * someone else has moved, but not before it's been up for 5 seconds.
  */
-export function sayingsAt(view: View, seenAt: number[], now: number): (string | null)[] {
-  const said = view.players.map((): string | null => null);
-  view.events.forEach((event, at) => {
+function sayingsAt({ events, players }: View, seenAt: number[], now: number): (string | null)[] {
+  const said = players.map((): string | null => null);
+  events.forEach((event, at) => {
     if (isMove(event)) said[event.seat] = null;
-    const [seat, text] = saying(view, at) ?? [];
-    if (seat === undefined || text === undefined) return;
-    const overtaken = view.events.slice(at + 1).some((next) => isMove(next) && next.seat !== seat);
+    const news = saying(event, players);
+    if (!news) return;
+    const [seat, text] = news;
+    const overtaken = events.slice(at + 1).some((next) => isMove(next) && next.seat !== seat);
     said[seat] = overtaken && now - seenAt[at] >= NOTICE ? null : text;
   });
   return said;
 }
 
-/** The same, updated as time passes. */
+/** The same, updated as time passes. It has to start over every round. */
 export function useSayings(view: View) {
-  const seen = useRef<{ round: number; at: number[] } | null>(null);
+  // Whatever happened before this page opened is old news.
+  const seenAt = useRef(view.events.map(() => -Infinity)).current;
   const now = Date.now();
-  if (seen.current?.round !== view.round) {
-    // Whatever happened before this page opened is old news.
-    const old = seen.current ? now : -Infinity;
-    seen.current = { round: view.round, at: view.events.map(() => old) };
-  }
-  const { at } = seen.current;
-  while (at.length < view.events.length) at.push(now);
+  while (seenAt.length < view.events.length) seenAt.push(now);
 
   const [, refresh] = useState(0);
   useEffect(() => {
     const timer = setTimeout(() => refresh(Date.now()), NOTICE + 50);
     return () => clearTimeout(timer);
-  }, [view.events.length, view.round]);
-  return sayingsAt(view, at, now);
+  }, [view.events.length]);
+  return sayingsAt(view, seenAt, now);
 }
 
 /** The line that has the last tile played, or null if it's been taken back. */

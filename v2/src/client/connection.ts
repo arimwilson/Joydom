@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Message, Screen, Update } from "../server/messages";
 import { times } from "../server/times";
-import { keys } from "./browser";
+import { keys, savedName } from "./browser";
 
 /** How long to wait for an answer to "still here" before giving up on a connection. */
 const answerWithin = 5_000;
@@ -43,7 +43,7 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
     // Only a key with a seat is worth keeping. Another tab may have saved one that has.
     if (key && (screen.type !== "join" || screen.waitingAs)) keys.set(code, key);
     if (screen.type === "removed") keys.forget(code);
-    if (screen.type === "removed" || screen.type === "noGame") stop();
+    if (screen.type === "noGame") stop();
     onOnline(true);
     onUpdate(update);
   }
@@ -71,7 +71,7 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
 
   /** The phone woke up, or the network is back. */
   function wake() {
-    if (document.visibilityState !== "visible" || stopped) return;
+    if (document.visibilityState !== "visible") return;
     if (socket) ping();
     else open();
   }
@@ -101,6 +101,7 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
       if (socket?.readyState !== WebSocket.OPEN) return;
       if (asking && message.type !== "leave") return;
       asking = true;
+      if ("name" in message) savedName.set(message.name);
       socket.send(JSON.stringify(message));
     },
     close() {
@@ -117,15 +118,13 @@ export function useGame(code: string, onRefused: (reason: string) => void) {
   const [screen, setScreen] = useState<Screen | null>(null);
   const [online, setOnline] = useState(true);
   const connection = useRef<ReturnType<typeof connect>>(null);
-  const refuse = useRef(onRefused);
-  refuse.current = onRefused;
 
   useEffect(() => {
     const opened = connect(code, {
       onOnline: setOnline,
       onUpdate(update) {
         setScreen(update.screen);
-        if (update.refused) refuse.current(update.refused);
+        if (update.refused) onRefused(update.refused);
       },
     });
     connection.current = opened;

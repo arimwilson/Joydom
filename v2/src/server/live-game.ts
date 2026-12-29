@@ -41,17 +41,14 @@ export class Game extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
-  /**
-   * Creates this game, or returns null if its code is already used. With a name, it's a one-tap
-   * game, and the key is for that person's seat.
-   */
-  create(name?: string): { key: string } | null {
-    if (this.room) return null;
+  /** Creates this game. With a name, it's a one-tap game, and returns the key to that seat. */
+  create(name?: string): string {
+    if (this.room) throw new Error("This code is already used");
     const key = crypto.randomUUID();
     const now = Date.now();
     this.room = name === undefined ? newRoom(now) : oneTapRoom(name, key, now, random);
     this.update();
-    return { key };
+    return key;
   }
 
   fetch(): Response {
@@ -70,11 +67,9 @@ export class Game extends DurableObject<Env> {
 
     const message = parseMessage(data);
     if (message?.type === "hello") {
-      const known = [...room.seats, ...room.waiting].some(({ key }) => key && key === message.key);
-      const key =
-        message.key && (known || room.removed.includes(message.key))
-          ? message.key
-          : crypto.randomUUID();
+      const keys = [...room.seats, ...room.waiting].map((person) => person.key);
+      const known = [...keys, ...room.removed].find((key) => key && key === message.key);
+      const key = known ?? crypto.randomUUID();
       remember(socket, key);
       return this.update(socket, { key });
     }

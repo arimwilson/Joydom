@@ -23,14 +23,11 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
   const [name, setName] = useState(savedName.get);
   const host = seats.find((seat) => seat.host)?.name;
   const computers = seats.filter((seat) => seat.computer);
-  const offline = seats.filter((seat) => !seat.computer && seat.offline);
+  const offline = seats.filter((seat) => seat.offline);
   const full = started ? computers.length === 0 : seats.length >= MAX_SEATS;
-  const sitDown = () => {
-    savedName.set(name);
-    send({ type: "join", name });
-  };
+  const sitDown = () => send({ type: "join", name });
 
-  const comingBack = offline.length > 0 && (
+  const comingBack = started && offline.length > 0 && (
     <>
       <h2>Coming back?</h2>
       {offline.map((seat) => (
@@ -56,7 +53,7 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
           <strong>{waitingAs}</strong>
           <span className="note">you</span>
         </div>
-        {started && comingBack}
+        {comingBack}
       </Arrival>
     );
   }
@@ -67,7 +64,7 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
       <NameForm name={name} onName={setName} button="Save me a seat" onSubmit={sitDown} />
     </>
   );
-  if (full && (!started || offline.length === 0)) {
+  if (full && !comingBack) {
     return <Arrival headline="Join the next game">{saveSeat}</Arrival>;
   }
 
@@ -106,10 +103,7 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
               seat={seat}
               number={seats.indexOf(seat)}
               action="Take over"
-              onClick={() => {
-                savedName.set(name);
-                send({ type: "takeOver", seat: seat.name, name });
-              }}
+              onClick={() => send({ type: "takeOver", seat: seat.name, name })}
             />
           ))}
         </>
@@ -118,7 +112,7 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
   );
 }
 
-const SeatName = ({ seat }: { seat: SeatInfo }) => (
+export const SeatName = ({ seat }: { seat: SeatInfo }) => (
   <>
     <strong>{seat.name}</strong>
     {seat.computer && <ComputerMark />}

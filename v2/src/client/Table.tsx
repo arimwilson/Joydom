@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import type { Tile } from "../game/game";
+import { type Tile, isDouble, turnedToFit } from "../game/game";
 import type { View } from "../game/view";
 import { useWindowSize } from "./browser";
 import type { Send } from "./connection";
@@ -17,16 +17,18 @@ interface TableProps {
 
 const same = (a: Tile, b: Tile) => a[0] === b[0] && a[1] === b[1];
 
+/** It keeps nothing from one round to the next, so give it a new key every round. */
 export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
   const { width, height } = useWindowSize();
   const layout = layoutFor(width, height, view.hand.length, view.players.length);
-  const [picked, setPicked] = useState<Tile | null>(null);
-  const targets = view.hand.find(({ tile }) => picked && same(tile, picked))?.lines ?? [];
+  const [tapped, setTapped] = useState<Tile | null>(null);
+  const pick = view.hand.find(({ tile, lines }) => tapped && same(tile, tapped) && lines.length > 0);
+  const picked = pick?.tile ?? null;
   // So that a tile you take back isn't still picked.
   useEffect(() => {
-    if (targets.length === 0) setPicked(null);
+    if (!picked) setTapped(null);
   }, [view]);
-  const drawn = useDrawn(view, setPicked);
+  const drawn = useDrawn(view, setTapped);
   const sayings = useSayings(view);
   const last = lastPlayed(view.events);
   /** The line whose hidden tiles are showing. */
@@ -34,7 +36,6 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
 
   const myTurn = view.turn === view.seat;
   const title = titleFor(view);
-  const play = (line: number) => send({ type: "play", tile: picked!, line });
   // Your line is at the bottom, and the others are above it in turn order.
   const order = view.players.map((_, i) => (view.seat + 1 + i) % view.players.length);
 
@@ -57,12 +58,11 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
             seat={seat}
             layout={layout}
             saying={sayings[seat]}
-            isLast={last === seat && targets.length === 0}
-            picked={targets.length > 0 ? picked : null}
-            fits={targets.includes(seat)}
+            isLast={last === seat && !picked}
+            picked={picked}
+            fits={pick?.lines.includes(seat) ?? false}
             open={open === seat}
             onOpen={() => setOpen(open === seat ? null : seat)}
-            onPlay={() => play(seat)}
             send={send}
           />
         ))}
@@ -73,7 +73,7 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
         </h1>
         <div className="hand">
           {view.hand.map(({ tile, lines }) => {
-            const isPicked = targets.length > 0 && same(tile, picked!);
+            const isPicked = tile === picked;
             const isDrawn = drawn.some((other) => same(tile, other));
             const cannotPlay = myTurn && lines.length === 0;
             const note = isDrawn ? ", the tile you drew" : cannotPlay ? ", doesn’t fit" : "";
@@ -84,7 +84,7 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
                 className={`${isPicked || isDrawn ? "raised" : ""} ${cannotPlay ? "gray" : ""}`}
                 aria-pressed={isPicked}
                 aria-label={tileName(tile) + note}
-                onClick={() => lines.length > 0 && setPicked(isPicked ? null : tile)}
+                onClick={() => lines.length > 0 && setTapped(isPicked ? null : tile)}
               >
                 <Domino tile={tile} size={layout.handTile} upright />
               </button>
@@ -141,9 +141,8 @@ function useDrawn(view: View, pick: (tile: Tile | null) => void): Tile[] {
   const [drawn, setDrawn] = useState<Tile[]>([]);
 
   useEffect(() => {
-    const { round, hand, events } = before.current;
+    const { hand, events } = before.current;
     before.current = view;
-    if (view.round !== round) return setDrawn([]);
     const iDrew = view.events
       .slice(events.length)
       .some(
@@ -178,12 +177,11 @@ interface LineProps {
   fits: boolean;
   open: boolean;
   onOpen: () => void;
-  onPlay: () => void;
   send: Send;
 }
 
 function Line(props: LineProps) {
-  const { view, seat, layout, picked, fits, open, onOpen, onPlay, send } = props;
+  const { view, seat, layout, picked, fits, open, onOpen, send } = props;
   const player = view.players[seat];
   const { startingDouble } = view;
   const { lineTile } = layout;
@@ -191,14 +189,16 @@ function Line(props: LineProps) {
   // Before the round starts, the only tile you can pick is the starting double, which goes on
   // every line at once.
   const starting = startingDouble === null;
-  const end = player.line.at(-1)?.[1] ?? startingDouble;
-  const ghost: Tile | null =
-    fits && picked && !starting ? (picked[0] === end ? picked : [picked[1], picked[0]]) : null;
+  const ghost =
+    fits && picked && !starting
+      ? turnedToFit(picked, player.line.at(-1)?.[1] ?? startingDouble)
+      : null;
+  const play = () => picked && send({ type: "play", tile: picked, line: seat });
   const saying = ghost ? null : props.saying;
   const canCallOut = player.canCallOut && !ghost;
 
   const extra =
-    (ghost ? (ghost[0] === ghost[1] ? 1 : 2) * lineTile + 14 : 0) +
+    (ghost ? (isDouble(ghost) ? 1 : 2) * lineTile + 14 : 0) +
     (player.penny ? lineTile + 8 : 0) +
     (saying ? 112 : 0) +
     (canCallOut ? 100 : 0) +
@@ -231,10 +231,10 @@ function Line(props: LineProps) {
       </div>
       <div className="tiles" style={{ height: lineTile * TALL }}>
         {!starting ? (
-          <Domino tile={[startingDouble, startingDouble]} size={size} upright />
+          <Domino tile={[startingDouble, startingDouble]} size={size} />
         ) : picked ? (
-          <Spot label="Start the round here" height={tapHeight} onPlay={onPlay}>
-            <Domino tile={picked} size={size} upright />
+          <Spot label="Start the round here" height={tapHeight} onPlay={play}>
+            <Domino tile={picked} size={size} />
           </Spot>
         ) : (
           <span
@@ -259,16 +259,16 @@ function Line(props: LineProps) {
             key={tileName(tile)}
             className={props.isLast && i === shown.length - 1 ? "laid last" : "laid"}
           >
-            <Domino tile={tile} size={size} upright={tile[0] === tile[1]} />
+            <Domino tile={tile} size={size} />
           </span>
         ))}
         {ghost && (
           <Spot
             label={`Play ${tileName(ghost)} on ${seat === view.seat ? "your" : `${player.name}’s`} line`}
             height={tapHeight}
-            onPlay={onPlay}
+            onPlay={play}
           >
-            <Domino tile={ghost} size={lineTile} upright={ghost[0] === ghost[1]} />
+            <Domino tile={ghost} size={lineTile} />
           </Spot>
         )}
         {player.penny && <Penny size={lineTile - 2} />}

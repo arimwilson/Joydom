@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Tile } from "../game/game";
+import { type Tile, isDouble } from "../game/game";
 
 // Every tile is drawn here, so a theme can restyle them in one place. A half is 100 by 100.
 
@@ -70,10 +70,11 @@ interface DominoProps {
   tile: Tile;
   /** The short side, in pixels. */
   size: number;
+  /** On a line, only doubles stand up. */
   upright?: boolean;
 }
 
-export function Domino({ tile, size, upright = false }: DominoProps) {
+export function Domino({ tile, size, upright = isDouble(tile) }: DominoProps) {
   const [width, height] = upright ? [100, 209] : [200, 109];
   return (
     <svg

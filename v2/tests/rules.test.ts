@@ -204,13 +204,15 @@ describe("R6. Drawing", () => {
   test("if the tile you draw fits, you must play it", () => {
     const game = ok(stuck([[1, 0], [3, 3]]), 0, { type: "draw" });
     expect(game.turn.seat).toBe(0);
+    expect(game.events).toEqual([{ type: "drew", seat: 0 }]);
     expect(refusal(game, 0, { type: "draw" })).toBe("You can play, so you can't draw");
     expect(ok(game, 0, play(1, 0, 0)).turn.seat).toBe(1);
   });
 
-  test("if it doesn't, your turn ends", () => {
+  test("if it doesn't, your turn ends, and the table is told", () => {
     const game = ok(stuck([[3, 3], [1, 0]]), 0, { type: "draw" });
     expect(game.turn.seat).toBe(1);
+    expect(game.events).toEqual([{ type: "drew", seat: 0 }, { type: "couldNotPlay", seat: 0 }]);
     expect(game.players[0].hand).toEqual([[5, 4], [3, 3]]);
     expect(pennies(game)).toEqual([true, false]);
   });

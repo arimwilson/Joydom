@@ -22,7 +22,7 @@ export class Player {
   }
 
   /** Connects, says hello, and waits for the first screen. */
-  async connect({ pings = true } = {}): Promise<this> {
+  async connect(): Promise<this> {
     const url = new URL(`/api/games/${this.code}`, this.url);
     url.protocol = "ws:";
     const socket = (this.socket = new WebSocket(url));
@@ -39,7 +39,7 @@ export class Player {
     await new Promise((resolve) => (socket.onopen = resolve));
     const before = this.updates.length;
     this.send({ type: "hello", key: this.key });
-    if (pings) this.pinging = setInterval(() => this.sendRaw("ping"), 50);
+    this.pinging = setInterval(() => this.sendRaw("ping"), 50);
     await this.until(() => this.updates.length > before);
     return this;
   }
@@ -134,7 +134,7 @@ export class Player {
 }
 
 /** Every tile sent to anyone is in their own hand, on a line, or in an event about a played tile. */
-export function checkNothingHidden(update: Update) {
+function checkNothingHidden(update: Update) {
   const { screen } = update;
   if (screen.type !== "table") {
     expect(tilesIn(update), "Only people with a seat get tiles").toEqual([]);

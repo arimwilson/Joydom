@@ -1,7 +1,15 @@
 // One game and everyone in it: who sits where, who's here, and who's the host (§6).
 // These are plain functions. The Durable Object in live-game.ts connects and saves them.
 
-import { type Action, type Game, type Random, act, isGameOver, newGame } from "../game/game";
+import {
+  type Action,
+  type Game,
+  type Random,
+  act,
+  canSayWalking,
+  isGameOver,
+  newGame,
+} from "../game/game";
 import { type Sitter, viewFor } from "../game/view";
 import { chooseMove } from "./computer";
 import {
@@ -82,7 +90,7 @@ export function oneTapRoom(name: string, key: string, now: number, random: Rando
 
 // What people do
 
-/** Changes the room, or returns why it can't. */
+/** Changes the room, or returns why it can't. `settle` always runs next. */
 export function receive(
   room: Room,
   key: string,
@@ -113,35 +121,27 @@ export function receive(
     case "takeOver":
       return "You already have a seat";
     case "leave":
-      return leave(room, seat);
-    case "letComputerPlay":
-      return letComputerPlay(room, message.seat);
+      seat.left = true;
+      return;
     case "setName":
       if (seat.name !== NO_NAME) return "You already have a name";
       return badName(room, message.name) ?? rename(room, seat, message.name);
-    case "addComputer":
-    case "remove":
-    case "moveSeat":
-    case "setLength":
-    case "start":
-    case "nextRound":
-    case "playAgain":
-      if (!seat.host) return "Only the host can do that";
-  }
-
-  switch (message.type) {
-    case "playAgain":
-      return playAgain(room);
-    case "addComputer":
-    case "remove":
-    case "moveSeat":
-    case "setLength":
-    case "start":
-      if (room.game) return "The game has already started";
-      return arrange(room, message, now, random);
-    default:
+    case "letComputerPlay":
+      return letComputerPlay(room, message.seat);
+    case "play":
+    case "draw":
+    case "pass":
+    case "takeBack":
+    case "sayWalking":
+    case "callOut":
       return move(room, number, message, now, random);
   }
+
+  if (!seat.host) return "Only the host can do that";
+  if (message.type === "nextRound") return move(room, number, message, now, random);
+  if (message.type === "playAgain") return playAgain(room);
+  if (room.game) return "The game has already started";
+  return arrange(room, message, now, random);
 }
 
 /** The host's controls in the waiting room. */
@@ -225,13 +225,6 @@ function badName(room: Room, name: string, key?: string): string | null {
     : null;
 }
 
-function leave(room: Room, seat: Seat) {
-  seat.left = true;
-  if (room.game) return;
-  passHosting(room, (host) => host.left);
-  room.seats = room.seats.filter((other) => other !== seat);
-}
-
 function letComputerPlay(room: Room, number: number): string | void {
   const seat = room.seats[number];
   if (!room.game || !seat?.canCover) return "They're back, or it's not their turn";
@@ -260,7 +253,6 @@ function start(room: Room, now: number, random: Random) {
 function playAgain(room: Room): string | void {
   if (!room.game || !isGameOver(room.game)) return "The game isn't over";
   room.game = null;
-  room.seats = room.seats.filter((seat) => !seat.left);
   for (const seat of room.seats) seat.covered = false;
 }
 
@@ -300,24 +292,26 @@ export function settle(
     else seat.goneSince ??= now;
   }
 
-  passHosting(room, (host) => host.left || hostingPassesAt(host, times) <= now);
+  passHosting(room, now, times);
+  // Leaving gives up your seat, except during a game.
+  if (!room.game) room.seats = room.seats.filter((seat) => !seat.left);
   seatWaiting(room, connected);
 
   room.seats.forEach((seat, number) => {
     seat.canCover = offerComputerAt(room, number, times) <= now;
     // Computers always say it, and right away, so nobody can catch them.
-    if (isComputer(seat) && room.game && viewFor(room.game, number).canSayWalking) {
+    if (isComputer(seat) && room.game && canSayWalking(room.game, number)) {
       move(room, number, { type: "sayWalking" }, now, random);
     }
   });
 }
 
-/** Makes the next connected person in seat order the host, if there is one. */
-function passHosting(room: Room, shouldPass: (host: Seat) => boolean) {
+/** If the host is gone, the next connected person in seat order takes over, if there is one. */
+function passHosting(room: Room, now: number, times: Times) {
   const from = room.seats.findIndex((seat) => seat.host);
-  if (from >= 0 && !shouldPass(room.seats[from])) return;
+  if (from >= 0 && hostingPassesAt(room.seats[from], times) > now) return;
   const inOrder = [...room.seats.slice(from + 1), ...room.seats.slice(0, from + 1)];
-  const next = inOrder.find((seat) => isHere(seat) && !seat.left);
+  const next = inOrder.find(isHere);
   if (!next) return;
   for (const seat of room.seats) seat.host = seat === next;
 }
@@ -363,8 +357,10 @@ function offerComputerAt(room: Room, number: number, times: Times): number {
   return left ? goneSince : Math.max(turnSince, goneSince) + times.offerComputer;
 }
 
-const hostingPassesAt = (host: Seat, times: Times) =>
-  host.goneSince === null ? Infinity : host.goneSince + times.hostingPasses;
+function hostingPassesAt({ goneSince, left }: Seat, times: Times): number {
+  if (goneSince === null) return Infinity;
+  return left ? goneSince : goneSince + times.hostingPasses;
+}
 
 export const deletedAt = (room: Room, times: Times) => room.changed + times.deleted;
 
@@ -388,18 +384,23 @@ const isComputer = (seat: Seat) => seat.key === null || seat.covered;
 export function screenFor(room: Room, key: string): Screen {
   if (room.removed.includes(key)) return { type: "removed" };
   const number = room.seats.findIndex((seat) => seat.key === key);
+  const seats = room.seats.map(
+    ({ name, key, host, goneSince }): SeatInfo => ({
+      name,
+      host,
+      computer: key === null,
+      offline: goneSince !== null,
+    }),
+  );
   if (number < 0) {
     return {
       type: "join",
       started: room.game !== null,
-      seats: room.seats.map((seat) => seatInfo(seat, seat.key === null)),
+      seats,
       waitingAs: room.waiting.find((person) => person.key === key)?.name ?? null,
     };
   }
-  if (!room.game) {
-    const seats = room.seats.map((seat) => seatInfo(seat, seat.key === null));
-    return { type: "waitingRoom", seat: number, seats, length: room.length };
-  }
+  if (!room.game) return { type: "waitingRoom", seat: number, seats, length: room.length };
   const sitters = room.seats.map((seat): Sitter => {
     const computer = isComputer(seat);
     const offline = seat.goneSince !== null && !computer;
@@ -407,10 +408,3 @@ export function screenFor(room: Room, key: string): Screen {
   });
   return { type: "table", view: viewFor(room.game, number, sitters) };
 }
-
-const seatInfo = ({ name, host, goneSince }: Seat, computer: boolean): SeatInfo => ({
-  name,
-  host,
-  computer,
-  offline: goneSince !== null,
-});

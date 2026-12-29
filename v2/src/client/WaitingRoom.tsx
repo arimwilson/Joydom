@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from "react";
-import { MAX_SEATS, NO_NAME, type WaitingRoomScreen } from "../server/messages";
-import { savedName, useWindowSize } from "./browser";
+import { MAX_SEATS, type Message, NO_NAME, type WaitingRoomScreen } from "../server/messages";
+import { useWindowSize } from "./browser";
 import type { Send } from "./connection";
-import { CloseIcon, ComputerMark, DownIcon, PlusIcon, SeatPips, UpIcon } from "./Domino";
-import { Arrival, NameForm } from "./Join";
+import { CloseIcon, DownIcon, PlusIcon, SeatPips, UpIcon } from "./Domino";
+import { Arrival, NameForm, SeatName } from "./Join";
 
 interface WaitingRoomProps {
   screen: WaitingRoomScreen;
@@ -46,61 +46,49 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
           button={shareLabel}
           onSubmit={() => {
             send({ type: "setName", name });
-            if (!name.trim()) return;
-            savedName.set(name);
-            share();
+            if (name.trim()) share();
           }}
         />
       </Arrival>
     );
   }
 
+  const control = (label: string, icon: ReactNode, message: Message, disabled = false) => (
+    <button
+      type="button"
+      className="icon-button"
+      disabled={disabled}
+      aria-label={label}
+      onClick={() => send(message)}
+    >
+      {icon}
+    </button>
+  );
   const list = (
     <ol>
-      {seats.map((each, i) => (
-        <li key={each.name} className="row">
-          <SeatPips seat={i} />
-          <strong>{each.name}</strong>
-          {each.computer && <ComputerMark />}
-          {each.host && <span className="note">host</span>}
-          {i === seat && !isHost && <span className="note">you</span>}
-          {each.offline && <span className="note">offline</span>}
-          {isHost && (
-            <span className="controls">
-              <button
-                type="button"
-                className="icon-button"
-                disabled={i === 0}
-                aria-label={`Move ${each.name} up`}
-                onClick={() => send({ type: "moveSeat", seat: each.name, by: -1 })}
-              >
-                <UpIcon />
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                disabled={i === seats.length - 1}
-                aria-label={`Move ${each.name} down`}
-                onClick={() => send({ type: "moveSeat", seat: each.name, by: 1 })}
-              >
-                <DownIcon />
-              </button>
-              {each.host ? (
-                <span className="icon-button" />
-              ) : (
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={`Remove ${each.name}`}
-                  onClick={() => send({ type: "remove", seat: each.name })}
-                >
-                  <CloseIcon />
-                </button>
-              )}
-            </span>
-          )}
-        </li>
-      ))}
+      {seats.map((each, i) => {
+        const { name } = each;
+        const isLast = i === seats.length - 1;
+        return (
+          <li key={name} className="row">
+            <SeatPips seat={i} />
+            <SeatName seat={each} />
+            {i === seat && !isHost && <span className="note">you</span>}
+            {each.offline && <span className="note">offline</span>}
+            {isHost && (
+              <span className="controls">
+                {control(`Move ${name} up`, <UpIcon />, { type: "moveSeat", seat: name, by: -1 }, i === 0)}
+                {control(`Move ${name} down`, <DownIcon />, { type: "moveSeat", seat: name, by: 1 }, isLast)}
+                {each.host ? (
+                  <span className="icon-button" />
+                ) : (
+                  control(`Remove ${name}`, <CloseIcon />, { type: "remove", seat: name })
+                )}
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
   const addComputer = isHost && seats.length < MAX_SEATS && (

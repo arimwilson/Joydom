@@ -52,9 +52,6 @@ h2 {
 p {
   margin: 0;
 }
-strong {
-  font-weight: 700;
-}
 button {
   padding: 0;
   border: 0;
@@ -163,8 +160,7 @@ input {
 }
 .seat-pips {
   flex: none;
-  width: 58px;
-  height: 58px;
+  height: 100%;
 }
 
 /* Errors and "Reconnecting" always go here. */
@@ -426,12 +422,8 @@ input {
   padding: 0;
   list-style: none;
 }
-.waiting-room .row,
-.waiting-room .seat-pips {
+.waiting-room .row {
   height: 54px;
-}
-.waiting-room .seat-pips {
-  width: 54px;
 }
 .controls {
   display: flex;
@@ -555,15 +547,8 @@ input {
   align-self: flex-end;
   margin: calc(-1 * clamp(0px, 2.8vw, 36px)) calc(-1 * clamp(0px, 2.8vw, 36px)) -8px 0;
 }
-.wide ol {
-  gap: 8px;
-}
-.wide .row,
-.wide .seat-pips {
+.wide .row {
   height: 60px;
-}
-.wide .seat-pips {
-  width: 60px;
 }
 .wide .add {
   height: 56px;

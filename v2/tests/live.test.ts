@@ -1,8 +1,8 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { bindings } from "cf/config";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { lowest } from "../src/game/game";
 import { chooseMove } from "../src/server/computer";
-import type { Length } from "../src/server/messages";
 import { times } from "../src/server/times";
 import { Player } from "./live-player";
 
@@ -34,8 +34,8 @@ afterAll(() => server.close());
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function createCode(): Promise<string> {
-  const response = await fetch(new URL("/api/games", url), { method: "POST" });
+async function createCode(from = url): Promise<string> {
+  const response = await fetch(new URL("/api/games", from), { method: "POST" });
   return ((await response.json()) as { code: string }).code;
 }
 
@@ -58,11 +58,10 @@ async function gather(...names: string[]): Promise<Player[]> {
 }
 
 /** The same, already playing. */
-async function startGame(names: string[], { computers = 0, length = "quick" as Length } = {}) {
+async function startGame(names: string[], computers = 0) {
   const people = await gather(...names);
   const [host] = people;
   for (let i = 0; i < computers; i++) await host.does({ type: "addComputer" });
-  await host.does({ type: "setLength", length });
   await host.does({ type: "start" });
   for (const person of people) await person.until(() => person.atTable);
   return people;
@@ -84,15 +83,18 @@ async function playRound(people: Player[]) {
   for (const person of people) await person.until(() => person.view.result);
 }
 
+/** The host starts the next round, and everyone sees it. */
+async function nextRound(people: Player[]) {
+  const host = people.find(({ view }) => view.players[view.seat].host)!;
+  const { round } = host.view;
+  await host.does({ type: "nextRound" });
+  for (const person of people) await person.until(() => person.view.round > round);
+}
+
 /** Plays until it's this person's turn, and the round is under way. */
 async function playUntilTurn(people: Player[], person: Player) {
   while (!(person.myTurn && person.view.events.length > 4)) {
-    if (people[0].view.result) {
-      const host = people.find(({ view }) => view.players[view.seat].host)!;
-      const { round } = host.view;
-      await host.does({ type: "nextRound" });
-      for (const each of people) await each.until(() => each.view.round > round);
-    }
+    if (people[0].view.result) await nextRound(people);
     await playOne(people);
   }
 }
@@ -115,15 +117,10 @@ test("four players finish a Quick game", async () => {
   for (let round = 1; round <= 3; round++) {
     await playRound(people);
     for (const person of people) expect(shared(person)).toEqual(shared(people[0]));
-    if (round < 3) {
-      await people[0].does({ type: "nextRound" });
-      for (const person of people) await person.until(() => person.view.round === round + 1);
-    }
+    if (round < 3) await nextRound(people);
   }
   const totals = people[0].view.players.map(({ total }) => total);
-  expect(people[0].view.winners).toEqual(
-    totals.flatMap((total, seat) => (total === Math.min(...totals) ? [seat] : [])),
-  );
+  expect(people[0].view.winners).toEqual(lowest(totals));
   expect(await people[0].refusal({ type: "nextRound" })).toBe("The game is over");
 });
 
@@ -249,7 +246,7 @@ test("the host drops, and the next host can start the next round", async () => {
 });
 
 test("everyone drops, and computers wait for someone to return", async () => {
-  const [ari] = await startGame(["Ari"], { computers: 3 });
+  const [ari] = await startGame(["Ari"], 3);
   while (ari.myTurn) await ari.does(chooseMove(ari.view));
   const moves = () => ari.view.events.filter(({ type }) => /played$|drew|passed/.test(type)).length;
   const before = moves();
@@ -262,7 +259,7 @@ test("everyone drops, and computers wait for someone to return", async () => {
 });
 
 test("someone arrives late and takes over a computer", async () => {
-  const people = await startGame(["Ari"], { computers: 1 });
+  const people = await startGame(["Ari"], 1);
   const [ari] = people;
   await playRound(people);
   const { total, tiles } = ari.view.players[1];
@@ -278,8 +275,7 @@ test("someone arrives late and takes over a computer", async () => {
   expect(sam.view.players[1]).toMatchObject({ name: "Sam", total, computer: false });
   await ari.until(() => ari.view.events.at(-1)!.type === "tookOver");
   expect(ari.view.events.at(-1)).toEqual({ type: "tookOver", seat: 1, from: "Computer 1" });
-  await ari.does({ type: "nextRound" });
-  await sam.until(() => sam.view.round === 2);
+  await nextRound([ari, sam]);
   await playRound([ari, sam]);
 });
 
@@ -303,10 +299,12 @@ test.each(["close", "hibernate"] as const)("the server restarts mid-round (%s)",
 
 test("the waiting room", async () => {
   const [ari, reece, ana] = await gather("Ari", "Reece", "Ana");
-  for (const type of ["addComputer", "start", "playAgain"] as const) {
+  for (const type of ["addComputer", "start", "nextRound", "playAgain"] as const) {
     expect(await reece.refusal({ type })).toBe("Only the host can do that");
   }
   expect(await reece.refusal({ type: "remove", seat: "Ari" })).toBe("Only the host can do that");
+  await ari.does({ type: "setLength", length: "full" });
+  await ari.until(() => ari.room.length === "full");
   await ari.does({ type: "addComputer" });
   await ari.does({ type: "moveSeat", seat: "Ana", by: -1 });
   await ari.does({ type: "remove", seat: "Reece" });
@@ -353,10 +351,7 @@ test("waiting for the next game, and playing again", async () => {
 
   for (let round = 1; round <= 3; round++) {
     await playRound(people);
-    if (round < 3) {
-      await ari.does({ type: "nextRound" });
-      for (const person of people) await person.until(() => person.view.round === round + 1);
-    }
+    if (round < 3) await nextRound(people);
   }
   // Reece leaves on purpose, and Ana only drops.
   reece.send({ type: "leave" });
@@ -431,9 +426,7 @@ test("a game nobody has touched for a week is deleted", async () => {
   const other = createTestServer({ workers: [{ projectDir: ".", envOverrides: { TIMES } }] });
   try {
     const { url } = await other.listen();
-    const response = await fetch(new URL("/api/games", url), { method: "POST" });
-    const { code } = (await response.json()) as { code: string };
-    const ari = await new Player(url, code, "Ari").connect();
+    const ari = await new Player(url, await createCode(url), "Ari").connect();
     await ari.does({ type: "join", name: "Ari" });
     await ari.until(() => ari.closed);
     expect(ari.screen).toEqual({ type: "noGame", oldVersion: false });

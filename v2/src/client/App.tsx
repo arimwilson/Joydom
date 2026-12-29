@@ -105,16 +105,14 @@ function GameScreen({ screen, online, send, onHome, onCreate, onRead }: GameScre
     if (removed) onHome();
   }, [removed]);
 
-  const reading: MenuItem[] = [
+  const leave = () => {
+    send({ type: "leave" });
+    onHome();
+  };
+  const menu: MenuItem[] = [
     ["Rules", () => onRead("rules")],
     ["Joyce’s story", () => onRead("story")],
-  ];
-  const leave: MenuItem = [
-    "Leave game",
-    () => {
-      send({ type: "leave" });
-      onHome();
-    },
+    ["Leave game", leave],
   ];
 
   switch (screen?.type) {
@@ -130,11 +128,9 @@ function GameScreen({ screen, online, send, onHome, onCreate, onRead }: GameScre
     case "join":
       return <Join screen={screen} send={send} />;
     case "waitingRoom":
-      return (
-        <WaitingRoom screen={screen} send={send} menu={<Menu items={[...reading, leave]} />} />
-      );
+      return <WaitingRoom screen={screen} send={send} menu={<Menu items={menu} />} />;
     case "table":
-      return <AtTable view={screen.view} {...{ online, send, reading, leave }} />;
+      return <AtTable view={screen.view} {...{ online, send, menu }} />;
     default:
       return null;
   }
@@ -144,12 +140,11 @@ interface AtTableProps {
   view: View;
   online: boolean;
   send: Send;
-  reading: MenuItem[];
-  leave: MenuItem;
+  menu: MenuItem[];
 }
 
 /** The table, or the scores if you've asked to see them. */
-function AtTable({ view, online, send, reading, leave }: AtTableProps) {
+function AtTable({ view, online, send, menu }: AtTableProps) {
   // When a round starts or ends, everyone goes back to the table.
   const now = `${view.round} ${view.result ? "over" : "playing"}`;
   const [scoresAt, setScoresAt] = useState("");
@@ -161,10 +156,11 @@ function AtTable({ view, online, send, reading, leave }: AtTableProps) {
   const seeScores = () => setScoresAt(now);
   return (
     <Table
+      key={view.round}
       view={view}
       send={send}
       online={online}
-      menu={<Menu items={[["Scores", seeScores], ...reading, leave]} />}
+      menu={<Menu items={[["Scores", seeScores], ...menu]} />}
       onSeeScores={seeScores}
     />
   );

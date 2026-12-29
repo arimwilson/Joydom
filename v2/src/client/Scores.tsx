@@ -44,7 +44,7 @@ export function RoundScores({ view, send }: { view: View; send: Send }) {
       </div>
       <div className="next">
         <div className="next-double">
-          <Domino tile={[double, double]} size={62} upright />
+          <Domino tile={[double, double]} size={62} />
           <h2>
             Double {double}
             <br />
