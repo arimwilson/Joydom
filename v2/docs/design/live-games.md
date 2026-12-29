@@ -109,8 +109,7 @@ everything that's due. The times are in one file and are shortened in tests.
 
 | What | Time |
 | --- | --- |
-| A computer moves, or a turn passes by itself, after a person's play. Leaves time to take it back | 4 seconds |
-| A computer moves after another computer | 2 seconds |
+| A computer moves, or a turn passes by itself. After a person's play, this is also their time to take it back | 2 seconds |
 | The browser says "still here" | every 10 seconds |
 | A silent browser counts as disconnected | 25 seconds |
 | "Let the computer play" appears | 1 minute after a disconnected player's turn starts, or after they disconnect during it |
