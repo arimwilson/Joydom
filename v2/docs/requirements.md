@@ -45,8 +45,8 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 - A computer filling in for someone plays sensibly, always says "Walking", and
   sends no reactions.
 - Someone who opens the link after the game starts can take over a computer
-  player's seat and score at the next round. A seat held for someone who dropped
-  out doesn't count. If there's no seat, they wait for "Play again".
+  player's seat right away, with its tiles and score. A seat held for someone who
+  dropped out doesn't count. If there's no seat, they wait for "Play again".
 - If the host leaves, hosting passes to the next person.
 - An unfinished game is kept for a week at the same link.
 

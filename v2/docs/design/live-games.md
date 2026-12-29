@@ -42,6 +42,7 @@ proposals in this doc.
 | Hidden tiles | Your tiles are never sent to anyone else, even when a round ends | owner | Simple to state and to test (§5) |
 | Coming back | Anyone with the link can tap a disconnected player's name, and so see their tiles. The table is told | owner | It's family, and it needs no accounts |
 | Computer fills in | Anyone at the table can choose it, not only the host | owner | The host may be the one who dropped |
+| Late arrivals | They take over a computer's seat right away, not at the next round | owner | Waiting could take a whole round, and it works the same way as coming back |
 | Layout | Lines on every screen | owner | Pinwheel comes with the themes |
 | Where rules run | Only on the server. The browser is told what fits | design | One copy of the rules, and nothing to trust in the browser |
 | Updates | The server sends the whole table after every change, not just the change | design | Reconnecting is then the same as any other update. A table is a few kilobytes |
@@ -269,9 +270,10 @@ and score stay.
   the table is told.
 - Your seat is yours again at once, even in the middle of the computer's turn.
 
-**Arriving late.** You pick a computer's seat and wait. At the next round, its
-seat and score become yours. If there's no computer, you wait for "Play again". A
-seat held for someone who dropped out isn't offered.
+**Arriving late.** You type a name and pick a computer's seat. Its tiles and score
+are yours at once, even in the middle of its turn, and the table is told. If
+there's no computer, you wait for "Play again". A seat held for someone who
+dropped out isn't offered.
 
 **Hosting.** It passes to the next connected person in seat order, right away if
 the host leaves on purpose, or after a minute disconnected. It doesn't pass back.
@@ -425,7 +427,7 @@ hidden-tile check on them too.
 | A player drops on their turn | "Let the computer play" appears after the wait. The player returns mid-turn and carries on |
 | The host drops | Hosting passes on, and the next round can start |
 | Everyone drops | Computers pause. The game continues when someone returns |
-| Someone arrives late | They get a computer's seat and score at the next round, and no tiles before that |
+| Someone arrives late | They get a computer's seat, tiles, and score right away, and no tiles before they sit down |
 | The server restarts mid-round | Everyone reconnects to the same game |
 
 **4. Browsers.** Playwright opens four browsers, two phone-sized, one tablet, and
