@@ -391,9 +391,9 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
 
 **Everywhere**
 
-- The one button that moves the game along (Draw, Pass, See scores, Start game,
-  Let the computer play, Start round 3, Play again) is filled gold. Optional ones, such as Walking
-  and Take back, are outlined.
+- The one button that moves the game along (Draw, Pass, See scores, Start game, Let
+  the computer play, Start round 3, Play again) is filled gold. Optional ones, such as
+  Walking and Take back, are outlined.
 - Nothing depends on color alone.
 - **Errors** all go in one place: a message across the top of the screen, with a red
   "!", for 5 seconds or until you tap it. It covers the top bar and never the lines
