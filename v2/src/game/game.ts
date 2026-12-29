@@ -35,7 +35,11 @@ export type GameEvent =
   | { type: "passed"; seat: number }
   | { type: "tookBack"; seat: number }
   | { type: "saidWalking"; seat: number }
-  | { type: "calledOut"; seat: number; by: number; right: boolean; drew: number };
+  | { type: "calledOut"; seat: number; by: number; right: boolean; drew: number }
+  // The rules never make these. The server adds them when someone new plays a seat (§6).
+  | { type: "cameBack"; seat: number }
+  | { type: "tookOver"; seat: number; from: string }
+  | { type: "computerPlaying"; seat: number };
 
 export interface RoundResult {
   winners: number[];

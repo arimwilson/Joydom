@@ -3,10 +3,26 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsc && vitest run"
+    "dev": "cf dev",
+    "build": "cf build && tsc",
+    "test": "npm run build && vitest run",
+    "test:browser": "npm run build && playwright test",
+    "deploy": "npm test && npm run test:browser && cf deploy"
   },
   "devDependencies": {
+    "@cloudflare/test-server": "^0.3.2",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@playwright/test": "^1.66.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "cf": "^1.4.0",
     "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

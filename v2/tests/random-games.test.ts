@@ -1,7 +1,7 @@
 import { test } from "vitest";
-import { type Action, type Game, type Random, type Tile } from "../src/game/game";
+import { type Game, type Random, type Tile } from "../src/game/game";
 import { type View, viewFor } from "../src/game/view";
-import { deal, names, ok, seeded } from "./helpers";
+import { allowed, deal, id, names, ok, seeded, tilesIn } from "./helpers";
 
 // Plays random allowed moves and checks every position (§12, test 2). A failure names its game.
 // To replay just game 123 and see every move: LOG=1 npm test -- -t "game 123:"
@@ -43,23 +43,6 @@ function playGame(number: number) {
 }
 
 const pick = <T>(list: T[], random: Random) => list[Math.floor(random() * list.length)];
-
-/** Everything a view offers its player. */
-const allowed = (view: View): Action[] => [
-  ...view.hand.flatMap(({ tile, lines }) =>
-    lines.map((line): Action => ({ type: "play", tile, line })),
-  ),
-  ...(view.canDraw ? [{ type: "draw" } as const] : []),
-  ...(view.canPass ? [{ type: "pass" } as const] : []),
-  ...(view.canTakeBack ? [{ type: "takeBack" } as const] : []),
-  ...(view.canSayWalking ? [{ type: "sayWalking" } as const] : []),
-  ...view.players.flatMap((player, seat): Action[] =>
-    player.canCallOut ? [{ type: "callOut", seat }] : [],
-  ),
-];
-
-/** The same number for a tile either way around: 97 for 9-7. */
-const id = ([a, b]: Tile) => (a > b ? a * 10 + b : b * 10 + a);
 
 /** The starting double, once it's on the table. Until then, it's in someone's hand. */
 function startingTile(game: Game): Tile[] {
@@ -119,14 +102,4 @@ function checkNoHints(game: Game, view: View, random: Random) {
   if (JSON.stringify(redealt) !== JSON.stringify(view)) {
     throw new Error(`Seat ${seat}'s view depends on tiles they can't see`);
   }
-}
-
-/** Every pair of numbers anywhere in a view, except in lists of seats or points. */
-function tilesIn(value: unknown, key = ""): Tile[] {
-  if (["lines", "winners", "points"].includes(key)) return [];
-  if (Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === "number")) {
-    return [value as Tile];
-  }
-  if (typeof value !== "object" || value === null) return [];
-  return Object.entries(value).flatMap(([k, v]) => tilesIn(v, k));
 }
