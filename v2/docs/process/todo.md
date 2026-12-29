@@ -23,11 +23,11 @@ What each item has to do for players is in [requirements.md](../requirements.md)
 1. Live games that follow all of Joyce's rules, including invite links, the
    waiting room, rejoining, and "Walking". Update the rules page to say that you
    can play a tile you just drew.
+   - 2.0 starts out at joydominoes.ariwilson.com, until the owner decides what to
+     do with it. Today's game stays at joydominoes.web.app.
 1. Reactions, avatars, and computer personalities.
 1. Play a round with immediate family over the Christmas break. The question to
    answer is whether it's fun.
-   - Open: does 2.0 replace today's game at the same address, or get its own
-     until it's ready?
 1. Both themes in full, with music and sound effects. The goal is for the game to
    be visually impressive.
 1. Play a game with extended family at a time chosen in advance.
