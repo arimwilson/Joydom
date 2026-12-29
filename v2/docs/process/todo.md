@@ -22,11 +22,14 @@ What each item has to do for players is in [requirements.md](../requirements.md)
 
 1. Live games that follow all of Joyce's rules, including invite links, the
    waiting room, rejoining, and "Walking". Update the rules page to say that you
-   can play a tile you just drew. Design: [live-games.md](../design/live-games.md).
+   can play a tile you just drew, and when a double doesn't cost a penny.
+   Design: [live-games.md](../design/live-games.md).
    - 2.0 starts out at joycedominoes.ariwilson.com, until the owner decides what to
      do with it. Today's game stays at joydominoes.web.app.
 1. Play a round with immediate family over the Christmas break. The question to
    answer is whether it's fun.
+   - Watch whether anyone is confused about what to do. If so, bring back a line of
+     help under "Your turn", such as "Nothing fits".
 1. Reactions, avatars, and computer personalities. Also dragging tiles, arranging
    your hand, and first-game tips.
 1. Both themes in full, with music and sound effects, and the pinwheel layout,

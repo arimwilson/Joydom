@@ -77,10 +77,10 @@ A move, start to finish:
 1. You tap a tile, then a spot. The browser sends `play 5-3 on Reece's line`.
 2. The game checks that it's you, that it's your turn, and that the tile fits.
 3. It saves the new state and sends each person their own view (§5).
-4. If the move isn't allowed, nothing changes, and your browser gets the reason and
-   the current table. The screen offers only moves that are allowed, so this
+4. If the move isn't allowed, nothing changes, and only you are told why, in the
+   error message (§8). The screen offers only moves that are allowed, so this
    happens only when two things cross, such as taking back a play just as the next
-   player moves. You see the current table and no message.
+   player moves.
 
 ### Code layout
 
@@ -213,9 +213,14 @@ whoever had the fewest pips.
 lowest total wins, and a tie is a shared win.
 
 The in-game rules page is
-[today's text](../../../src/about.html.js) with one change: it says that you can
-play a tile you just drew, and that it saves you from a penny only if it goes on
-your own line.
+[today's text](../../../src/about.html.js) with two changes:
+
+- You can play a tile you just drew, and it saves you from a penny only if it goes
+  on your own line.
+- A double you can't follow doesn't get you a penny if you played it on someone
+  else's line and could have played on your own (R8).
+
+It also says that it's perfectly normal to be on a call while you play.
 
 ## 5. Keeping tiles hidden
 
@@ -296,23 +301,21 @@ the length, and then starts.
   first when it can follow it.
 - Always says "Walking". Never calls anyone out.
 - Is named "Computer 1", "Computer 2", and so on, and is always marked as a
-  computer. A computer filling in shows both: "Reece (computer playing)".
+  computer. A computer filling in keeps the player's name and adds the same mark.
 
 ## 8. Screens
 
 The [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) decide how these
 look, including colors, type, and spacing. They cover the table, the waiting room,
 the scores between rounds, and the final scores, on a phone and on a desktop.
-The bar is easy to use, high design quality, a tight interface, and no extra text.
-
-These weren't drawn, and follow the same look: Home, Join, Rules, "Reconnecting",
-"Let the computer play", and what everyone but the host sees on the two score
-screens.
+The rest is drawn too: Home, Join, Rules, Joyce's story, errors, and what happens
+when someone drops out. The bar is easy to use, high design quality, a tight
+interface, and no extra text.
 
 | Screen | What it has to do |
 | --- | --- |
-| Home | Play the computer, create a game, rules |
-| Join | Type a name, or tap yours to come back, or pick a computer's seat |
+| Home | Create a game, play the computer, the rules, Joyce's story |
+| Join | Before the game starts: who's here, and a box for your name. After: tap your name to come back, or type a name and take over a computer's seat. With no free seat: "You're in the next game". With no such game: "No game here" |
 | Waiting room | Who's here, share the link, the host's controls. Everyone else sees the length and "Waiting for Ari to start" |
 | Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, bones left |
 | Between rounds | Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
@@ -335,6 +338,9 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
   line. It stays until the next player plays, and for at least 5 seconds.
 - "Call out" appears on the line of anyone else who has one tile left and hasn't
   said "Walking", between their turns, until you've used your call.
+- A disconnected player is marked "offline" beside their name. On their turn, "Let
+  the computer play" appears on their line when it's due (§6), and everyone sees
+  it. Once someone taps it, the computer mark replaces "offline".
 - With more than four players on a phone, names move beside the lines and tiles get
   smaller, so all eight lines fit on most phones. The smallest phones scroll a
   little.
@@ -355,10 +361,16 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
 
 **Everywhere**
 
-- The one button that moves the game along (Draw, Start game, Start round 3, Play
-  again) is filled gold. Optional ones, such as Walking and Take back, are outlined.
+- The one button that moves the game along (Draw, Start game, Let the computer
+  play, Start round 3, Play again) is filled gold. Optional ones, such as Walking
+  and Take back, are outlined.
 - Nothing depends on color alone.
-- When the connection drops, the table stays visible with "Reconnecting".
+- **Errors** all go in one place: a message across the top of the screen, with a red
+  "!", for 5 seconds or until you tap it. It covers the top bar and never the lines
+  or your hand. Examples: "Too late, Reece already played" and "There's already a
+  Reece. Try another name."
+- When the connection drops, "Reconnecting" shows in the same place until it's back.
+  The table stays visible but dimmed, and can't be tapped.
 
 Tiles are drawn in code, not with today's image files, so they stay sharp at any
 size and themes can restyle them.

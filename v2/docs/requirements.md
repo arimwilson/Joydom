@@ -164,6 +164,7 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 - In your first game, tips appear once each, when they first matter. Saying
   "Walking" is one of them, since new players won't know about it.
 - Big, clear text. Nothing depends on color alone.
+- When something goes wrong, a short message says what, always in the same place.
 - The rules and Joyce's story are in the menu.
 - The help says it's perfectly normal to be on a call with your friends and family
   while you play.
