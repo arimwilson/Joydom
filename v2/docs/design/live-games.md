@@ -220,7 +220,9 @@ The in-game rules page is
 - A double you can't follow doesn't get you a penny if you played it on someone
   else's line and could have played on your own (R8).
 
-It also says that it's perfectly normal to be on a call while you play.
+Joyce's story is today's text with a new ending: "Come play dominoes the way Joyce
+intended it. It's perfectly normal to be on a call with your friends and family
+while you play."
 
 ## 5. Keeping tiles hidden
 

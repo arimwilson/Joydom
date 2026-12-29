@@ -166,8 +166,8 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 - Big, clear text. Nothing depends on color alone.
 - When something goes wrong, a short message says what, always in the same place.
 - The rules and Joyce's story are in the menu.
-- The help says it's perfectly normal to be on a call with your friends and family
-  while you play.
+- Joyce's story invites you to play the way she intended, and says it's perfectly
+  normal to be on a call with your friends and family while you play.
 - Joyce appears in her story and in tips, as in "Joyce's rule: ...". She is never a
   computer player or an avatar.
 
