@@ -46,6 +46,7 @@ proposals in this doc.
 | Late arrivals | They take over a computer's seat right away, not at the next round | owner | Waiting could take a whole round, and it works the same way as coming back |
 | Seats | The order people joined, unless the host moves them | owner | Shuffling seats that the host can also arrange was confusing |
 | Walking button | It appears only when you're walking | owner | It's a fun quirk, not a trap |
+| Passing | You tap Pass, even though it's the only thing you can do | owner | It works like Draw, and nobody wonders why they were skipped |
 | Layout | Lines on every screen | owner | Pinwheel comes with the themes |
 | Where rules run | Only on the server. The browser is told what fits | design | One copy of the rules, and nothing to trust in the browser |
 | Updates | The server sends the whole table after every change, not just the change | design | Reconnecting is then the same as any other update. A table is a few kilobytes |
@@ -99,16 +100,14 @@ act(game, seat, action, random)  // the next game, or the reason it's refused
 viewFor(game, seat)              // what that seat may see
 ```
 
-`newGame(names, length, random)` deals the first round. When a turn has to pass by
-itself (R7), `mustPass(game)` is true, and the server sends the `pass` action after
-the wait below. Players never send it.
+`newGame(names, length, random)` deals the first round.
 
 ### Messages
 
 - **From the browser:** hello, join, sit down as (a disconnected player), take
   over (a computer), add computer, remove, move seat, set length, start, play,
-  draw, take back, walking, call out, let the computer play, next round, play
-  again, leave.
+  draw, pass, take back, walking, call out, let the computer play, next round,
+  play again, leave.
 - **From the server:** a view, or the reason a move was refused along with a view.
 
 ### Timers
@@ -120,7 +119,7 @@ everything that's due. The times are in one file and are shortened in tests.
 
 | What | Time |
 | --- | --- |
-| A computer moves, or a turn passes by itself. After a person's play, this is also their time to take it back | 2 seconds |
+| A computer moves. After a person's play, this is also their time to take it back | 2 seconds |
 | The browser says "still here" | every 10 seconds |
 | A silent browser counts as disconnected | 25 seconds |
 | "Let the computer play" appears | 1 minute after a disconnected player's turn starts, or after they disconnect during it |
@@ -158,8 +157,8 @@ double. A double nobody has followed doesn't limit the next player.
 **R6. Drawing.** You can draw only if nothing fits. You draw one tile. If it fits
 somewhere, you must play it, and R5 applies. If not, your turn ends.
 
-**R7. No bones left.** If nothing fits and there are no bones, your turn passes by
-itself, and the table is told.
+**R7. No bones left.** If nothing fits and there are no bones, all you can do is pass,
+and the table is told.
 
 **R8. Pennies.** Decided once, when your turn ends:
 
@@ -364,14 +363,15 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
   you have to follow, only the tiles that match it can be.
 - Tap a tile to light up where it fits, and tap a spot to play it. Lines where it
   doesn't fit dim.
-- When nothing fits, Draw becomes the main button. Otherwise it isn't offered.
+- When nothing fits, Draw becomes the main button, or Pass if there are no bones
+  left. Otherwise neither is offered.
 - The Walking button appears only when you're walking (R10), and goes away once
   you've said it.
 - Take back appears only when you can.
 
 **Everywhere**
 
-- The one button that moves the game along (Draw, Start game, Let the computer
+- The one button that moves the game along (Draw, Pass, Start game, Let the computer
   play, Start round 3, Play again) is filled gold. Optional ones, such as Walking
   and Take back, are outlined.
 - Nothing depends on color alone.
@@ -468,7 +468,7 @@ for each row of the examples table.
 allowed moves, take-backs, and calls. After every action:
 
 - All 55 tiles exist exactly once.
-- The player whose turn it is can play or draw, or their turn passes by itself.
+- The player whose turn it is can play, draw, or pass, and only one of those.
 - Every round ends.
 - For every seat, every tile in its view is in its own hand, on a line, or in an
   event about a played tile.

@@ -57,7 +57,7 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 - You can also drag tiles to where you want to place them.
 - If a tile doesn't fit in a spot, the game indicates that.
 - If no tiles fit on the board, Draw is the obvious next step. You can't draw if
-  you can play.
+  you can play. If there are no bones left either, it's Pass.
 - Your turn ends by itself once you've played, or drawn and still can't play. After
   a double, it waits if you have a tile to follow it.
 - Take back a play until the next player moves, and it's your turn again. When a
@@ -181,7 +181,7 @@ settling:
 - If you can play, you must.
 - If nothing fits, draw one tile. If it fits, you can play it right away, and if it
   goes on your own line you don't get a penny.
-- If there are no bones left to draw, you get a penny and your turn passes.
+- If nothing fits and there are no bones left to draw, you pass and get a penny.
 - If you play on someone else's line when you could have played on your own, the
   game tells the table.
 - If nobody has the double a round is aiming for, the round uses the next lowest

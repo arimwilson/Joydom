@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type Game, type Tile, linesFor, mustPass, newGame } from "../src/game/game";
+import { type Game, type Tile, linesFor, newGame } from "../src/game/game";
 import { viewFor } from "../src/game/view";
 import { names, ok, play, refusal, seeded, table } from "./helpers";
 
@@ -158,6 +158,11 @@ const stuck = (bones: Tile[]) =>
   table({ hands: [[[5, 4]], [[9, 2], [2, 0]]], lines: [[[9, 1]], []], bones });
 
 describe("R6. Drawing", () => {
+  test("while there are bones, you can't pass instead", () => {
+    expect(viewFor(stuck([[1, 0]]), 0)).toMatchObject({ canPass: false, canDraw: true });
+    expect(refusal(stuck([[1, 0]]), 0, { type: "pass" })).toBe("You can't pass");
+  });
+
   test("if the tile you draw fits, you must play it", () => {
     const game = ok(stuck([[1, 0], [3, 3]]), 0, { type: "draw" });
     expect(game.turn.seat).toBe(0);
@@ -180,9 +185,11 @@ describe("R6. Drawing", () => {
   });
 });
 
-test("R7. With no bones and nothing that fits, your turn passes and the table is told", () => {
+test("R7. With no bones and nothing that fits, all you can do is pass, and the table is told", () => {
   let game = stuck([]);
-  expect(mustPass(game)).toBe(true);
+  expect(viewFor(game, 0)).toMatchObject({ canPass: true, canDraw: false });
+  expect(viewFor(game, 1).canPass).toBe(false);
+  expect(refusal(game, 1, { type: "pass" })).toBe("It's not your turn");
   expect(refusal(game, 0, { type: "draw" })).toBe("There are no bones left");
   game = ok(game, 0, { type: "pass" });
   expect(game.events).toEqual([{ type: "passed", seat: 0 }]);
@@ -470,7 +477,7 @@ describe("R12. Taking back", () => {
     expect(refusal(game, 0, takeBack)).toBe("Too late, Reece already played");
   });
 
-  test("not once the next player's turn has passed by itself", () => {
+  test("not once the next player passes", () => {
     let game = walking([]);
     game.players[1].hand = [[4, 3], [4, 0]];
     ok(game, 0, takeBack);
@@ -527,7 +534,7 @@ describe("R13. End of a round", () => {
     });
     game = ok(game, 0, play(9, 1, 0));
     expect(game.result).toBeNull();
-    expect(mustPass(game)).toBe(true);
+    expect(viewFor(game, 1).canPass).toBe(true);
   });
 
   test("ends when the last bone is drawn and doesn't help", () => {

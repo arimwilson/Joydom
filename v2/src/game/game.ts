@@ -60,7 +60,6 @@ export interface Game {
 export type Action =
   | { type: "play"; tile: Tile; line: number }
   | { type: "draw" }
-  /** Sent by the server, not the player, when mustPass is true. */
   | { type: "pass" }
   | { type: "takeBack" }
   | { type: "sayWalking" }
@@ -150,8 +149,7 @@ export function linesFor(game: Game, seat: number, tile: Tile): number[] {
 
 export const canDraw = (game: Game, seat: number) => isStuck(game, seat) && game.bones.length > 0;
 
-/** Whether the turn passes by itself (R7). */
-export const mustPass = (game: Game) => isStuck(game, game.turn.seat) && game.bones.length === 0;
+export const canPass = (game: Game, seat: number) => isStuck(game, seat) && game.bones.length === 0;
 
 export const canTakeBack = (game: Game, seat: number) =>
   !game.result && turnToTakeBack(game, seat) !== undefined;
@@ -334,7 +332,7 @@ function draw(game: Game, seat: number): string | void {
 
 function pass(game: Game, seat: number): string | void {
   if (game.turn.seat !== seat) return "It's not your turn";
-  if (!mustPass(game)) return "You can't pass";
+  if (!canPass(game, seat)) return "You can't pass";
   game.events.push({ type: "passed", seat });
   endTurn(game);
 }

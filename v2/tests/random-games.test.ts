@@ -1,5 +1,5 @@
 import { test } from "vitest";
-import { type Action, type Game, type Random, type Tile, mustPass, newGame } from "../src/game/game";
+import { type Action, type Game, type Random, type Tile, newGame } from "../src/game/game";
 import { type View, viewFor } from "../src/game/view";
 import { names, ok, seeded } from "./helpers";
 
@@ -31,7 +31,6 @@ function playGame(number: number) {
         .filter((action) => allowTakeBack || action.type !== "takeBack")
         .map((action) => ({ seat, action })),
     );
-    if (mustPass(game)) choices.push({ seat: game.turn.seat, action: { type: "pass" } });
     if (game.result) choices.push({ seat: 0, action: { type: "nextRound" } });
 
     const { seat, action } = pick(choices, random);
@@ -51,6 +50,7 @@ const allowed = (view: View): Action[] => [
     lines.map((line): Action => ({ type: "play", tile, line })),
   ),
   ...(view.canDraw ? [{ type: "draw" } as const] : []),
+  ...(view.canPass ? [{ type: "pass" } as const] : []),
   ...(view.canTakeBack ? [{ type: "takeBack" } as const] : []),
   ...(view.canSayWalking ? [{ type: "sayWalking" } as const] : []),
   ...view.players.flatMap((player, seat): Action[] =>
@@ -74,12 +74,12 @@ function checkTiles(game: Game) {
   }
 }
 
-/** The player whose turn it is can play, or can draw, or their turn passes by itself. */
+/** The player whose turn it is can play, draw, or pass, and only one of those. */
 function checkTurn(game: Game, views: View[]) {
   if (game.result) return;
-  const { hand, canDraw } = views[game.turn.seat];
+  const { hand, canDraw, canPass } = views[game.turn.seat];
   const canPlay = hand.some(({ lines }) => lines.length > 0);
-  if ([canPlay, canDraw, mustPass(game)].filter(Boolean).length !== 1) {
+  if ([canPlay, canDraw, canPass].filter(Boolean).length !== 1) {
     throw new Error(`Seat ${game.turn.seat} should have exactly one of play, draw, or pass`);
   }
 }

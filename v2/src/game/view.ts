@@ -5,6 +5,7 @@ import {
   type Tile,
   canCallOut,
   canDraw,
+  canPass,
   canSayWalking,
   canTakeBack,
   isGameOver,
@@ -36,6 +37,7 @@ export interface View {
   /** Your tiles, biggest first, and the lines each fits right now. */
   hand: { tile: Tile; lines: number[] }[];
   canDraw: boolean;
+  canPass: boolean;
   canTakeBack: boolean;
   /** You're walking and haven't said so. Nobody else is told. */
   canSayWalking: boolean;
@@ -73,6 +75,7 @@ export function viewFor(game: Game, seat: number): View {
       .toSorted((a, b) => b[0] - a[0] || b[1] - a[1])
       .map((tile) => ({ tile, lines: linesFor(game, seat, tile) })),
     canDraw: canDraw(game, seat),
+    canPass: canPass(game, seat),
     canTakeBack: canTakeBack(game, seat),
     canSayWalking: canSayWalking(game, seat),
     events: game.events,
