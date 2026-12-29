@@ -1,0 +1,87 @@
+import {
+  type Game,
+  type GameEvent,
+  type RoundResult,
+  type Tile,
+  canCallOut,
+  canDraw,
+  canPass,
+  canSayWalking,
+  canTakeBack,
+  isGameOver,
+  linesFor,
+  lowest,
+  unplayedDoubles,
+} from "./game";
+
+export interface PlayerView {
+  name: string;
+  tiles: number;
+  line: Tile[];
+  penny: boolean;
+  total: number;
+  saidWalking: boolean;
+  /** Whether you can call them out. It never says whether you'd be right. */
+  canCallOut: boolean;
+}
+
+export interface View {
+  seat: number;
+  round: number;
+  rounds: number;
+  /** Null until it's played, since it's still in someone's hand. */
+  startingDouble: number | null;
+  /** The seat whose turn it is, or null between rounds. */
+  turn: number | null;
+  bones: number;
+  players: PlayerView[];
+  /** Your tiles, biggest first, and the lines each fits right now. */
+  hand: { tile: Tile; lines: number[] }[];
+  canDraw: boolean;
+  canPass: boolean;
+  canTakeBack: boolean;
+  /** You're walking and haven't said so. Nobody else is told. */
+  canSayWalking: boolean;
+  events: GameEvent[];
+  result: RoundResult | null;
+  /** The double the next round aims for, once this round is over. */
+  nextDouble: number | null;
+  /** The seats that won, once the game is over. */
+  winners: number[] | null;
+}
+
+/**
+ * What one seat may see (§5). Apart from the reason a move was refused, this is the only way
+ * anything leaves the server, so add a field here only if that seat may know it.
+ */
+export function viewFor(game: Game, seat: number): View {
+  const gameOver = isGameOver(game);
+  return {
+    seat,
+    round: game.startingDoubles.length,
+    rounds: game.rounds,
+    startingDouble: game.started ? game.startingDoubles.at(-1)! : null,
+    turn: game.result ? null : game.turn.seat,
+    bones: game.bones.length,
+    players: game.players.map((player, other) => ({
+      name: player.name,
+      tiles: player.hand.length,
+      line: player.line,
+      penny: player.penny,
+      total: player.total,
+      saidWalking: player.saidWalking,
+      canCallOut: canCallOut(game, other, seat),
+    })),
+    hand: game.players[seat].hand
+      .toSorted((a, b) => b[0] - a[0] || b[1] - a[1])
+      .map((tile) => ({ tile, lines: linesFor(game, seat, tile) })),
+    canDraw: canDraw(game, seat),
+    canPass: canPass(game, seat),
+    canTakeBack: canTakeBack(game, seat),
+    canSayWalking: canSayWalking(game, seat),
+    events: game.events,
+    result: game.result,
+    nextDouble: game.result && !gameOver ? unplayedDoubles(game)[0] : null,
+    winners: gameOver ? lowest(game.players.map((player) => player.total)) : null,
+  };
+}

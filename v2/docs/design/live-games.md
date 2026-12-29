@@ -3,7 +3,7 @@
 **Date:** 2026-12-28
 **Status:** Approved, along with the
 [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) (only the owner can
-open them). Nothing is built yet.
+open them). The rules (§4) are built. The server and screens aren't yet.
 **From:** todo.md's "Live games that follow all of Joyce's rules" item.
 
 ## 1. What it is
@@ -46,6 +46,8 @@ proposals in this doc.
 | Late arrivals | They take over a computer's seat right away, not at the next round | owner | Waiting could take a whole round, and it works the same way as coming back |
 | Seats | The order people joined, unless the host moves them | owner | Shuffling seats that the host can also arrange was confusing |
 | Walking button | It appears only when you're walking | owner | It's a fun quirk, not a trap |
+| Starting a round | Whoever holds the double plays it themselves | owner | You should feel in control of your play, even when you have no choice |
+| Passing | You tap Pass, even though it's the only thing you can do | owner | It works like Draw, and nobody wonders why they were skipped |
 | Layout | Lines on every screen | owner | Pinwheel comes with the themes |
 | Where rules run | Only on the server. The browser is told what fits | design | One copy of the rules, and nothing to trust in the browser |
 | Updates | The server sends the whole table after every change, not just the change | design | Reconnecting is then the same as any other update. A table is a few kilobytes |
@@ -99,12 +101,17 @@ act(game, seat, action, random)  // the next game, or the reason it's refused
 viewFor(game, seat)              // what that seat may see
 ```
 
+`newGame(names, length, random)` deals the first round.
+
+`log.ts` turns a deal, or a call to `act` and its result, into a line of readable
+text, for tests and debugging. It shows every hand, so it's never sent to a player.
+
 ### Messages
 
 - **From the browser:** hello, join, sit down as (a disconnected player), take
   over (a computer), add computer, remove, move seat, set length, start, play,
-  draw, take back, walking, call out, let the computer play, next round, play
-  again, leave.
+  draw, pass, take back, walking, call out, let the computer play, next round,
+  play again, leave.
 - **From the server:** a view, or the reason a move was refused along with a view.
 
 ### Timers
@@ -116,7 +123,7 @@ everything that's due. The times are in one file and are shortened in tests.
 
 | What | Time |
 | --- | --- |
-| A computer moves, or a turn passes by itself. After a person's play, this is also their time to take it back | 2 seconds |
+| A computer moves. After a person's play, this is also their time to take it back | 2 seconds |
 | The browser says "still here" | every 10 seconds |
 | A silent browser counts as disconnected | 25 seconds |
 | "Let the computer play" appears | 1 minute after a disconnected player's turn starts, or after they disconnect during it |
@@ -139,10 +146,10 @@ aren't enough bones for everyone, the players with the lowest totals draw, with
 ties in seat order. This rule matters often: in random four-player games, about a
 third of rounds start on a lower double.
 
-**R3. First turn.** The game plays the starting double for whoever holds it, and
-it becomes the start of every line. That player must follow it on their own line
-if they can. If they can't, their turn ends with no draw and no penny. Play then
-goes clockwise.
+**R3. First turn.** Whoever holds the starting double goes first, and it's the only
+tile they can play. It becomes the start of every line. They must then follow it on
+their own line if they can. If they can't, their turn ends with no draw and no
+penny. Play then goes clockwise.
 
 **R4. What fits.** A tile fits a line if one side matches the line's end. You can
 play on your own line, or on any line with a penny.
@@ -154,8 +161,8 @@ double. A double nobody has followed doesn't limit the next player.
 **R6. Drawing.** You can draw only if nothing fits. You draw one tile. If it fits
 somewhere, you must play it, and R5 applies. If not, your turn ends.
 
-**R7. No bones left.** If nothing fits and there are no bones, your turn passes by
-itself, and the table is told.
+**R7. No bones left.** If nothing fits and there are no bones, all you can do is pass,
+and the table is told.
 
 **R8. Pennies.** Decided once, when your turn ends:
 
@@ -169,7 +176,8 @@ R3's first turn is the only exception.
 
 **R9. What the table hears.** When you play on someone else's line, the game says
 "Could play on my own" if something left in your hand fits your own line, and
-"Can't play on my own" if not.
+"Can't play on my own" if not. It says so once, when your turn ends. If you can't
+follow the starting double, or a double on your own line, it says "Can't follow".
 
 Examples, starting with no penny on your line. Reece's line has one.
 
@@ -180,7 +188,7 @@ Examples, starting with no penny on your line. Reece's line has one.
 | 5 | 3 | You play 5-3 on Reece's. It was your only 5 | Yes | Can't play on my own |
 | 5 | 3 | Nothing fits, so you draw 5-3 and play it on Reece's | Yes | Can't play on my own |
 | 4 | 5 | You play 5-5 on Reece's, can't follow it, and still hold 4-2 | No | Could play on my own |
-| 5 | 3 | You play 5-5 on your own line and can't follow it | Yes | Nothing |
+| 5 | 3 | You play 5-5 on your own line and can't follow it | Yes | Can't follow |
 
 **R10. Walking.** You're walking when your turn has ended, you have one tile left,
 it fits your own line, and your line has no penny. You can say "Walking" from
@@ -190,24 +198,29 @@ then until your next turn starts, and at no other time.
 if they have one tile and haven't said "Walking".
 
 - **Right:** the player draws two tiles, or whatever is left if there are fewer.
-- **Wrong:** nothing happens, but the whole table sees the call.
+- **Wrong:** nobody draws, but the whole table sees the call.
+- **Either way:** they can no longer take back their play (R12).
 - Each person gets one call per suspect until the suspect's next turn.
 - If nobody calls before the suspect's next turn starts, they got away with it.
 
-**R12. Taking back.** You can take back your last tile until the next player plays
-or draws, one tile at a time. It undoes only what your play did: the tile, your
-penny, and saying "Walking". Anything others did meanwhile stays. You can't take
-back the starting double, a draw, a play that ended the round, or a play after
-you've been caught.
+**R12. Taking back.** You can take back your last tile, and then the one before it
+if you played two. Your chance ends when the next player plays, draws, or passes,
+even if they then take back their own play. It undoes only what your play did: the
+tile, your penny, and saying "Walking". Anything others did meanwhile stays. You
+can't take back the starting double, a draw, a play that ended the round, or a play
+after someone has called you out, right or wrong. If your play had started the next
+player's turn, it's as if that turn never started. They can still say "Walking", and
+they can still be called out.
 
 **R13. End of a round.** The round ends as soon as someone plays their last tile,
 including a double, or when the bones are gone and no tile in anyone's hand fits
 the end of any line. That second check can ignore pennies: a player who has to
-pass gets one, so every line would open anyway.
+pass gets one, so every line would open anyway. Going out ends the round before the
+turn does, so R8 and R9 don't apply to that play.
 
 **R14. Scoring.** Everyone adds the pips left in their hand to their total. The
 double blank is 0. The round's winner is whoever went out or, in a blocked round,
-whoever had the fewest pips.
+whoever had the fewest pips. A tie is a shared win.
 
 **R15. End of the game.** A Quick game is three rounds and a Full game is ten. The
 lowest total wins, and a tie is a shared win.
@@ -233,10 +246,12 @@ show.
 - **One way out.** Everything about the game that leaves the server is made by
   `viewFor`. It builds a new object from a list of allowed fields, rather than
   copying the game and removing secrets, so a new field stays private until
-  someone adds it to the list.
+  someone adds it to the list. The one exception is the reason a move was refused,
+  which says nothing that the player can't already see.
 - **What everyone gets:** names, lines, pennies, tile counts, the number of bones
   left, whose turn it is, scores, who is connected, and recent events. An event
-  names a tile only if it was played. A draw is just "Reece drew".
+  names a tile only if it was played. A draw is just "Reece drew". Which double
+  starts the round is hidden until it's played.
 - **What only you get:** your tiles, which lines each of them fits, and whether
   you're walking.
 - **What nobody gets:** other hands, the order of the bone pile, and whether
@@ -319,9 +334,9 @@ interface, and no extra text.
 | Home | Create a game, play the computer, the rules, Joyce's story |
 | Join | Before the game starts: who's here, and a box for your name. After: tap your name to come back, or type a name and take over a computer's seat. With no free seat: "You're in the next game". With no such game: "No game here" |
 | Waiting room | Who's here, share the link, the host's controls. Everyone else sees the length and "Waiting for Ari to start" |
-| Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, bones left |
-| Between rounds | Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
-| Final scores | Comes straight after the last round. The winner or winners, points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
+| Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, and "14 bones left" or "No bones left" |
+| Between rounds | Opens when you tap "See scores". Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
+| Final scores | Opens from "See scores" after the last round, in place of Between rounds. The winner or winners, points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
 | Rules | The rules page and Joyce's story |
 
 **The menu**, at the upper right of the table and the waiting room, holds Scores,
@@ -336,8 +351,9 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
   showing where it fits.
 - A line that's too long shows the starting double, then "+4" for the hidden tiles,
   then the latest ones. Tapping "+4" shows them all.
-- What the table is told, such as "Could play on my own", appears on that player's
-  line. It stays until the next player plays, and for at least 5 seconds.
+- What the table is told, such as "Could play on my own", "Can't follow", "Drew,
+  can't play", or "Passed", appears on that player's line. It stays until the next
+  player plays, and for at least 5 seconds.
 - "Call out" appears on the line of anyone else who has one tile left and hasn't
   said "Walking", between their turns, until you've used your call.
 - A disconnected player is marked "offline" beside their name. On their turn, "Let
@@ -347,29 +363,43 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
   smaller, so all eight lines fit on most phones. The smallest phones scroll a
   little.
 
+**Starting and ending a round**
+
+- Every line starts empty, and the starting double is the only tile its player can
+  pick. Once picked, it lights up at the head of every line, and a tap on any of them
+  plays it. Everyone else sees "Waiting for Reece".
+- When a round ends, the table stays up, with the last tile outlined. The title says
+  why: "Reece went out", "You went out", or "Nobody can play".
+- "See scores" is each person's own button, so they can look for as long as they
+  like. If the host starts the next round first, everyone goes to it.
+
 **Your hand**
 
-- The title above your hand says "Your turn" or "Waiting for Reece", and nothing
-  else.
+- During a round, the title above your hand says "Your turn" or "Waiting for Reece",
+  and nothing else.
 - Tiles are sorted by their bigger number, then their smaller one.
 - On your turn, tiles you can't play are gray and can't be picked. After a double
   you have to follow, only the tiles that match it can be.
 - Tap a tile to light up where it fits, and tap a spot to play it. Lines where it
   doesn't fit dim.
-- When nothing fits, Draw becomes the main button. Otherwise it isn't offered.
+- When nothing fits, Draw becomes the main button, or Pass if there are no bones
+  left. Otherwise neither is offered.
+- The tile you draw is raised, with a solid gold outline. If it fits, it's already
+  picked, so the spots where it fits light up too. If it doesn't, your turn is over,
+  and it stays raised and outlined for 5 seconds. Only you see which tile it is.
 - The Walking button appears only when you're walking (R10), and goes away once
   you've said it.
 - Take back appears only when you can.
 
 **Everywhere**
 
-- The one button that moves the game along (Draw, Start game, Let the computer
-  play, Start round 3, Play again) is filled gold. Optional ones, such as Walking
-  and Take back, are outlined.
+- The one button that moves the game along (Draw, Pass, See scores, Start game, Let
+  the computer play, Start round 3, Play again) is filled gold. Optional ones, such as
+  Walking and Take back, are outlined.
 - Nothing depends on color alone.
 - **Errors** all go in one place: a message across the top of the screen, with a red
   "!", for 5 seconds or until you tap it. It covers the top bar and never the lines
-  or your hand. Examples: "Too late, Reece already played" and "There's already a
+  or your hand. Examples: "Too late, Reece already moved" and "There's already a
   Reece. Try another name."
 - When the connection drops, "Reconnecting" shows in the same place until it's back.
   The table stays visible but dimmed, and can't be tapped.
@@ -460,12 +490,19 @@ for each row of the examples table.
 allowed moves, take-backs, and calls. After every action:
 
 - All 55 tiles exist exactly once.
-- The player whose turn it is can play or draw, or their turn passes by itself.
+- The player whose turn it is can play, draw, or pass, and only one of those.
 - Every round ends.
 - For every seat, every tile in its view is in its own hand, on a line, or in an
   event about a played tile.
+- Nothing else in a view hints at a hidden tile. Shuffling the tiles a player can't
+  see leaves their view exactly the same.
 
-A failure prints the number that replays the same game.
+A failure prints the number that replays the same game. This replays game 123 and
+prints every move:
+
+```
+LOG=1 npm test -- -t "game 123:"
+```
 
 **3. Live play.** Starts the real server locally and connects several players at
 once, with short timers. It keeps every message each player receives, and runs the
@@ -501,7 +538,7 @@ phone and a tablet or desktop.
 | 4. Lock the phone for a minute and unlock it | The desktop shows it as disconnected. The phone returns to the same tiles |
 | 5. Close the phone's browser on its turn and wait a minute | The desktop offers "Let the computer play". Tap it, and the game goes on |
 | 6. Open the link in a private tab on the phone and tap your name | You're back in your seat, and the table is told |
-| 7. Finish the round | Both screens show the same scores and the next double |
+| 7. Finish the round and tap "See scores" on each | Both screens show the same scores and the next double |
 | 8. Finish the game and tap "Play again" | Both are back in the waiting room at the same link |
 
 ## 13. Building it
