@@ -325,7 +325,7 @@ describe("R10. Walking", () => {
 
   test("not with two tiles, and not twice", () => {
     const game = walking();
-    refusal(game, 1, sayWalking);
+    refusal(game, 2, sayWalking);
     refusal(ok(game, 0, sayWalking), 0, sayWalking);
   });
 
@@ -368,7 +368,7 @@ describe("R11. Calling out", () => {
 
   test("not after they've said it, not with two tiles, and not yourself", () => {
     refusal(ok(walking(), 0, sayWalking), 1, callOut(0));
-    refusal(walking(), 0, callOut(1));
+    refusal(walking(), 0, callOut(2));
     refusal(walking(), 0, callOut(0));
   });
 
@@ -396,6 +396,7 @@ describe("R12. Taking back", () => {
     let game = ok(ok(before, 0, play(9, 5, 0)), 0, sayWalking);
     expect(pennies(game)).toEqual([false, false]);
     game = ok(game, 0, takeBack);
+    expect(game.events.at(-1)).toEqual({ type: "tookBack", seat: 0 });
     expect(viewFor(game, 0).hand).toEqual(viewFor(before, 0).hand);
     expect(game.players[0]).toMatchObject({ line: [], penny: true, saidWalking: false });
     expect(game.turn).toEqual(before.turn);
@@ -423,6 +424,16 @@ describe("R12. Taking back", () => {
     expect(refusal(game, 0, takeBack)).toBe("You can't take that back");
   });
 
+  test("gives the next player back the time between their turns", () => {
+    // Ari is walking and forgets. Ana's play starts Ari's turn, and taking it back undoes that.
+    let game = ok(walking(), 1, play(9, 2, 1));
+    game = ok(game, 2, play(9, 6, 2));
+    refusal(game, 1, callOut(0));
+    game = ok(game, 2, takeBack);
+    ok(game, 0, sayWalking);
+    ok(game, 1, callOut(0));
+  });
+
   test("leaves alone what others did since", () => {
     // Ana is walking. Reece plays, Ana says so, and Joe is caught. Then Reece takes it back.
     let game = table({
@@ -446,6 +457,15 @@ describe("R12. Taking back", () => {
     game.players[1].hand = [[5, 4], [4, 0]];
     game.bones = [[9, 9], [9, 1]]; // Reece draws a tile that fits, so it's still Reece's turn
     game = ok(game, 1, { type: "draw" });
+    expect(game.turn.seat).toBe(1);
+    expect(refusal(game, 0, takeBack)).toBe("Too late, Reece already played");
+  });
+
+  test("not while the next player still has to follow a double", () => {
+    let game = walking();
+    game.players[1].hand = [[9, 9], [9, 3], [4, 0]];
+    game.players[1].line = [[9, 9]];
+    game = ok(game, 1, play(9, 9, 1));
     expect(game.turn.seat).toBe(1);
     expect(refusal(game, 0, takeBack)).toBe("Too late, Reece already played");
   });
@@ -530,12 +550,13 @@ describe("R14. Scoring", () => {
     expect(game.players.map((p) => p.total)).toEqual([10, 10, 30]);
   });
 
-  test("a blocked round is won by whoever has the fewest pips, and a tie is shared", () => {
+  test("a blocked round is won by whoever has the fewest pips in it, and a tie is shared", () => {
     let game = table({
       hands: [[[9, 1], [5, 4]], [[6, 3]], [[6, 4]]],
       lines: [[], [[9, 7]], [[9, 7]]],
       bones: [],
     });
+    game.players[0].total = 50;
     game = ok(game, 0, play(9, 1, 0));
     expect(game.result).toEqual({ winners: [0, 1], points: [9, 9, 10] });
   });

@@ -203,12 +203,15 @@ if they have one tile and haven't said "Walking".
 plays, draws, or passes, one tile at a time. It undoes only what your play did: the
 tile, your penny, and saying "Walking". Anything others did meanwhile stays. You
 can't take back the starting double, a draw, a play that ended the round, or a play
-after someone has called you out, right or wrong.
+after someone has called you out, right or wrong. If your play had started the next
+player's turn, it's as if that turn never started. They can still say "Walking", and
+they can still be called out.
 
 **R13. End of a round.** The round ends as soon as someone plays their last tile,
 including a double, or when the bones are gone and no tile in anyone's hand fits
 the end of any line. That second check can ignore pennies: a player who has to
-pass gets one, so every line would open anyway.
+pass gets one, so every line would open anyway. Going out ends the round before the
+turn does, so R8 and R9 don't apply to that play.
 
 **R14. Scoring.** Everyone adds the pips left in their hand to their total. The
 double blank is 0. The round's winner is whoever went out or, in a blocked round,
