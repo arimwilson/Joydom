@@ -62,8 +62,8 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
   a double, it waits if you have a tile to follow it.
 - Take back a play until the next player moves, and it's your turn again. When a
   computer is next, it pauses long enough to give you the chance. You can't take
-  back a draw, a play that ended the round, or a play after you've been caught not
-  saying "Walking".
+  back a draw, a play that ended the round, or a play after someone has called
+  you out for not saying "Walking", right or wrong.
 - Default to sorting your hand by each tile's bigger number, then its smaller one,
   but allow custom arrangement.
 - There's no turn clock. Hurry people up with a reaction.

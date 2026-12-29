@@ -3,7 +3,7 @@
 **Date:** 2026-12-28
 **Status:** Approved, along with the
 [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) (only the owner can
-open them). Nothing is built yet.
+open them). The rules (§4) are built. The server and screens aren't yet.
 **From:** todo.md's "Live games that follow all of Joyce's rules" item.
 
 ## 1. What it is
@@ -99,6 +99,10 @@ act(game, seat, action, random)  // the next game, or the reason it's refused
 viewFor(game, seat)              // what that seat may see
 ```
 
+`newGame(names, length, random)` deals the first round. When a turn has to pass by
+itself (R7), `mustPass(game)` is true, and the server sends the `pass` action after
+the wait below. Players never send it.
+
 ### Messages
 
 - **From the browser:** hello, join, sit down as (a disconnected player), take
@@ -169,7 +173,7 @@ R3's first turn is the only exception.
 
 **R9. What the table hears.** When you play on someone else's line, the game says
 "Could play on my own" if something left in your hand fits your own line, and
-"Can't play on my own" if not.
+"Can't play on my own" if not. It says so once, when your turn ends.
 
 Examples, starting with no penny on your line. Reece's line has one.
 
@@ -190,15 +194,16 @@ then until your next turn starts, and at no other time.
 if they have one tile and haven't said "Walking".
 
 - **Right:** the player draws two tiles, or whatever is left if there are fewer.
-- **Wrong:** nothing happens, but the whole table sees the call.
+- **Wrong:** nobody draws, but the whole table sees the call.
+- **Either way:** they can no longer take back their play (R12).
 - Each person gets one call per suspect until the suspect's next turn.
 - If nobody calls before the suspect's next turn starts, they got away with it.
 
-**R12. Taking back.** You can take back your last tile until the next player plays
-or draws, one tile at a time. It undoes only what your play did: the tile, your
-penny, and saying "Walking". Anything others did meanwhile stays. You can't take
-back the starting double, a draw, a play that ended the round, or a play after
-you've been caught.
+**R12. Taking back.** You can take back your last tile until the next player
+plays, draws, or passes, one tile at a time. It undoes only what your play did: the
+tile, your penny, and saying "Walking". Anything others did meanwhile stays. You
+can't take back the starting double, a draw, a play that ended the round, or a play
+after someone has called you out, right or wrong.
 
 **R13. End of a round.** The round ends as soon as someone plays their last tile,
 including a double, or when the bones are gone and no tile in anyone's hand fits
@@ -207,7 +212,7 @@ pass gets one, so every line would open anyway.
 
 **R14. Scoring.** Everyone adds the pips left in their hand to their total. The
 double blank is 0. The round's winner is whoever went out or, in a blocked round,
-whoever had the fewest pips.
+whoever had the fewest pips. A tie is a shared win.
 
 **R15. End of the game.** A Quick game is three rounds and a Full game is ten. The
 lowest total wins, and a tie is a shared win.
@@ -464,6 +469,8 @@ allowed moves, take-backs, and calls. After every action:
 - Every round ends.
 - For every seat, every tile in its view is in its own hand, on a line, or in an
   event about a played tile.
+- Nothing else in a view hints at a hidden tile. Shuffling the tiles a player can't
+  see leaves their view exactly the same.
 
 A failure prints the number that replays the same game.
 
