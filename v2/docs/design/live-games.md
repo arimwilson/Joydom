@@ -326,7 +326,7 @@ interface, and no extra text.
 | Home | Create a game, play the computer, the rules, Joyce's story |
 | Join | Before the game starts: who's here, and a box for your name. After: tap your name to come back, or type a name and take over a computer's seat. With no free seat: "You're in the next game". With no such game: "No game here" |
 | Waiting room | Who's here, share the link, the host's controls. Everyone else sees the length and "Waiting for Ari to start" |
-| Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, bones left |
+| Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, and "14 bones left" or "No bones left" |
 | Between rounds | Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
 | Final scores | Comes straight after the last round. The winner or winners, points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
 | Rules | The rules page and Joyce's story |
@@ -343,8 +343,9 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
   showing where it fits.
 - A line that's too long shows the starting double, then "+4" for the hidden tiles,
   then the latest ones. Tapping "+4" shows them all.
-- What the table is told, such as "Could play on my own", appears on that player's
-  line. It stays until the next player plays, and for at least 5 seconds.
+- What the table is told, such as "Could play on my own", "Drew, can't play", or
+  "Passed", appears on that player's line. It stays until the next player plays, and
+  for at least 5 seconds.
 - "Call out" appears on the line of anyone else who has one tile left and hasn't
   said "Walking", between their turns, until you've used your call.
 - A disconnected player is marked "offline" beside their name. On their turn, "Let
@@ -365,6 +366,9 @@ Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
   doesn't fit dim.
 - When nothing fits, Draw becomes the main button, or Pass if there are no bones
   left. Otherwise neither is offered.
+- The tile you draw is raised, with a solid gold outline. If it fits, it's already
+  picked, so the spots where it fits light up too. If it doesn't, your turn is over,
+  and it stays raised and outlined for 5 seconds. Only you see which tile it is.
 - The Walking button appears only when you're walking (R10), and goes away once
   you've said it.
 - Take back appears only when you can.
