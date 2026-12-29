@@ -10,6 +10,8 @@ export function seeded(seed: number): Random {
   };
 }
 
+export const names = (count: number) => Array.from({ length: count }, (_, i) => `P${i}`);
+
 /** A game in the middle of a round. The starting double is 9-9, and it's seat 0's turn. */
 export function table(setup: {
   hands: Tile[][];
@@ -36,7 +38,9 @@ export function table(setup: {
 /** Takes an action that has to be allowed. */
 export function ok(game: Game, seat: number, action: Action, random = seeded(1)): Game {
   const outcome = act(game, seat, action, random);
-  if ("refused" in outcome) throw new Error(`Seat ${seat} ${action.type}: ${outcome.refused}`);
+  if ("refused" in outcome) {
+    throw new Error(`Seat ${seat}, ${JSON.stringify(action)}: ${outcome.refused}`);
+  }
   return outcome.game;
 }
 

@@ -10,7 +10,7 @@ import {
   isGameOver,
   linesFor,
   lowest,
-  nextDouble,
+  unplayedDoubles,
 } from "./game";
 
 export interface PlayerView {
@@ -77,7 +77,7 @@ export function viewFor(game: Game, seat: number): View {
     canSayWalking: canSayWalking(game, seat),
     events: game.events,
     result: game.result,
-    nextDouble: game.result && !gameOver ? nextDouble(game)! : null,
+    nextDouble: game.result && !gameOver ? unplayedDoubles(game)[0] : null,
     winners: gameOver ? lowest(game.players.map((player) => player.total)) : null,
   };
 }

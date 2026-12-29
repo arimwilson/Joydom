@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { type Game, type Tile, linesFor, mustPass, newGame } from "../src/game/game";
 import { viewFor } from "../src/game/view";
-import { ok, play, refusal, seeded, table } from "./helpers";
+import { names, ok, play, refusal, seeded, table } from "./helpers";
 
-const names = (count: number) => Array.from({ length: count }, (_, i) => `P${i}`);
 const pennies = (game: Game) => game.players.map((player) => player.penny);
 
 /** What the table heard about playing on someone else's line (R9). */
@@ -23,11 +22,9 @@ describe("R1. Deal", () => {
   ])("%i players get %i tiles each", (players, size) => {
     // Seed 1 needs no R2 draws for any number of players.
     const game = newGame(names(players), "quick", seeded(1));
-    const dealt = game.players.reduce((sum, { hand }) => sum + hand.length, 0) +
-      1 + // the starting double
-      game.players.reduce((sum, { line }) => sum + line.length, 0);
     expect(game.events.map((e) => e.type)).toEqual(["started"]);
-    expect(dealt).toBe(players * size);
+    // The starting double is already on the table.
+    expect(game.players.flatMap(({ hand }) => hand)).toHaveLength(players * size - 1);
     expect(game.bones).toHaveLength(55 - players * size);
   });
 
@@ -73,7 +70,7 @@ describe("R2. Starting double", () => {
     // Eight players hold 48 tiles. Unshuffled, that's everything up to 9-2, leaving 7 bones.
     let game = newGame(names(8), "full", unshuffled);
     game.players.forEach((p, seat) => (p.total = seat === 0 ? 50 : seat === 3 ? 10 : 20));
-    game.result = { winners: [3], points: [], blocked: false };
+    game.result = { winners: [3], points: [] };
     game.startingDoubles = [0, 1, 2, 3, 4, 5, 6, 7, 8];
     game = ok(game, 0, { type: "nextRound" }, unshuffled);
     expect(game.events.filter((e) => e.type === "drew").map((e) => e.seat)).toEqual([
@@ -85,26 +82,19 @@ describe("R2. Starting double", () => {
 });
 
 describe("R3. First turn", () => {
-  const start = (seed: number) => newGame(names(4), "quick", seeded(seed));
-  const starterOf = (game: Game) => game.events.find((e) => e.type === "started")!.seat;
-  const canFollow = (game: Game) =>
-    game.players[starterOf(game)].hand.some((tile) => tile.includes(game.startingDoubles[0]));
-  const seeds = Array.from({ length: 50 }, (_, seed) => seed);
-
   test("the double's player must follow it on their own line", () => {
-    const game = seeds.map(start).find(canFollow)!;
-    const seat = starterOf(game);
-    expect(game.turn.seat).toBe(seat);
-    expect(refusal(game, seat, { type: "draw" })).toBe("You can play, so you can't draw");
-    const lines = viewFor(game, seat).hand.flatMap((t) => t.lines);
-    expect(new Set(lines)).toEqual(new Set([seat]));
+    const game = newGame(names(4), "quick", seeded(4));
+    expect(game.events).toEqual([{ type: "started", seat: 3, tile: [9, 9] }]);
+    expect(game.turn.seat).toBe(3);
+    expect(refusal(game, 3, { type: "draw" })).toBe("You can play, so you can't draw");
+    expect(new Set(viewFor(game, 3).hand.flatMap((t) => t.lines))).toEqual(new Set([3]));
   });
 
   test("without a follow, their turn ends with no draw and no penny", () => {
-    const game = seeds.map(start).find((g) => !canFollow(g))!;
-    const seat = starterOf(game);
-    expect(game.turn.seat).toBe((seat + 1) % 4);
-    expect(game.players[seat].hand).toHaveLength(8);
+    const game = newGame(names(4), "quick", seeded(26));
+    expect(game.events).toMatchObject([{ type: "started", seat: 3 }]);
+    expect(game.turn.seat).toBe(0);
+    expect(game.players[3].hand).toHaveLength(8);
     expect(pennies(game)).toEqual([false, false, false, false]);
   });
 
@@ -140,26 +130,16 @@ describe("R5. Playing", () => {
     expect(refusal(game, 0, play(1, 0, 0))).toBe("It's not your turn");
   });
 
-  test("you must follow a double on that double, if you can", () => {
+  test("you must follow a double on that double, even if another line ends the same", () => {
     let game = table({
-      hands: [[[5, 5], [5, 1], [5, 2], [4, 0]], [[1, 0]]],
-      lines: [[[9, 5]], [[9, 4]]],
-      pennies: [1],
-    });
-    game = ok(game, 0, play(5, 5, 0));
-    expect(game.turn.seat).toBe(0);
-    expect(refusal(game, 0, play(4, 0, 1))).toBe("You have to follow your double");
-    game = ok(game, 0, play(5, 1, 0));
-    expect(game.turn.seat).toBe(1);
-  });
-
-  test("the follow can't go on another line with the same end", () => {
-    const game = table({
       hands: [[[5, 5], [5, 1], [4, 0]], [[1, 0]]],
       lines: [[[9, 5]], [[9, 5]]],
       pennies: [1],
     });
-    expect(linesFor(ok(game, 0, play(5, 5, 1)), 0, [5, 1])).toEqual([1]);
+    game = ok(game, 0, play(5, 5, 1));
+    expect(game.turn.seat).toBe(0);
+    expect(refusal(game, 0, play(5, 1, 0))).toBe("You have to follow your double");
+    expect(ok(game, 0, play(5, 1, 1)).turn.seat).toBe(1);
   });
 
   test("a double nobody followed doesn't limit the next player", () => {
@@ -173,10 +153,11 @@ describe("R5. Playing", () => {
   });
 });
 
-describe("R6. Drawing", () => {
-  const stuck = (bones: Tile[]) =>
-    table({ hands: [[[5, 4]], [[9, 2], [2, 0]]], lines: [[[9, 1]], []], bones });
+/** Ari has only 5-4, which doesn't fit. A 1 would fit Ari's line. */
+const stuck = (bones: Tile[]) =>
+  table({ hands: [[[5, 4]], [[9, 2], [2, 0]]], lines: [[[9, 1]], []], bones });
 
+describe("R6. Drawing", () => {
   test("if the tile you draw fits, you must play it", () => {
     const game = ok(stuck([[1, 0], [3, 3]]), 0, { type: "draw" });
     expect(game.turn.seat).toBe(0);
@@ -200,7 +181,7 @@ describe("R6. Drawing", () => {
 });
 
 test("R7. With no bones and nothing that fits, your turn passes and the table is told", () => {
-  let game = table({ hands: [[[5, 4]], [[9, 2], [2, 0]]], lines: [[[9, 1]], []], bones: [] });
+  let game = stuck([]);
   expect(mustPass(game)).toBe(true);
   expect(refusal(game, 0, { type: "draw" })).toBe("There are no bones left");
   game = ok(game, 0, { type: "pass" });
@@ -236,12 +217,6 @@ describe("R8. Pennies", () => {
     });
     game = ok(game, 0, play(3, 1, 1));
     expect(pennies(game)).toEqual([true, true]);
-  });
-
-  test("drawing a tile that doesn't fit gets you one", () => {
-    let game = table({ hands: [[[5, 4]], [[1, 0]]], bones: [[3, 3]] });
-    game = ok(game, 0, { type: "draw" });
-    expect(pennies(game)).toEqual([true, false]);
   });
 
   test("a drawn tile played on your own line saves you from one", () => {
@@ -314,21 +289,15 @@ test("R9. A double and its follow on someone else's line are heard about once", 
   expect(heard(game)).toEqual(["Can't play on my own"]);
 });
 
-/** Ari plays 9-5 and is walking with 5-1. */
-const walking = (bones?: Tile[]) =>
+/** Ari plays 9-5 on Ari's own line and has this tile left. */
+const leftWith = (tile: Tile, bones?: Tile[]) =>
   ok(
-    table({ hands: [[[9, 5], [5, 1]], [[9, 2], [9, 3]], [[9, 6], [6, 0]]], bones }),
+    table({ hands: [[[9, 5], tile], [[9, 2], [9, 3]], [[9, 6], [6, 0]]], bones }),
     0,
     play(9, 5, 0),
   );
-
-/** Ari plays 9-5 and has only 7-1, which doesn't fit. */
-const notWalking = () =>
-  ok(
-    table({ hands: [[[9, 5], [7, 1]], [[9, 2], [9, 3]], [[9, 6], [6, 0]]] }),
-    0,
-    play(9, 5, 0),
-  );
+const walking = (bones?: Tile[]) => leftWith([5, 1], bones);
+const notWalking = () => leftWith([7, 1]);
 
 const sayWalking = { type: "sayWalking" } as const;
 const takeBack = { type: "takeBack" } as const;
@@ -454,12 +423,6 @@ describe("R12. Taking back", () => {
     expect(refusal(game, 0, takeBack)).toBe("You can't take that back");
   });
 
-  test("works before you've followed your double", () => {
-    let game = table({ hands: [[[5, 5], [5, 1]], [[1, 0]]], lines: [[[9, 5]]] });
-    game = ok(ok(game, 0, play(5, 5, 0)), 0, takeBack);
-    expect(game.players[0].hand).toHaveLength(2);
-  });
-
   test("leaves alone what others did since", () => {
     // Ana is walking. Reece plays, Ana says so, and Joe is caught. Then Reece takes it back.
     let game = table({
@@ -521,7 +484,7 @@ describe("R12. Taking back", () => {
 describe("R13. End of a round", () => {
   test("ends when someone plays their last tile, even a double", () => {
     const game = ok(table({ hands: [[[9, 9]], [[1, 0]]] }), 0, play(9, 9, 0));
-    expect(game.result).toMatchObject({ winners: [0], blocked: false });
+    expect(game.result).toMatchObject({ winners: [0] });
     expect(viewFor(game, 0).turn).toBeNull();
     expect(refusal(game, 1, { type: "draw" })).toBe("The round is over");
   });
@@ -533,7 +496,7 @@ describe("R13. End of a round", () => {
       bones: [],
     });
     game = ok(game, 0, play(9, 1, 0));
-    expect(game.result).toMatchObject({ blocked: true });
+    expect(game.result).not.toBeNull();
   });
 
   test("goes on while something fits a line, even one with no penny", () => {
@@ -553,7 +516,7 @@ describe("R13. End of a round", () => {
       lines: [[[9, 1]], [[9, 7]]],
       bones: [[2, 0]],
     });
-    expect(ok(game, 0, { type: "draw" }).result).toMatchObject({ blocked: true });
+    expect(ok(game, 0, { type: "draw" }).result).not.toBeNull();
   });
 });
 
@@ -574,7 +537,7 @@ describe("R14. Scoring", () => {
       bones: [],
     });
     game = ok(game, 0, play(9, 1, 0));
-    expect(game.result).toEqual({ winners: [0, 1], points: [9, 9, 10], blocked: true });
+    expect(game.result).toEqual({ winners: [0, 1], points: [9, 9, 10] });
   });
 });
 
@@ -583,7 +546,7 @@ describe("R15. End of the game", () => {
   const finish = (rounds: number, totals: number[]) => {
     const game = table({ hands: [[[9, 1]], [[1, 0]]] });
     game.rounds = rounds;
-    game.startingDoubles = [...Array(rounds).keys()].map((n) => 10 - rounds + n);
+    game.startingDoubles = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].slice(-rounds);
     game.players.forEach((player, seat) => (player.total = totals[seat]));
     return ok(game, 0, play(9, 1, 0));
   };

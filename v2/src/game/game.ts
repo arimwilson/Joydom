@@ -40,7 +40,6 @@ export interface RoundResult {
   winners: number[];
   /** Points each seat picked up. */
   points: number[];
-  blocked: boolean;
 }
 
 export interface Game {
@@ -74,15 +73,7 @@ export function newGame(names: string[], length: "quick" | "full", random: Rando
   const game: Game = {
     rounds: length === "quick" ? 3 : 10,
     startingDoubles: [],
-    players: names.map((name) => ({
-      name,
-      hand: [],
-      line: [],
-      penny: false,
-      total: 0,
-      saidWalking: false,
-      calledBy: [],
-    })),
+    players: names.map((name) => newPlayer(name, 0, [])),
     bones: [],
     turn: { seat: 0, plays: [], pennyBefore: false },
     lastTurn: null,
@@ -93,11 +84,23 @@ export function newGame(names: string[], length: "quick" | "full", random: Rando
   return game;
 }
 
+const newPlayer = (name: string, total: number, hand: Tile[]): Player => ({
+  name,
+  total,
+  hand,
+  line: [],
+  penny: false,
+  saidWalking: false,
+  calledBy: [],
+});
+
 /** The game after an action, or the reason it was refused. The game passed in never changes. */
 export function act(game: Game, seat: number, action: Action, random: Random): Outcome {
   const next = structuredClone(game);
   const refused = apply(next, seat, action, random);
-  return refused ? { refused } : { game: next };
+  if (refused) return { refused };
+  endIfBlocked(next);
+  return { game: next };
 }
 
 /** Changes the game, or returns why it can't. */
@@ -130,9 +133,9 @@ function apply(game: Game, seat: number, action: Action, random: Random): string
 export const isGameOver = (game: Game) =>
   game.result !== null && game.startingDoubles.length === game.rounds;
 
-/** The highest double that hasn't started a round (R2). */
-export const nextDouble = (game: Game) =>
-  [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].find((n) => !game.startingDoubles.includes(n));
+/** The doubles that haven't started a round, highest first (R2). */
+export const unplayedDoubles = (game: Game) =>
+  [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].filter((n) => !game.startingDoubles.includes(n));
 
 /** The lines this player can put this tile on right now (R4, R5). */
 export function linesFor(game: Game, seat: number, tile: Tile): number[] {
@@ -155,37 +158,29 @@ export const canTakeBack = (game: Game, seat: number) =>
 
 /** Walking, and hasn't said so yet (R10). Only this player may be told. */
 export function canSayWalking(game: Game, seat: number): boolean {
-  const { hand, penny, saidWalking } = game.players[seat];
-  return (
-    isBetweenTurns(game, seat) &&
-    hand.length === 1 &&
-    !penny &&
-    !saidWalking &&
-    fitsOwnLine(game, seat)
-  );
+  return mightBeWalking(game, seat) && !game.players[seat].penny && fitsOwnLine(game, seat);
 }
 
 /** Whether `by` can call `seat` out, right or wrong (R11). Uses only what everyone can see. */
 export function canCallOut(game: Game, seat: number, by: number): boolean {
-  const { hand, saidWalking, calledBy } = game.players[seat];
-  return (
-    seat !== by &&
-    isBetweenTurns(game, seat) &&
-    hand.length === 1 &&
-    !saidWalking &&
-    !calledBy.includes(by)
-  );
+  return seat !== by && mightBeWalking(game, seat) && !game.players[seat].calledBy.includes(by);
 }
 
-const isDouble = (tile: Tile) => tile[0] === tile[1];
+/** Between turns with one tile, and hasn't said "Walking". Everyone can see this much. */
+function mightBeWalking(game: Game, seat: number): boolean {
+  const { hand, saidWalking } = game.players[seat];
+  return !game.result && game.turn.seat !== seat && hand.length === 1 && !saidWalking;
+}
+
+const isDouble = ([a, b]: Tile) => a === b;
+
+const isDoubleOf = ([a, b]: Tile, number: number) => a === number && b === number;
 
 const lineEnd = (game: Game, line: number) =>
   game.players[line].line.at(-1)?.[1] ?? game.startingDoubles.at(-1)!;
 
 const fitsOwnLine = (game: Game, seat: number) =>
   game.players[seat].hand.some((tile) => tile.includes(lineEnd(game, seat)));
-
-const isBetweenTurns = (game: Game, seat: number) => !game.result && game.turn.seat !== seat;
 
 const canPlay = (game: Game, seat: number) =>
   game.players[seat].hand.some((tile) => linesFor(game, seat, tile).length > 0);
@@ -200,16 +195,13 @@ const turnToTakeBack = (game: Game, seat: number) =>
 // Rounds
 
 function startRound(game: Game, random: Random) {
-  const { players } = game;
   const tiles = shuffledTiles(random);
-  const handSize = players.length <= 4 ? 9 : players.length <= 6 ? 8 : 6;
-  for (const player of players) {
-    player.hand = tiles.splice(0, handSize);
-    player.line = [];
-    player.penny = false;
-    player.saidWalking = false;
-    player.calledBy = [];
-  }
+  const count = game.players.length;
+  const handSize = count <= 4 ? 9 : count <= 6 ? 8 : 6;
+  const players = game.players.map(({ name, total }) =>
+    newPlayer(name, total, tiles.splice(0, handSize)),
+  );
+  game.players = players;
   game.bones = tiles;
   game.events = [];
   game.result = null;
@@ -229,7 +221,7 @@ function startRound(game: Game, random: Random) {
   // R3. The starting double plays itself, then its player follows it if they can.
   const { seat, double } = start;
   const starter = players[seat];
-  starter.hand = starter.hand.filter((tile) => !(isDouble(tile) && tile[0] === double));
+  starter.hand = starter.hand.filter((tile) => !isDoubleOf(tile, double));
   game.startingDoubles.push(double);
   game.events.push({ type: "started", seat, tile: [double, double] });
   startTurn(game, fitsOwnLine(game, seat) ? seat : seatAfter(game, seat));
@@ -249,22 +241,17 @@ function shuffledTiles(random: Random): Tile[] {
 
 /** The highest unplayed double in anyone's hand, and who holds it (R2). */
 function findStart(game: Game): { seat: number; double: number } | undefined {
-  return game.players
-    .flatMap(({ hand }, seat) =>
-      hand
-        .filter((tile) => isDouble(tile) && !game.startingDoubles.includes(tile[0]))
-        .map((tile) => ({ seat, double: tile[0] })),
-    )
-    .sort((a, b) => b.double - a.double)[0];
+  for (const double of unplayedDoubles(game)) {
+    const seat = game.players.findIndex(({ hand }) => hand.some((tile) => isDoubleOf(tile, double)));
+    if (seat >= 0) return { seat, double };
+  }
 }
 
 /** Ends the round if nobody will ever be able to play again (R13). */
 function endIfBlocked(game: Game) {
   if (game.result || game.bones.length > 0) return;
-  const ends = game.players.map((_, line) => lineEnd(game, line));
-  const someoneFits = game.players.some(({ hand }) =>
-    hand.some((tile) => ends.some((end) => tile.includes(end))),
-  );
+  const held = game.players.flatMap(({ hand }) => hand.flat());
+  const someoneFits = game.players.some((_, line) => held.includes(lineEnd(game, line)));
   if (!someoneFits) endRound(game);
 }
 
@@ -272,11 +259,7 @@ function endIfBlocked(game: Game) {
 function endRound(game: Game, winner?: number) {
   const points = game.players.map(({ hand }) => hand.flat().reduce((sum, n) => sum + n, 0));
   game.players.forEach((player, seat) => (player.total += points[seat]));
-  game.result = {
-    winners: winner === undefined ? lowest(points) : [winner],
-    points,
-    blocked: winner === undefined,
-  };
+  game.result = { winners: winner === undefined ? lowest(points) : [winner], points };
 }
 
 /** The seats with the lowest score. A tie is shared (R14, R15). */
@@ -336,7 +319,6 @@ function play(game: Game, seat: number, tile: Tile, line: number): string | void
   if (hand.length === 0) return endRound(game, seat);
   const mustFollow = isDouble(tile) && canPlay(game, seat);
   if (!mustFollow) endTurn(game);
-  endIfBlocked(game);
 }
 
 function draw(game: Game, seat: number): string | void {
@@ -348,7 +330,6 @@ function draw(game: Game, seat: number): string | void {
   game.lastTurn = null;
   game.events.push({ type: "drew", seat });
   if (!canPlay(game, seat)) endTurn(game);
-  endIfBlocked(game);
 }
 
 function pass(game: Game, seat: number): string | void {
@@ -392,7 +373,6 @@ function callOut(game: Game, seat: number, by: number): string | void {
   // R12. Once you've been called out, your play stays.
   if (game.lastTurn?.seat === seat) game.lastTurn.plays = [];
   game.events.push({ type: "calledOut", seat, by, right, drew });
-  endIfBlocked(game);
 }
 
 /** Moves up to `count` bones to a hand, and returns how many there were. */

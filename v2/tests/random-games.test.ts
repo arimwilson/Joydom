@@ -1,35 +1,23 @@
 import { test } from "vitest";
-import { type Action, type Game, type Random, type Tile, act, mustPass, newGame } from "../src/game/game";
+import { type Action, type Game, type Random, type Tile, mustPass, newGame } from "../src/game/game";
 import { type View, viewFor } from "../src/game/view";
-import { seeded } from "./helpers";
+import { names, ok, seeded } from "./helpers";
 
-// Plays random allowed moves and checks every position (§12, test 2). When one fails, the
-// error says which game it was. To replay just that one: GAME=123 npm test
+// Plays random allowed moves and checks every position (§12, test 2). A failure names its game.
+// To replay just game 123, keep the space at the end: npm test -- -t "game 123 "
 
-const only = process.env.GAME;
-const games = only ? [Number(only)] : Array.from({ length: 1000 }, (_, i) => i);
+const numbers = Array.from({ length: 1000 }, (_, i) => i);
 
-test("random games follow the rules and hide every hand", { timeout: 120_000 }, () => {
-  for (const number of games) {
-    try {
-      playGame(number);
-    } catch (error) {
-      throw new Error(`Game ${number} failed. To replay it: GAME=${number} npm test`, {
-        cause: error,
-      });
-    }
-  }
-});
+test.each(numbers)("game %i follows the rules and hides every hand", playGame);
 
 function playGame(number: number) {
   const random = seeded(number);
-  const names = Array.from({ length: 2 + (number % 7) }, (_, seat) => `P${seat}`);
-  let game = newGame(names, number % 2 ? "quick" : "full", random);
+  let game = newGame(names(2 + (number % 7)), number % 2 ? "quick" : "full", random);
   let actions = 0;
   let checkedEvents = 0;
 
   while (true) {
-    const views = names.map((_, seat) => viewFor(game, seat));
+    const views = game.players.map((_, seat) => viewFor(game, seat));
     checkTiles(game);
     checkTurn(game, views);
     views.forEach((view, seat) => checkTilesSeen(game, view, seat, checkedEvents));
@@ -47,15 +35,11 @@ function playGame(number: number) {
     if (game.result) choices.push({ seat: 0, action: { type: "nextRound" } });
 
     const { seat, action } = pick(choices, random);
-    const outcome = act(game, seat, action, random);
-    if ("refused" in outcome) {
-      throw new Error(`Seat ${seat} was offered ${JSON.stringify(action)}: ${outcome.refused}`);
-    }
     const newRound = action.type === "nextRound";
     checkedEvents = newRound ? 0 : game.events.length;
     actions = newRound ? 0 : actions + 1;
     if (actions > 2000) throw new Error("The round never ended");
-    game = outcome.game;
+    game = ok(game, seat, action, random);
   }
 }
 
@@ -74,7 +58,8 @@ const allowed = (view: View): Action[] => [
   ),
 ];
 
-const id = ([a, b]: Tile) => (a > b ? `${a}-${b}` : `${b}-${a}`);
+/** The same number for a tile either way around: 97 for 9-7. */
+const id = ([a, b]: Tile) => (a > b ? a * 10 + b : b * 10 + a);
 
 /** All 55 tiles exist exactly once. */
 function checkTiles(game: Game) {
