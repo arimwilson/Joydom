@@ -228,7 +228,7 @@ function badName(room: Room, name: string, key?: string): string | null {
 function leave(room: Room, seat: Seat) {
   seat.left = true;
   if (room.game) return;
-  passHosting(room, () => true);
+  passHosting(room, (host) => host.left);
   room.seats = room.seats.filter((other) => other !== seat);
 }
 

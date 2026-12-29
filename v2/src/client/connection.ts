@@ -80,13 +80,17 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
     stopped = true;
     clearTimeout(retry);
     clearTimeout(giveUp);
-    clearInterval(pinging);
+    clock.terminate();
     document.removeEventListener("visibilitychange", wake);
     removeEventListener("online", wake);
     removeEventListener("offline", drop);
   }
 
-  const pinging = setInterval(ping, times.stillHere);
+  // Browsers slow down a page's own timers while its tab is hidden, such as behind a video call.
+  // A worker's timers keep time, so you stay connected.
+  const tick = `setInterval(() => postMessage(null), ${times.stillHere})`;
+  const clock = new Worker(URL.createObjectURL(new Blob([tick])));
+  clock.onmessage = ping;
   document.addEventListener("visibilitychange", wake);
   addEventListener("online", wake);
   addEventListener("offline", drop);

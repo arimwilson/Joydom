@@ -318,6 +318,11 @@ test("the waiting room", async () => {
   const again = await open(ari.code, "Reece again");
   await again.does({ type: "join", name: "Reece" });
   await ari.until(() => ari.room.seats.length === 4);
+  const joe = await open(ari.code, "Joe");
+  await joe.does({ type: "join", name: "Joe" });
+  joe.send({ type: "leave" });
+  await ana.until(() => ana.room.seats.length === 4);
+  expect(ana.room.seats[0]).toMatchObject({ name: "Ari", host: true });
   ari.send({ type: "leave" });
   await ana.until(() => ana.room.seats.length === 3);
   expect(ana.room.seats.map(({ name, host }) => [name, host])).toEqual([
@@ -380,6 +385,16 @@ test("a ninth person waits until there's a seat", async () => {
   expect(sam.door).toMatchObject({ started: false, waitingAs: "Sam" });
   await ari.does({ type: "remove", seat: "Computer 4" });
   await sam.until(() => sam.screen.type === "waitingRoom");
+});
+
+test("someone who's waiting can still take a seat that turns up", async () => {
+  const [ari, reece] = await startGame(["Ari", "Reece"]);
+  const sam = await open(ari.code, "Sam");
+  await sam.does({ type: "join", name: "Sam" });
+  reece.close();
+  await sam.until(() => sam.door.seats[1].offline);
+  await sam.does({ type: "comeBack", seat: "Reece" });
+  expect(sam.view.players[1].name).toBe("Reece");
 });
 
 test("a one-tap game starts right away", async () => {

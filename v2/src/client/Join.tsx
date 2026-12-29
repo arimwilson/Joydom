@@ -30,7 +30,22 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
     send({ type: "join", name });
   };
 
-  if (waitingAs) {
+  const comingBack = offline.length > 0 && (
+    <>
+      <h2>Coming back?</h2>
+      {offline.map((seat) => (
+        <SeatButton
+          key={seat.name}
+          seat={seat}
+          number={seats.indexOf(seat)}
+          action="That’s me"
+          onClick={() => send({ type: "comeBack", seat: seat.name })}
+        />
+      ))}
+    </>
+  );
+
+  if (waitingAs && full) {
     return (
       <Arrival headline="You’re in the next game">
         <p>
@@ -41,6 +56,7 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
           <strong>{waitingAs}</strong>
           <span className="note">you</span>
         </div>
+        {started && comingBack}
       </Arrival>
     );
   }
@@ -77,21 +93,8 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
 
   return (
     <Arrival headline={`${host}’s game has started`}>
-      {offline.length > 0 && (
-        <>
-          <h2>Coming back?</h2>
-          {offline.map((seat) => (
-            <SeatButton
-              key={seat.name}
-              seat={seat}
-              number={seats.indexOf(seat)}
-              action="That’s me"
-              onClick={() => send({ type: "comeBack", seat: seat.name })}
-            />
-          ))}
-          <h2>New here?</h2>
-        </>
-      )}
+      {comingBack}
+      {comingBack && <h2>New here?</h2>}
       {full ? (
         saveSeat
       ) : (
