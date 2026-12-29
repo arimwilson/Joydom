@@ -286,7 +286,8 @@ input {
   padding: 0 6px;
   font-size: 18px;
   font-weight: 600;
-  text-decoration: underline 1.5px;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
 }
 
