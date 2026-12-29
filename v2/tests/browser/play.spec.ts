@@ -1,0 +1,161 @@
+import { createTestServer } from "@cloudflare/test-server";
+import { type BrowserContext, type Locator, type Page, expect, test } from "@playwright/test";
+import { bindings } from "cf/config";
+import { times } from "../../src/server/times";
+
+// Playing in real browsers, only by tapping and typing (§12, test 4).
+
+const phone = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true };
+const smallPhone = { viewport: { width: 375, height: 553 }, hasTouch: true, isMobile: true };
+const tablet = { viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true };
+const desktop = { viewport: { width: 1280, height: 800 } };
+
+const server = createTestServer({
+  workers: [
+    { projectDir: ".", envOverrides: { TIMES: bindings.json({ ...times, computerMoves: 150 }) } },
+  ],
+});
+let home: string;
+
+test.beforeAll(async () => {
+  home = (await server.listen()).url.href;
+});
+test.afterAll(() => server.close());
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: typeof name === "string" });
+
+/** Taps on touchscreens, and clicks on a desktop. */
+async function tap(target: Locator) {
+  const touch = await target.page().evaluate(() => navigator.maxTouchPoints > 0);
+  await (touch ? target.tap() : target.click());
+}
+
+const isMyTurn = (page: Page) => page.getByRole("heading", { name: "Your turn" }).isVisible();
+const roundIsOver = (page: Page) => button(page, "See scores").isVisible();
+
+const hand = (page: Page) => page.locator(".hand button");
+const handOf = (page: Page) =>
+  hand(page).evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("aria-label")!.slice(0, 3)));
+
+/** One tap or two, whatever this turn needs next. */
+async function takeTurn(page: Page) {
+  for (const name of ["Draw", "Pass"]) {
+    if (await button(page, name).isVisible()) {
+      const before = (await handOf(page)).length;
+      await tap(button(page, name));
+      if (name === "Draw") await expect(hand(page)).toHaveCount(before + 1);
+      else await expect(button(page, name)).toBeHidden();
+      return;
+    }
+  }
+  const before = (await handOf(page)).length;
+  const picked = page.locator('.hand button[aria-pressed="true"]');
+  // A tile you just drew is already picked.
+  if (!(await picked.isVisible())) await tap(page.locator(".hand button:not(.gray)").first());
+  await tap(button(page, /^(Play .* line|Start the round here)$/).first());
+  await expect(hand(page)).toHaveCount(before - 1);
+}
+
+async function playRound(pages: Page[]) {
+  while (!(await roundIsOver(pages[0]))) {
+    for (const page of pages) {
+      if ((await isMyTurn(page)) && !(await roundIsOver(page))) await takeTurn(page);
+    }
+  }
+}
+
+/** The scores table, as text. */
+const standings = (page: Page) =>
+  page.locator(".totals tbody tr").evaluateAll((rows) => rows.map((row) => row.textContent));
+
+async function sitDown(page: Page, name: string) {
+  await page.getByLabel("Your name").fill(name);
+  await tap(button(page, "Sit down"));
+}
+
+test("four people play a round on two phones, a tablet, and a desktop", async ({ browser }) => {
+  const contexts: BrowserContext[] = [];
+  for (const device of [desktop, phone, smallPhone, tablet]) {
+    contexts.push(await browser.newContext(device));
+  }
+  const pages = await Promise.all(contexts.map((context) => context.newPage()));
+  const [ari, reece] = pages;
+  const errors: string[] = [];
+  for (const page of pages) page.on("pageerror", (error) => errors.push(error.message));
+
+  await ari.goto(home);
+  await tap(button(ari, "Create a game"));
+  await expect(ari.getByRole("heading", { name: "Pull up a chair" })).toBeVisible();
+  await sitDown(ari, "Ari");
+  await expect(button(ari, "Start game")).toBeDisabled();
+  const link = ari.url();
+
+  for (const [i, name] of ["Reece", "Callie", "Joe"].entries()) {
+    const page = pages[i + 1];
+    await page.goto(link);
+    await expect(page.getByRole("heading", { name: "Ari saved you a seat" })).toBeVisible();
+    if (i === 1) {
+      await sitDown(page, "reece");
+      await expect(page.getByRole("alert")).toContainText("There's already a reece");
+    }
+    await sitDown(page, name);
+    await expect(page.getByText("Waiting for Ari to start")).toBeVisible();
+  }
+  await tap(button(ari, "Start game"));
+  for (const page of pages) await expect(page.getByText("Round 1 of 3")).toBeVisible();
+
+  // One goes offline and back.
+  await contexts[3].setOffline(true);
+  await expect(pages[3].getByText("Reconnecting")).toBeVisible();
+  await contexts[3].setOffline(false);
+  await expect(pages[3].getByText("Reconnecting")).toBeHidden();
+
+  // One closes and reopens.
+  const before = await handOf(reece);
+  await reece.close();
+  await expect(ari.getByText("offline")).toBeVisible();
+  pages[1] = await contexts[1].newPage();
+  await pages[1].goto(link);
+  await expect(pages[1].getByText("Round 1 of 3")).toBeVisible();
+  expect(await handOf(pages[1])).toEqual(before);
+  await expect(ari.getByText("offline")).toBeHidden();
+
+  await playRound(pages);
+  for (const page of pages) {
+    await expect(page.locator("footer h1")).toHaveText(/went out|Nobody can play/);
+    await tap(button(page, "See scores"));
+  }
+  const scores = await standings(ari);
+  expect(scores.length).toBe(4);
+  for (const page of pages) expect(await standings(page)).toEqual(scores);
+  await expect(pages[1].getByText("Waiting for Ari to start round 2")).toBeVisible();
+
+  await tap(button(ari, "Start round 2"));
+  for (const page of pages) await expect(page.getByText("Round 2 of 3")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a whole one-tap game, and then another", async ({ browser }) => {
+  const page = await (await browser.newContext(phone)).newPage();
+  await page.goto(home);
+  await tap(button(page, "Play the computer"));
+  for (let round = 1; round <= 3; round++) {
+    await expect(page.getByText(`Round ${round} of 3`)).toBeVisible();
+    await playRound([page]);
+    await tap(button(page, "See scores"));
+    if (round < 3) await tap(button(page, `Start round ${round + 1}`));
+  }
+  await expect(page.getByText("Final scores")).toBeVisible();
+  await expect(page.locator("h1")).toHaveText(/wins?!$/);
+  await tap(button(page, "Play again"));
+
+  // The people you invite need to know who's inviting.
+  await page.evaluate(() => Object.assign(navigator, { share: async () => {} }));
+  await tap(button(page, "Share link"));
+  await page.getByLabel("Your name").fill("Ari");
+  await tap(button(page, "Share link"));
+  await expect(page.getByText("Ari", { exact: true })).toBeVisible();
+  await tap(button(page, "Start game"));
+  await expect(page.getByText("Round 1 of 3")).toBeVisible();
+});
