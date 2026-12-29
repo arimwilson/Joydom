@@ -31,8 +31,8 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
   - **Full:** ten rounds, double 9 down to double 0.
 - The host watches people arrive in a waiting room. There they can add computer
   players, remove someone, rearrange the seats, and start the game.
-- Seats are shuffled unless the host rearranges them. They stay the same for
-  every round, so you get to know your neighbors' habits.
+- People sit in the order they joined unless the host rearranges them. Seats stay
+  the same for every round, so you get to know your neighbors' habits.
 
 ## Leaving and coming back
 
@@ -52,7 +52,7 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 
 ## Taking your turn
 
-- It's clearly visible that it's your turn.
+- It's always clear whose turn it is, and unmistakable when it's yours.
 - Tap or click a tile to see where each domino fits, then tap or click to play.
 - You can also drag tiles to where you want to place them.
 - If a tile doesn't fit in a spot, the game indicates that.
@@ -64,16 +64,16 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
   computer is next, it pauses long enough to give you the chance. You can't take
   back a draw, a play that ended the round, or a play after you've been caught not
   saying "Walking".
-- Default to sorting your hand by biggest pip value, but allow custom arrangement.
+- Default to sorting your hand by each tile's bigger number, then its smaller one,
+  but allow custom arrangement.
 - There's no turn clock. Hurry people up with a reaction.
 
 ## Walking
 
 - You must say "Walking" explicitly if you're guaranteed to be able to go out next
   turn: you have one tile left, it fits your own line, and your line has no penny.
-- The Walking button is always there but never prominent, and it never hints that
-  you should press it. If you press it when you aren't walking, only you are told,
-  and there's no penalty.
+- The Walking button appears only when you're walking, and goes away once you've
+  said it. It's never prominent. This is a fun quirk, not a trap.
 - If you forget, any player can call you out and make you draw two tiles. The game
   never does it for them.
 - You can still say it late, as long as nobody has caught you. If nobody catches
@@ -127,8 +127,11 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 - Each person can switch layouts for themselves.
 - The starting double is the first piece in each line.
 - A penny marks the end of an open line that other players can play on.
-- Tile counts on each line and remaining per player are always in view.
-- Current scores (excluding the current round) are one tap away.
+- Each line shows its latest tiles. If some don't fit, it says how many are hidden,
+  and a tap shows them.
+- The last tile played is marked.
+- How many tiles each player has left is always in view.
+- Current scores (excluding the current round) are in the menu.
 
 ## Between rounds
 
@@ -139,7 +142,7 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 ## End of the game
 
 - Celebrate the winner and show the final scores. A tie is a shared win.
-- "Play again" keeps the same people and the same link, and reshuffles the seats.
+- "Play again" keeps the same people, the same seats, and the same link.
 
 ## Two themes
 
@@ -161,7 +164,7 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 - In your first game, tips appear once each, when they first matter. Saying
   "Walking" is one of them, since new players won't know about it.
 - Big, clear text. Nothing depends on color alone.
-- The rules and Joyce's story are one tap away.
+- The rules and Joyce's story are in the menu.
 - The help says it's perfectly normal to be on a call with your friends and family
   while you play.
 - Joyce appears in her story and in tips, as in "Joyce's rule: ...". She is never a

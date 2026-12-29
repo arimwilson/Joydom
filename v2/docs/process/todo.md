@@ -20,9 +20,6 @@ What each item has to do for players is in [requirements.md](../requirements.md)
 
 ## Next
 
-1. Mockups of live games in the Lines layout, with four players, on a phone and
-   on a desktop: your turn, the waiting room, and the scores between rounds.
-   Building starts once they're approved.
 1. Live games that follow all of Joyce's rules, including invite links, the
    waiting room, rejoining, and "Walking". Update the rules page to say that you
    can play a tile you just drew. Design: [live-games.md](../design/live-games.md).
@@ -41,4 +38,6 @@ What each item has to do for players is in [requirements.md](../requirements.md)
 
 ## Archive
 
-Nothing has shipped yet.
+- Mockups of live games in the Lines layout, on a phone and on a desktop. Approved
+  2026-12-28. What they settled is in [live-games.md](../design/live-games.md),
+  which links to them. Nothing playable has shipped yet.

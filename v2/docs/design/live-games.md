@@ -1,8 +1,9 @@
 # Live games
 
 **Date:** 2026-12-28
-**Status:** Proposed. Nothing is built. Once this is approved, mockups come
-next, and building starts when those are approved.
+**Status:** Approved, along with the
+[mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) (only the owner can
+open them). Nothing is built yet.
 **From:** todo.md's "Live games that follow all of Joyce's rules" item.
 
 ## 1. What it is
@@ -43,6 +44,8 @@ proposals in this doc.
 | Coming back | Anyone with the link can tap a disconnected player's name, and so see their tiles. The table is told | owner | It's family, and it needs no accounts |
 | Computer fills in | Anyone at the table can choose it, not only the host | owner | The host may be the one who dropped |
 | Late arrivals | They take over a computer's seat right away, not at the next round | owner | Waiting could take a whole round, and it works the same way as coming back |
+| Seats | The order people joined, unless the host moves them | owner | Shuffling seats that the host can also arrange was confusing |
+| Walking button | It appears only when you're walking | owner | It's a fun quirk, not a trap |
 | Layout | Lines on every screen | owner | Pinwheel comes with the themes |
 | Where rules run | Only on the server. The browser is told what fits | design | One copy of the rules, and nothing to trust in the browser |
 | Updates | The server sends the whole table after every change, not just the change | design | Reconnecting is then the same as any other update. A table is a few kilobytes |
@@ -74,7 +77,10 @@ A move, start to finish:
 1. You tap a tile, then a spot. The browser sends `play 5-3 on Reece's line`.
 2. The game checks that it's you, that it's your turn, and that the tile fits.
 3. It saves the new state and sends each person their own view (§5).
-4. If the move isn't allowed, nothing changes, and only you are told why.
+4. If the move isn't allowed, nothing changes, and your browser gets the reason and
+   the current table. The screen offers only moves that are allowed, so this
+   happens only when two things cross, such as taking back a play just as the next
+   player moves. You see the current table and no message.
 
 ### Code layout
 
@@ -99,7 +105,7 @@ viewFor(game, seat)              // what that seat may see
   over (a computer), add computer, remove, move seat, set length, start, play,
   draw, take back, walking, call out, let the computer play, next round, play
   again, leave.
-- **From the server:** a view, or a private note such as "You're not walking".
+- **From the server:** a view, or the reason a move was refused along with a view.
 
 ### Timers
 
@@ -178,8 +184,7 @@ Examples, starting with no penny on your line. Reece's line has one.
 
 **R10. Walking.** You're walking when your turn has ended, you have one tile left,
 it fits your own line, and your line has no penny. You can say "Walking" from
-then until your next turn starts. If you press it when you aren't walking, only
-you are told.
+then until your next turn starts, and at no other time.
 
 **R11. Calling out.** Between a player's turns, any other person can call them out
 if they have one tile and haven't said "Walking".
@@ -225,9 +230,10 @@ show.
 - **What everyone gets:** names, lines, pennies, tile counts, the number of bones
   left, whose turn it is, scores, who is connected, and recent events. An event
   names a tile only if it was played. A draw is just "Reece drew".
-- **What only you get:** your tiles, and which lines each of them fits.
+- **What only you get:** your tiles, which lines each of them fits, and whether
+  you're walking.
 - **What nobody gets:** other hands, the order of the bone pile, and whether
-  someone forgot to say "Walking".
+  someone else forgot to say "Walking".
 - **People without a seat** get the names and which seats are free. They don't
   get the table, because watching isn't in 2.0.
 - **Computer players** choose moves from their own seat's view, so they can't
@@ -247,10 +253,10 @@ game, tiles included.
 **Joining.** Before the game starts, you type a name and take a seat, up to 8.
 Names are up to 20 characters, and no two in a game can match. The host can add
 computers, remove anyone, reorder seats, and pick the length. Starting takes at
-least two players. Seats are shuffled at the start unless the host moved any.
+least two players. People sit in the order they joined unless the host moves them.
 
 **One-tap game.** It creates a Quick game with you and three computers and starts
-right away. You're "You" until you've typed a name.
+right away. You're "You" until you've typed a name, so the scores say "You win".
 
 **Dropping out.** You're disconnected when your browser closes the connection or
 goes silent (§3). "Leave game" does the same thing on purpose. Your seat, tiles,
@@ -279,8 +285,9 @@ dropped out isn't offered.
 the host leaves on purpose, or after a minute disconnected. It doesn't pass back.
 
 **Play again.** The host taps it, and everyone returns to the waiting room at the
-same link, along with anyone who was waiting. People who left on purpose are
-dropped. The host can change the players or the length, and then starts.
+same link, in the same seats. Anyone who was waiting joins at the end, and people
+who left on purpose are dropped. The host can change the players, the seats, or
+the length, and then starts.
 
 ## 7. The plain computer player
 
@@ -293,29 +300,61 @@ dropped. The host can change the players or the length, and then starts.
 
 ## 8. Screens
 
-The mockups decide how these look. They cover four players, on a phone and on a
-desktop: your turn, the waiting room, and the scores between rounds. The bar is
-easy to use, high design quality, a tight interface, and no extra text.
+The [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) decide how these
+look, including colors, type, and spacing. They cover the table, the waiting room,
+the scores between rounds, and the final scores, on a phone and on a desktop.
+Home, Join, and Rules weren't drawn, and neither were "Reconnecting" and "Let the
+computer play". Those follow the same look. The bar is easy to use, high design
+quality, a tight interface, and no extra text.
 
 | Screen | What it has to do |
 | --- | --- |
 | Home | Play the computer, create a game, rules |
 | Join | Type a name, or tap yours to come back, or pick a computer's seat |
-| Waiting room | Who's here, share the link, the host's controls |
-| Table | Every line with its penny and tile count, your hand, whose turn it is, bones left |
-| Between rounds | Who won, points added, totals, and then the next double |
-| Final scores | The winner or winners, totals, play again |
+| Waiting room | Who's here, share the link, the host's controls. Everyone else sees the length and "Waiting for Ari to start" |
+| Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, bones left |
+| Between rounds | Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
+| Final scores | Comes straight after the last round. The winner or winners, points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
 | Rules | The rules page and Joyce's story |
 
-At the table:
+**The menu**, at the upper right of the table and the waiting room, holds Scores,
+Rules, Joyce's story, and Leave game. The waiting room leaves out Scores.
 
-- Tap a tile to light up where it fits, and tap a spot to play it. A tile that
-  fits nowhere says so.
+**Lines**
+
+- Your line is at the bottom, and the others are above it in turn order. Every
+  line shows its player's name, including yours.
+- The name of whoever's turn it is has a gold tag.
+- The last tile played has a solid gold outline. It hides while a picked tile is
+  showing where it fits.
+- A line that's too long shows the starting double, then "+4" for the hidden tiles,
+  then the latest ones. Tapping "+4" shows them all.
+- What the table is told, such as "Could play on my own", appears on that player's
+  line. It stays until the next player plays, and for at least 5 seconds.
+- "Call out" appears on the line of anyone else who has one tile left and hasn't
+  said "Walking", between their turns, until you've used your call.
+- With more than four players on a phone, names move beside the lines and tiles get
+  smaller, so all eight lines fit on most phones. The smallest phones scroll a
+  little.
+
+**Your hand**
+
+- The title above your hand says "Your turn" or "Waiting for Reece", and nothing
+  else.
+- Tiles are sorted by their bigger number, then their smaller one.
+- On your turn, tiles you can't play are gray and can't be picked. After a double
+  you have to follow, only the tiles that match it can be.
+- Tap a tile to light up where it fits, and tap a spot to play it. Lines where it
+  doesn't fit dim.
 - When nothing fits, Draw becomes the main button. Otherwise it isn't offered.
-- The Walking button is always there and always looks the same.
+- The Walking button appears only when you're walking (R10), and goes away once
+  you've said it.
 - Take back appears only when you can.
-- Tap a player with one tile left to call them out.
-- Your hand is sorted by biggest pip value.
+
+**Everywhere**
+
+- The one button that moves the game along (Draw, Start game, Start round 3, Play
+  again) is filled gold. Optional ones, such as Walking and Take back, are outlined.
 - Nothing depends on color alone.
 - When the connection drops, the table stays visible with "Reconnecting".
 
