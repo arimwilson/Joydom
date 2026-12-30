@@ -1,6 +1,12 @@
 // Dragging a tile from your hand, by touch, mouse, or pen (docs/design/hand.md §3).
 
-import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Tile } from "../game/game";
 import type { View } from "../game/view";
 
@@ -35,7 +41,11 @@ interface Options {
 }
 
 /** What's being dragged, if anything, and what each tile's button does when it's touched. */
-export function useDrag({ view, hand, ghost, onPick, onPlay, onMove }: Options) {
+export function useDrag(options: Options) {
+  const { view, hand, ghost } = options;
+  // The table can change in the middle of a drag.
+  const latest = useRef(options);
+  latest.current = options;
   const [dragging, setDragging] = useState<Dragging | null>(null);
   /** Forgets a touch that's still going on. */
   const letGo = useRef(() => {});
@@ -54,7 +64,7 @@ export function useDrag({ view, hand, ghost, onPick, onPlay, onMove }: Options) 
 
   function end() {
     setDragging(null);
-    onPick(null);
+    latest.current.onPick(null);
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLElement>, tile: Tile) {
@@ -98,7 +108,7 @@ export function useDrag({ view, hand, ghost, onPick, onPlay, onMove }: Options) 
       [x, y] = [event.clientX, event.clientY];
       if (!now) {
         if (Math.hypot(x - clientX, y - clientY) <= SLOP[touch ? "touch" : "mouse"]) return;
-        onPick(tile);
+        latest.current.onPick(tile);
         frame = requestAnimationFrame(step);
       }
       update();
@@ -115,9 +125,9 @@ export function useDrag({ view, hand, ghost, onPick, onPlay, onMove }: Options) 
 
       if (now.line !== null) {
         setDragging({ ...now, dropped: true });
-        return onPlay(tile, now.line);
+        return latest.current.onPlay(tile, now.line);
       }
-      if (now.to !== null) onMove(tile, now.to);
+      if (now.to !== null) latest.current.onMove(tile, now.to);
       end();
     }
 
