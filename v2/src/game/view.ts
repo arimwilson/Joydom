@@ -33,11 +33,16 @@ export const AVATARS = [
 ] as const;
 export type Avatar = (typeof AVATARS)[number];
 
+export const PERSONALITIES = ["kind", "sneaky", "forgetful", "difficult"] as const;
+export type Personality = (typeof PERSONALITIES)[number];
+
 /** Who's playing a seat. The rules don't know, so the server says. */
 export interface Sitter {
   avatar: Avatar;
   /** A computer player, or a computer filling in for someone. */
   computer: boolean;
+  /** A computer filling in doesn't have one. */
+  personality: Personality | null;
   offline: boolean;
   host: boolean;
   /** Whether it's time to offer "Let the computer play" for them. */
@@ -47,6 +52,7 @@ export interface Sitter {
 const someone: Sitter = {
   avatar: "can",
   computer: false,
+  personality: null,
   offline: false,
   host: false,
   canCover: false,
@@ -107,7 +113,7 @@ export function viewFor(game: Game, seat: number, sitters: Sitter[] = []): View 
     turn: game.result ? null : game.turn.seat,
     bones: game.bones.length,
     players: game.players.map((player, other) => {
-      const { avatar, computer, offline, host, canCover } = sitters[other] ?? someone;
+      const { avatar, computer, personality, offline, host, canCover } = sitters[other] ?? someone;
       return {
         name: player.name,
         avatar,
@@ -118,6 +124,7 @@ export function viewFor(game: Game, seat: number, sitters: Sitter[] = []): View 
         saidWalking: player.saidWalking,
         canCallOut: canCallOut(game, other, seat),
         computer,
+        personality,
         offline,
         host,
         canCover,

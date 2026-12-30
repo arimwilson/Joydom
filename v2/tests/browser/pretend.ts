@@ -53,6 +53,7 @@ export const player = (name: string, more: Partial<PlayerView> = {}): PlayerView
   saidWalking: false,
   canCallOut: false,
   computer: false,
+  personality: null,
   offline: false,
   host: name === "Ari",
   canCover: false,

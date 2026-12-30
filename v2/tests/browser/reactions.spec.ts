@@ -8,7 +8,7 @@ import { hideTips, names, open, player, test, view } from "./pretend";
 // Avatars and reactions (docs/design/reactions.md).
 
 const seat = (name: string, avatar: Avatar): SeatInfo => ({
-  name, avatar, host: name === "Ari", computer: false, offline: false,
+  name, avatar, host: name === "Ari", computer: false, personality: null, offline: false,
 }); // prettier-ignore
 const door = (...seats: SeatInfo[]): Screen => ({
   type: "join", started: false, seats, waitingAs: null,

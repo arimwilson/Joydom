@@ -1,5 +1,6 @@
 import { type ReactNode, memo } from "react";
 import { type Tile, isDouble } from "../game/game";
+import type { Personality } from "../game/view";
 
 // Every tile is drawn here, and style.css has its colors and outlines, so a theme can restyle
 // them in one place. A half is 100 by 100.
@@ -125,8 +126,20 @@ export const CloseIcon = ({ size }: { size?: number }) => (
 export const BackIcon = () => (
   <Icon size={20}><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2" /></Icon>
 );
-export const ComputerMark = () => (
-  <span className="computer-mark" role="img" aria-label="computer player">
-    <Icon size={18}><path d="M4 5h16v11H4zM9 20h6M12 16v4" /></Icon>
+
+export const personalityLabel: Record<Personality, string> = {
+  kind: "Kind",
+  sneaky: "Sneaky",
+  forgetful: "Forgetful",
+  difficult: "Difficult",
+};
+
+/** Marks a computer, and says what it's like if there's room. */
+export const ComputerMark = ({ personality }: { personality: Personality | null }) => (
+  <span className="computer-mark">
+    <span role="img" aria-label="computer player">
+      <Icon size={18}><path d="M4 5h16v11H4zM9 20h6M12 16v4" /></Icon>
+    </span>
+    {personality && personalityLabel[personality]}
   </span>
 );

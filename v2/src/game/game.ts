@@ -182,10 +182,12 @@ export function canCallOut(game: Game, seat: number, by: number): boolean {
 }
 
 /** Between turns with one tile and no penny, and hasn't said "Walking". Everyone can see this. */
-function mightBeWalking(game: Game, seat: number): boolean {
-  const { hand, penny, saidWalking } = game.players[seat];
-  return !game.result && game.turn.seat !== seat && hand.length === 1 && !penny && !saidWalking;
-}
+export const mightBeWalking = (game: Game, seat: number) =>
+  !game.result && game.turn.seat !== seat && hasOneLeft(game.players[seat]);
+
+/** The same, whether or not it's their turn. */
+export const hasOneLeft = ({ hand, penny, saidWalking }: Player) =>
+  hand.length === 1 && !penny && !saidWalking;
 
 export const isDouble = ([a, b]: Tile) => a === b;
 

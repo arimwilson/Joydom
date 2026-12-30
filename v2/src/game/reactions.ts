@@ -1,6 +1,6 @@
 // Reactions, and when the game offers you some (docs/design/reactions.md §5).
 
-import { type Game, type Tile, lineEnd } from "./game";
+import { type Game, type GameEvent, type Tile, lineEnd } from "./game";
 
 export const REACTIONS = [
   "joy",
@@ -44,14 +44,18 @@ const privately = {
 /** Enough points in one turn to be worth a reaction, like double 9 and 9-8. */
 const BIG = 25;
 
+/** Which event was the last move, or the last time someone was called out. -1 if there's none. */
+export const lastMove = (events: GameEvent[]) =>
+  events.findLastIndex(({ type }) =>
+    ["started", "played", "drew", "passed", "tookBack", "calledOut"].includes(type),
+  );
+
 /**
  * What the last thing that happened offers this seat, if anything. "Opened" and "blocked" give away
  * that seat's tiles, so nobody else may be told.
  */
 export function offerFor(game: Game, seat: number): Offer | null {
-  const event = game.events.findLastIndex(({ type }) =>
-    ["started", "played", "drew", "passed", "tookBack", "calledOut"].includes(type),
-  );
+  const event = lastMove(game.events);
   const last = game.events[event];
   const offer = (about: Public, who: number): Offer => ({
     about,

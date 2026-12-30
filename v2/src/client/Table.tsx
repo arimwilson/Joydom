@@ -265,6 +265,9 @@ function Line(props: LineProps) {
     (ghost ? Math.max(47, (isDouble(ghost) ? 1 : 2) * lineTile + 14) : 0) +
     (player.penny ? lineTile + 8 : 0) +
     (layout.dense ? Math.max(...said) : said[0] + said[1] + said[2]);
+  // Whether a computer's personality fits. On a phone, what they say goes in the same place.
+  const above = layout.small && !layout.dense && !layout.low;
+  const roomy = above ? Math.max(...said) === 0 : lineTile >= 30;
   const { size, hidden } = fitLine(player.line, layout.room, lineTile, extra, open);
   const shown = player.line.slice(hidden);
   const height = lineTile * TALL;
@@ -286,7 +289,7 @@ function Line(props: LineProps) {
         <strong>
           <span>{player.name}</span>
         </strong>
-        {player.computer && <ComputerMark />}
+        {player.computer && <ComputerMark personality={roomy ? player.personality : null} />}
         {player.offline && <span className="offline">offline</span>}
         <span
           className="tiles-left"

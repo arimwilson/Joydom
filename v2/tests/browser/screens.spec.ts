@@ -1,6 +1,6 @@
 import { type Locator, expect } from "@playwright/test";
 import type { GameEvent, Tile } from "../../src/game/game";
-import type { SeatInfo } from "../../src/server/messages";
+import type { Screen, SeatInfo } from "../../src/server/messages";
 import { hideTips, names, open, player, test, view } from "./pretend";
 
 // Situations that are hard to reach by playing (§8).
@@ -54,7 +54,7 @@ test("scores are listed lowest first", async ({ page, home }) => {
 
 test("if the host removes you, you go home, and the link still works", async ({ page, home }) => {
   const seats: SeatInfo[] = [
-    { name: "Ari", avatar: "can", host: true, computer: false, offline: false },
+    { name: "Ari", avatar: "can", host: true, computer: false, personality: null, offline: false },
   ];
   const { send, sent } = await open(page, home, { type: "waitingRoom", seat: 0, seats, length: "quick" });
   await expect(page.getByText("Start game")).toBeVisible();
@@ -64,6 +64,68 @@ test("if the host removes you, you go home, and the link still works", async ({ 
   await page.goBack();
   const hello = '{"type":"hello","key":null}';
   await expect.poll(() => sent).toEqual([hello, hello]);
+});
+
+test("the host picks each computer's personality, and everyone sees it", async ({ page, home }) => {
+  const person = { host: false, computer: false, personality: null, offline: false };
+  const seats: SeatInfo[] = [
+    { ...person, name: "Ari", avatar: "can", host: true },
+    { ...person, name: "Reece", avatar: "crab" },
+    { ...person, name: "Computer 1", avatar: "train", computer: true, personality: "kind" },
+  ];
+  await page.setViewportSize({ width: 320, height: 568 });
+  const room = { type: "waitingRoom", seats, length: "quick" } as const;
+  const { send, sent } = await open(page, home, { ...room, seat: 0 });
+  const menu = page.getByLabel("Computer 1’s personality");
+  await expect(menu).toHaveValue("kind");
+  await menu.selectOption("Sneaky");
+  const change = { type: "setPersonality", seat: "Computer 1", personality: "sneaky" };
+  await expect.poll(() => sent.at(-1)).toBe(JSON.stringify(change));
+  // The whole name fits, even here.
+  const name = page.getByText("Computer 1", { exact: true });
+  expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  send({ ...room, seat: 1 });
+  await expect(menu).toHaveCount(0);
+  await expect(page.locator(".row").last()).toContainText("Kind");
+
+  const players = [player("Ari"), player("Reece", { computer: true, personality: "forgetful" })];
+  send(view(players, [[5, 2]]));
+  await expect(page.getByRole("region", { name: "Reece’s line" })).toContainText("Forgetful");
+});
+
+test("computers' names fit everywhere, with their personalities", async ({ page, home }) => {
+  await page.addInitScript(() => localStorage.setItem("tips", '["arrange"]'));
+  const forgetful = { computer: true, personality: "forgetful" } as const;
+  const players = names.map((_, i) => ({
+    ...player(names[i], i ? forgetful : {}),
+    name: i ? `Computer ${i}` : "Ari",
+    total: 100 + i,
+  }));
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  const seats = players.map(({ name, avatar, host, offline, computer, personality }) => ({
+    name, avatar, host, offline, computer, personality,
+  })); // prettier-ignore
+  const door: Screen = { type: "join", started: true, seats, waitingAs: null };
+  const { send } = await open(page, home, door);
+  const name = page.getByText("Computer 7", { exact: true });
+  await expect(name).toBeVisible();
+  expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  expect(await fits()).toBe(true);
+
+  const points = players.map(() => 99);
+  send(view(players, [[5, 2]], { turn: null, result: { winners: [0], points }, nextDouble: 8 }));
+  await page.getByText("See scores").click();
+  await expect(page.locator(".totals")).toContainText("Forgetful");
+  expect(await fits()).toBe(true);
+  const table = (await page.locator(".totals").boundingBox())!;
+  expect(table.x + table.width).toBeLessThanOrEqual(320);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  send(view(players, [[5, 2]], { round: 2 }));
+  await expect(page.locator(".line")).toHaveCount(8);
+  expect(await page.locator("main").evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0);
 });
 
 const longLine: Tile[] = [

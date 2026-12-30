@@ -16,6 +16,8 @@ const short = {
   offerComputer: 300,
   hostingPasses: 300,
   betweenReactions: 30,
+  computerCallsOut: 60,
+  computerReacts: 5,
 };
 
 const server = createTestServer({
@@ -429,12 +431,15 @@ test("a one-tap game starts right away", async () => {
   }
 
   while (!you.view.result) {
-    // Computers always say "Walking", so calling one out is never right.
     const suspect = you.view.players.findIndex(({ canCallOut }) => canCallOut);
     if (suspect >= 0) await you.tries({ type: "callOut", seat: suspect });
     await playOne([you]);
   }
-  expect(you.view.events.some((event) => event.type === "calledOut" && event.right)).toBe(false);
+  // Only a forgetful computer, or you, can be caught.
+  for (const event of you.view.events) {
+    if (event.type !== "calledOut" || !event.right || event.seat === 0) continue;
+    expect(you.view.players[event.seat].personality).toBe("forgetful");
+  }
 
   while (!you.view.winners) {
     await you.does({ type: "nextRound" });
@@ -501,6 +506,41 @@ test("everyone at the table gets a reaction, and nobody else does", async () => 
   // It isn't an answer, or an update.
   expect(ari.updates.length).toBe(before);
   expect(sam.reactions).toEqual([]);
+});
+
+test("a difficult computer catches you if you don't say Walking", async () => {
+  const [ari] = await gather("Ari");
+  await ari.does({ type: "setLength", length: "full" });
+  await ari.does({ type: "addComputer" });
+  const difficult = { type: "setPersonality", seat: "Computer 1", personality: "difficult" } as const;
+  await ari.does(difficult);
+  await ari.does({ type: "start" });
+  const caught = () =>
+    ari.view.events.some((event) => event.type === "calledOut" && event.right && event.seat === 0);
+  for (let forgot = false; !forgot; ) {
+    if (ari.view.winners) {
+      await ari.does({ type: "playAgain" });
+      await ari.does({ type: "start" });
+    } else if (ari.view.result) await nextRound([ari]);
+    if (ari.myTurn) await ari.does(chooseMove(ari.view));
+    forgot = ari.view.canSayWalking;
+    if (!forgot) await ari.until(() => ari.myTurn || ari.view.result);
+  }
+  const since = Date.now();
+  await ari.until(caught);
+  expect(Date.now() - since).toBeGreaterThanOrEqual(short.computerCallsOut - 10);
+  // It can take a game or two until Ari is walking.
+}, 30_000);
+
+test("computers react, and nobody waits for them", async () => {
+  const [ari] = await startGame(["Ari"], 4);
+  while (ari.reactions.length < 3) {
+    if (ari.view.winners) throw new Error("No computer ever reacted");
+    if (ari.view.result) await nextRound([ari]);
+    if (ari.myTurn) await ari.does(chooseMove(ari.view));
+    await ari.until(() => ari.myTurn || ari.view.result);
+  }
+  expect(ari.reactions.every(({ seat }) => seat > 0)).toBe(true);
 });
 
 test("reacting over and over doesn't hold up a computer", async () => {
@@ -573,6 +613,7 @@ test("messages that make no sense", async () => {
     '{"type":"callOut","seat":"1"}',
     '{"type":"callOut","seat":99}',
     '{"type":"react","reaction":"boo"}',
+    '{"type":"setPersonality","seat":"Computer 1","personality":"mean"}',
     '{"type":"join","name":"Sam","avatar":"dragon"}',
     `{"type":"join","name":"${"a".repeat(1000)}"}`,
   ];

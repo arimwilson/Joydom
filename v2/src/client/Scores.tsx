@@ -131,13 +131,15 @@ function Totals({ view, points }: { view: View; points?: string }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ seat, name, avatar, computer, added, total }) => (
+        {rows.map(({ seat, name, avatar, computer, personality, added, total }) => (
           <tr key={name}>
             <th scope="row">
               <span>
                 <Face avatar={avatar} size={38} seat={seat} />
-                {name}
-                {computer && <ComputerMark />}
+                <span className="named">
+                  {name}
+                  {computer && <ComputerMark personality={personality} />}
+                </span>
               </span>
             </th>
             {points && <td>+{added}</td>}

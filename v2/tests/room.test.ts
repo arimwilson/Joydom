@@ -1,12 +1,13 @@
 import { expect, test } from "vitest";
-import type { Game } from "../src/game/game";
-import { AVATARS, type Avatar } from "../src/game/view";
+import type { Game, Tile } from "../src/game/game";
+import { AVATARS, type Avatar, type Personality } from "../src/game/view";
 import {
   type Room,
   type RoomMessage,
   newRoom,
   nextDue,
-  playComputer,
+  oneTapRoom,
+  playComputers,
   receive,
   screenFor,
   settle,
@@ -21,7 +22,18 @@ class Table {
   room: Room = newRoom(0);
   now = 0;
   here = new Set<string>();
-  private random = seeded(1);
+  random = seeded(1);
+
+  /** Someone, and computers with these personalities. */
+  static with(name: string, ...computers: Personality[]) {
+    const t = new Table(name);
+    for (const [i, personality] of computers.entries()) {
+      t.send(name.toLowerCase(), { type: "addComputer" });
+      const seat = `Computer ${i + 1}`;
+      expect(t.send(name.toLowerCase(), { type: "setPersonality", seat, personality })).toBeUndefined();
+    }
+    return t;
+  }
 
   constructor(...names: string[]) {
     for (const name of names) this.arrive(name);
@@ -59,7 +71,7 @@ class Table {
     const end = this.now + ms;
     for (let due; (due = nextDue(this.room, this.now, times)) <= end; ) {
       this.now = Math.max(this.now, due);
-      playComputer(this.room, this.now, times, this.random);
+      playComputers(this.room, this.now, times, this.random);
       this.settle();
     }
     this.now = end;
@@ -269,6 +281,210 @@ test("nobody gets stuck at the door of a full game, however many are waiting", (
   expect(new Set(avatars()).size).toBe(8);
 });
 
+// Computers with personalities (docs/design/computers.md)
+
+const others: Tile[] = [[8, 0], [8, 1], [7, 1]];
+const walking = { lines: [[[9, 1]]] as Tile[][], hands: [[[1, 0]], others] as Tile[][] };
+const calls = (t: Table) => t.events.filter(({ type }) => type === "calledOut");
+
+test("new computers have different personalities, and only the host can change one", () => {
+  const t = new Table("Ari", "Reece");
+  for (let i = 0; i < 4; i++) t.send("ari", { type: "addComputer" });
+  const personalities = t.room.seats.map(({ personality }) => personality);
+  expect(personalities.slice(0, 2)).toEqual([null, null]);
+  expect(new Set(personalities.slice(2)).size).toBe(4);
+  const change = { type: "setPersonality", seat: "Computer 2", personality: "kind" } as const;
+  expect(t.send("reece", change)).toBe("Only the host can do that");
+  expect(t.send("ari", { ...change, seat: "Reece" })).toBe("Reece isn't a computer");
+  expect(t.send("ari", change)).toBeUndefined();
+  expect(t.room.seats[3].personality).toBe("kind");
+  const seen = () => JSON.parse(JSON.stringify(screenFor(t.room, "reece")));
+  expect(seen().seats[3].personality).toBe("kind");
+
+  t.send("ari", { type: "start" });
+  expect(seen().view.players[3].personality).toBe("kind");
+  t.here.add("sam");
+  t.send("sam", { type: "takeOver", seat: "Computer 2", name: "Sam" });
+  expect(t.room.seats[3].personality).toBe(null);
+  const oneTap = oneTapRoom({ name: "" }, "you", 0, seeded(3)).seats.map((seat) => seat.personality);
+  expect([oneTap[0], new Set(oneTap.slice(1)).size]).toEqual([null, 3]);
+});
+
+test("a difficult computer catches you after 4 seconds, and waits to play until then", () => {
+  const t = Table.with("Ari", "difficult");
+  t.play(table({ ...walking, turn: 1 }));
+  t.pass(times.computerCallsOut - 1);
+  // It would have played by now, and that would have ended the chance.
+  expect(t.events).toEqual([]);
+  t.pass(1);
+  expect(t.events).toEqual([{ type: "calledOut", seat: 0, by: 1, right: true, drew: 2 }]);
+  t.pass(times.computerMoves);
+  expect(t.events.length).toBeGreaterThan(1);
+});
+
+test("if you say it in time, nobody calls", () => {
+  const t = Table.with("Ari", "difficult");
+  t.play(table({ ...walking, turn: 1 }));
+  t.pass(times.computerCallsOut - 1);
+  expect(t.send("ari", { type: "sayWalking" })).toBeUndefined();
+  t.pass(minute);
+  expect(calls(t)).toEqual([]);
+});
+
+test("only the computer that would end your chance waits", () => {
+  const t = Table.with("Ari", "kind", "difficult");
+  const hands: Tile[][] = [[[1, 0]], others, [[7, 2], [7, 3], [6, 3]]];
+  t.play(table({ hands, lines: walking.lines, turn: 1 }));
+  t.pass(times.computerMoves);
+  expect(t.events.length).toBeGreaterThan(0);
+  expect(calls(t)).toEqual([]);
+  t.pass(times.computerCallsOut - times.computerMoves);
+  expect(calls(t)).toMatchObject([{ seat: 0, by: 2 }]);
+});
+
+test("you get the whole 4 seconds after you come back, or take over a computer", () => {
+  const t = Table.with("Ari", "difficult");
+  t.play(table({ ...walking, turn: 1 }));
+  t.pass(1_000);
+  t.leavePage("ari");
+  t.pass(minute / 2);
+  t.return("ari");
+  t.pass(times.computerCallsOut - 1);
+  expect(calls(t)).toEqual([]);
+  t.pass(1);
+  expect(calls(t).length).toBe(1);
+
+  const u = Table.with("Ari", "forgetful", "difficult");
+  u.random = () => 0;
+  u.play(table({ hands: [others, [[1, 0]], [[7, 2], [7, 3]]], lines: [[], [[9, 1]]] }));
+  u.pass(times.computerCallsOut - 200);
+  u.here.add("sam");
+  expect(u.send("sam", { type: "takeOver", seat: "Computer 1", name: "Sam" })).toBeUndefined();
+  u.pass(times.computerCallsOut - 1);
+  expect(calls(u)).toEqual([]);
+  u.pass(1);
+  expect(calls(u)).toMatchObject([{ seat: 1, by: 2, right: true }]);
+});
+
+test("the 4 seconds don't run while you can't say it", () => {
+  // Reece plays, so Ari's turn starts, and takes it back much later.
+  const t = new Table("Ari", "Reece");
+  t.send("ari", { type: "addComputer" });
+  t.send("ari", { type: "setPersonality", seat: "Computer 1", personality: "difficult" });
+  t.send("ari", { type: "moveSeat", seat: "Computer 1", by: -1 });
+  const hands: Tile[][] = [[[1, 0]], [[7, 2], [7, 3]], [[9, 8], [8, 1], [7, 0]]];
+  t.play(table({ hands, lines: walking.lines, turn: 2 }));
+  t.pass(500);
+  expect(t.send("reece", play(9, 8, 2))).toBeUndefined();
+  t.pass(10_000);
+  expect(t.send("reece", { type: "takeBack" })).toBeUndefined();
+  t.pass(times.computerCallsOut - 1);
+  expect(calls(t)).toEqual([]);
+  t.pass(1);
+  expect(calls(t).length).toBe(1);
+
+  // Ari's phone is locked when Sam takes over a computer. The others don't wait for Ari.
+  const u = Table.with("Ari", "kind", "difficult", "kind");
+  const four: Tile[][] = [[[1, 0]], others, [[7, 2], [7, 3], [6, 3]], [[5, 4], [5, 3], [4, 3]]];
+  u.play(table({ hands: four, lines: walking.lines, turn: 1 }));
+  u.pass(1_000);
+  u.leavePage("ari");
+  u.pass(minute / 2);
+  u.here.add("sam");
+  expect(u.send("sam", { type: "takeOver", seat: "Computer 1", name: "Sam" })).toBeUndefined();
+  u.pass(minute);
+  expect(calls(u)).toEqual([]);
+});
+
+test("how often each one calls you out", () => {
+  const rate = (personality: Personality) => {
+    const called = Array.from({ length: 300 }, (_, seed) => {
+      const t = Table.with("Ari", personality);
+      t.random = seeded(seed);
+      t.play(table({ ...walking, turn: 1 }));
+      return t.room.seats[0].suspected!.callers.length;
+    });
+    return called.reduce((sum, n) => sum + n, 0) / called.length;
+  };
+  expect([rate("kind"), rate("difficult")]).toEqual([0, 1]);
+  expect(rate("sneaky")).toBeCloseTo(0.5, 1);
+  expect(rate("forgetful")).toBeCloseTo(0.2, 1);
+});
+
+test("a take-back doesn't make a computer think again", () => {
+  const t = Table.with("Ari", "forgetful");
+  t.random = () => 0;
+  const hands: Tile[][] = [[[9, 8], [8, 0], [8, 1]], [[1, 0]]];
+  t.play(table({ hands, lines: [[], [[9, 1]]] }));
+  const { forgot } = t.room.seats[1].suspected!;
+  expect(forgot).toBe(true);
+  t.random = () => 0.99;
+  expect(t.send("ari", play(9, 8, 0))).toBeUndefined();
+  expect(t.send("ari", { type: "takeBack" })).toBeUndefined();
+  expect(t.room.seats[1].suspected).toMatchObject({ forgot: true });
+  expect(t.events.some(({ type }) => type === "saidWalking")).toBe(false);
+});
+
+test("if someone takes over the computer that would call, another one does", () => {
+  const t = Table.with("Ari", "difficult", "difficult");
+  const hands: Tile[][] = [[[1, 0]], others, [[7, 2], [7, 3]]];
+  t.play(table({ hands, lines: walking.lines, turn: 1 }));
+  t.here.add("sam");
+  expect(t.send("sam", { type: "takeOver", seat: "Computer 1", name: "Sam" })).toBeUndefined();
+  t.pass(times.computerCallsOut);
+  expect(calls(t)).toMatchObject([{ seat: 0, by: 2 }]);
+});
+
+test("a wrong call isn't repeated by the other computers", () => {
+  const t = Table.with("Ari", "difficult", "difficult", "difficult");
+  const hands: Tile[][] = [[[2, 0]], others, [[6, 6], [6, 5]], [[5, 4], [4, 3]]];
+  t.play(table({ hands, lines: walking.lines, turn: 1 }));
+  t.pass(times.computerCallsOut);
+  expect(calls(t)).toEqual([{ type: "calledOut", seat: 0, by: 1, right: false, drew: 0 }]);
+  while (t.room.game!.turn.seat !== 0) t.pass(1_000);
+  expect(calls(t).length).toBe(1);
+});
+
+test("kind never calls you out, and computers wait for someone to be here", () => {
+  const t = Table.with("Ari", "kind");
+  t.play(table({ ...walking, turn: 1 }));
+  t.pass(times.computerCallsOut);
+  expect(calls(t)).toEqual([]);
+  const u = Table.with("Ari", "difficult");
+  u.play(table({ ...walking, turn: 1 }));
+  u.leavePage("ari");
+  u.pass(minute / 2);
+  expect(u.events).toEqual([]);
+});
+
+test("a forgetful computer often forgets, and doesn't change its mind", () => {
+  const forgot = Array.from({ length: 300 }, (_, seed) => {
+    const t = Table.with("Ari", "forgetful");
+    t.random = seeded(seed);
+    t.play(table({ hands: [others, [[1, 0]]], lines: [[], [[9, 1]]] }));
+    const { length } = t.events;
+    for (let i = 0; i < 20; i++) t.settle();
+    expect(t.events.length).toBe(length);
+    return length === 0;
+  }).filter(Boolean).length;
+  expect(forgot / 300).toBeCloseTo(0.6, 1);
+  for (const personality of ["kind", "sneaky", "difficult"] as const) {
+    const t = Table.with("Ari", personality);
+    t.play(table({ hands: [others, [[1, 0]]], lines: [[], [[9, 1]]] }));
+    expect(t.events).toEqual([{ type: "saidWalking", seat: 1 }]);
+  }
+});
+
+test("a computer filling in never calls anyone out", () => {
+  const t = new Table("Ari", "Reece");
+  t.play(table({ ...walking, turn: 1 }));
+  t.send("reece", { type: "leave" });
+  t.send("ari", { type: "letComputerPlay", seat: 1 });
+  t.pass(times.computerMoves);
+  expect(t.events.length).toBeGreaterThan(1);
+  expect(calls(t)).toEqual([]);
+});
+
 test("nothing anyone is sent or told depends on tiles they can't see", () => {
   const random = seeded(7);
   const t = new Table("Ari", "Reece", "Ana");
@@ -302,7 +518,7 @@ test("nothing anyone is sent or told depends on tiles they can't see", () => {
     const seat = game.turn.seat;
     const before = t.room.seats[seat].key;
     t.room.seats[seat].key = null;
-    playComputer(t.room, Infinity, times, random);
+    playComputers(t.room, Infinity, times, random);
     t.room.seats[seat].key = before;
     if (t.room.game!.result && t.send("ari", { type: "nextRound" })) break;
   }

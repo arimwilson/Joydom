@@ -2,7 +2,7 @@
 
 import type { Action, Tile } from "../game/game";
 import { REACTIONS, type Reaction } from "../game/reactions";
-import { AVATARS, type Avatar, type View } from "../game/view";
+import { AVATARS, type Avatar, PERSONALITIES, type Personality, type View } from "../game/view";
 
 export type Length = "quick" | "full";
 
@@ -23,6 +23,7 @@ export type Message =
   // In the waiting room. Only `setName` can come from someone who isn't the host.
   | { type: "setName"; name: string; avatar?: Avatar }
   | { type: "addComputer" }
+  | { type: "setPersonality"; seat: string; personality: Personality }
   | { type: "remove"; seat: string }
   | { type: "moveSeat"; seat: string; by: 1 | -1 }
   | { type: "setLength"; length: Length }
@@ -63,6 +64,7 @@ export interface SeatInfo {
   avatar: Avatar;
   host: boolean;
   computer: boolean;
+  personality: Personality | null;
   offline: boolean;
 }
 
@@ -91,7 +93,7 @@ export function parseMessage(data: unknown): Message | null {
   } catch {
     return null;
   }
-  const { type, key, name, avatar, seat, by, length, tile, line, reaction } = message;
+  const { type, key, name, avatar, personality, seat, by, length, tile, line, reaction } = message;
   if (avatar !== undefined && !isAvatar(avatar)) return null;
   switch (type) {
     case "hello":
@@ -104,6 +106,8 @@ export function parseMessage(data: unknown): Message | null {
       return isText(seat) ? { type, seat } : null;
     case "takeOver":
       return isText(seat) && isText(name) ? { type, seat, name: tidy(name), avatar } : null;
+    case "setPersonality":
+      return isText(seat) && isPersonality(personality) ? { type, seat, personality } : null;
     case "moveSeat":
       return isText(seat) && (by === 1 || by === -1) ? { type, seat, by } : null;
     case "setLength":
@@ -133,6 +137,9 @@ export function parseMessage(data: unknown): Message | null {
 const isText = (value: unknown): value is string => typeof value === "string";
 
 export const isAvatar = (value: unknown): value is Avatar => AVATARS.includes(value as Avatar);
+
+const isPersonality = (value: unknown): value is Personality =>
+  PERSONALITIES.includes(value as Personality);
 
 const isReaction = (value: unknown): value is Reaction => REACTIONS.includes(value as Reaction);
 

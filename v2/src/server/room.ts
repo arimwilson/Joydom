@@ -6,12 +6,22 @@ import {
   type Game,
   type Random,
   act,
+  canCallOut,
   canSayWalking,
+  hasOneLeft,
   isGameOver,
+  mightBeWalking,
   newGame,
 } from "../game/game";
-import { AVATARS, type Avatar, type Sitter, viewFor } from "../game/view";
-import { chooseMove } from "./computer";
+import {
+  AVATARS,
+  type Avatar,
+  PERSONALITIES,
+  type Personality,
+  type Sitter,
+  viewFor,
+} from "../game/view";
+import { CALLS_OUT, FORGETS, chooseMove } from "./computer";
 import {
   type Length,
   MAX_NAME,
@@ -25,13 +35,15 @@ import {
 import type { Times } from "./times";
 
 /** Add one when a change to Room or Game means older saved games can't be read. */
-export const VERSION = 2;
+export const VERSION = 3;
 
 export interface Seat {
   name: string;
   avatar: Avatar;
   /** The key of the browser that plays this seat. Null for a computer player. */
   key: string | null;
+  /** How this computer player acts. Null for a person. */
+  personality: Personality | null;
   host: boolean;
   /** When this person disconnected, or null while they're here. */
   goneSince: number | null;
@@ -41,6 +53,18 @@ export interface Seat {
   covered: boolean;
   /** Whether everyone is offered "Let the computer play" for them. */
   canCover: boolean;
+  /**
+   * Set from when everyone can see that they might be walking and haven't said so, until their next
+   * move. What the computers will do about it is decided once, so that they don't change their minds.
+   */
+  suspected: {
+    /** When they got their chance to say it, or null while they can't. */
+    since: number | null;
+    /** They're a forgetful computer, and won't say it. */
+    forgot: boolean;
+    /** The computers that want to call them out. The first one does. */
+    callers: number[];
+  } | null;
 }
 
 export interface Room {
@@ -75,11 +99,13 @@ const newSeat = (name: string, avatar: Avatar, key: string | null): Seat => ({
   name,
   avatar,
   key,
+  personality: null,
   host: false,
   goneSince: null,
   left: false,
   covered: false,
   canCover: false,
+  suspected: null,
 });
 
 /** What we know about someone before they have a seat. */
@@ -165,7 +191,12 @@ export function receive(
 /** The host's controls in the waiting room. */
 function arrange(
   room: Room,
-  message: Extract<Message, { type: "addComputer" | "remove" | "moveSeat" | "setLength" | "start" }>,
+  message: Extract<
+    Message,
+    {
+      type: "addComputer" | "setPersonality" | "remove" | "moveSeat" | "setLength" | "start";
+    }
+  >,
   now: number,
   random: Random,
 ): string | void {
@@ -181,7 +212,10 @@ function arrange(
     const from = room.seats.findIndex(({ name }) => name === message.seat);
     const seat = room.seats[from];
     if (!seat) return `${message.seat} already left`;
-    if (message.type === "remove") {
+    if (message.type === "setPersonality") {
+      if (seat.key) return `${message.seat} isn't a computer`;
+      seat.personality = message.personality;
+    } else if (message.type === "remove") {
       if (seat.host) return "You can't remove yourself";
       if (seat.key) room.removed.push(seat.key);
       room.seats.splice(from, 1);
@@ -221,6 +255,9 @@ function takeOver(room: Room, key: string, computer: string, you: Newcomer): str
   const problem = badName(room, you.name, key) ?? badAvatar(room, you.avatar, seat);
   if (problem) return problem;
   seat.key = key;
+  seat.personality = null;
+  // They get their own chance to say "Walking".
+  seat.suspected = null;
   stopWaiting(room, key, you.name);
   rename(room, seat, you);
   room.game.events.push({ type: "tookOver", seat: number, from: computer });
@@ -259,8 +296,10 @@ const badAvatar = (room: Room, avatar?: Avatar, seat?: Seat): string | null =>
 
 /** One that nobody with a seat has. There are always some, because there are more than seats. */
 function freeAvatar(room: Room, random: Random): Avatar {
-  const free = AVATARS.filter((avatar) => !badAvatar(room, avatar));
-  return free[Math.floor(random() * free.length)];
+  return pick(
+    AVATARS.filter((avatar) => !badAvatar(room, avatar)),
+    random,
+  );
 }
 
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -272,13 +311,23 @@ function letComputerPlay(room: Room, number: number): string | void {
   room.game.events.push({ type: "computerPlaying", seat: number });
 }
 
-/** The lowest "Computer 1", "Computer 2", and so on that nobody is using. */
+/**
+ * Its name is the lowest "Computer 1", "Computer 2", and so on that nobody is using. Its personality is
+ * one that the fewest others have.
+ */
 function addComputer(room: Room, random: Random) {
-  for (let i = 1; ; i++) {
-    const name = `Computer ${i}`;
-    if (!badName(room, name)) return room.seats.push(newSeat(name, freeAvatar(room, random), null));
-  }
+  const others = (personality: Personality) =>
+    room.seats.filter((seat) => seat.personality === personality).length;
+  const fewest = Math.min(...PERSONALITIES.map(others));
+  const personality = pick(PERSONALITIES.filter((each) => others(each) === fewest), random);
+  let number = 1;
+  while (badName(room, `Computer ${number}`)) number++;
+  const seat = newSeat(`Computer ${number}`, freeAvatar(room, random), null);
+  room.seats.push({ ...seat, personality });
 }
+
+const pick = <T>(choices: readonly T[], random: Random) =>
+  choices[Math.floor(random() * choices.length)];
 
 function start(room: Room, now: number, random: Random) {
   room.game = newGame(
@@ -342,11 +391,33 @@ export function settle(
 
   room.seats.forEach((seat, number) => {
     seat.canCover = offerComputerAt(room, number, times) <= now;
-    // Computers always say it, and right away, so nobody can catch them.
-    if (isComputer(seat) && room.game && canSayWalking(room.game, number)) {
+    suspect(room, number, now, random);
+    // Computers say it right away, so nobody can catch them, unless they forget.
+    if (isComputer(seat) && !seat.suspected?.forgot && room.game && canSayWalking(room.game, number)) {
       move(room, number, { type: "sayWalking" }, now, random);
+      seat.suspected = null;
     }
   });
+}
+
+/** Notices when someone might have forgotten to say "Walking", and decides which computers mind. */
+function suspect({ game, seats }: Room, number: number, now: number, random: Random) {
+  const seat = seats[number];
+  if (!game || game.result || !hasOneLeft(game.players[number])) seat.suspected = null;
+  else if (mightBeWalking(game, number)) {
+    seat.suspected ??= {
+      since: null,
+      forgot: seat.personality === "forgetful" && random() < FORGETS,
+      callers: seats.flatMap(({ personality }, other) =>
+        other !== number && personality && random() < CALLS_OUT[personality] ? [other] : [],
+      ),
+    };
+  }
+  if (!seat.suspected) return;
+  // They can't say it while they're gone, or during their own turn. Their turn starts and then ends
+  // again if the player before them takes back a play.
+  const canSayIt = game?.turn.seat !== number && seat.goneSince === null && seats.some(isHere);
+  seat.suspected.since = canSayIt ? (seat.suspected.since ?? now) : null;
 }
 
 /** If the host is gone, the next connected person in seat order takes over, if there is one. */
@@ -372,11 +443,18 @@ function seatWaiting(room: Room, random: Random) {
   }
 }
 
-/** Plays for the computer whose turn it is, if it's time. */
-export function playComputer(room: Room, now: number, times: Times, random: Random) {
+/** Calls people out for the computers, and plays for the one whose turn it is, if it's time. */
+export function playComputers(room: Room, now: number, times: Times, random: Random) {
+  room.seats.forEach((_, number) => {
+    const caller = callerOf(room, number);
+    if (caller === undefined || callOutAt(room, number, times) > now) return;
+    move(room, caller, { type: "callOut", seat: number }, now, random);
+    room.changed = now;
+  });
   if (!room.game || computerMovesAt(room, times) > now) return;
   const number = room.game.turn.seat;
-  move(room, number, chooseMove(viewFor(room.game, number)), now, random);
+  const { personality } = room.seats[number];
+  move(room, number, chooseMove(viewFor(room.game, number), personality), now, random);
   room.changed = now;
 }
 
@@ -388,7 +466,25 @@ function computerMovesAt(room: Room, times: Times): number {
   if (!game || game.result || !isComputer(seats[game.turn.seat]) || !seats.some(isHere)) {
     return Infinity;
   }
+  // If the next player is about to be called out, their turn can't start first.
+  if (callOutAt(room, (game.turn.seat + 1) % seats.length, times) < Infinity) return Infinity;
   return room.changed + times.computerMoves;
+}
+
+/** When a computer will call this seat out. */
+function callOutAt(room: Room, number: number, times: Times): number {
+  const since = room.seats[number].suspected?.since ?? null;
+  const called = callerOf(room, number) !== undefined && since !== null;
+  return called ? since + times.computerCallsOut : Infinity;
+}
+
+/** The computer that will call this seat out, if one will. None does if someone already has. */
+function callerOf({ game, seats }: Room, number: number): number | undefined {
+  if (!game || !seats.some(isHere) || game.players[number].calledBy.length > 0) return;
+  // Someone may have taken over a computer that wanted to.
+  return seats[number].suspected?.callers.find(
+    (caller) => seats[caller].personality && canCallOut(game, number, caller),
+  );
 }
 
 function offerComputerAt(room: Room, number: number, times: Times): number {
@@ -407,17 +503,22 @@ function hostingPassesAt({ goneSince, left }: Seat, times: Times): number {
 
 export const deletedAt = (room: Room, times: Times) => room.changed + times.deleted;
 
-/** When `settle` or `playComputer` next has something to do. */
+/** When `settle` or `playComputers` next has something to do. */
 export function nextDue(room: Room, now: number, times: Times): number {
   const waits = [
     ...room.seats.map((_, number) => offerComputerAt(room, number, times)),
     ...room.seats.filter((seat) => seat.host).map((host) => hostingPassesAt(host, times)),
     // Anything already due has been handled, or is waiting for someone to connect.
   ].filter((at) => at > now);
-  return Math.min(computerMovesAt(room, times), deletedAt(room, times), ...waits);
+  return Math.min(
+    computerMovesAt(room, times),
+    ...room.seats.map((_, number) => callOutAt(room, number, times)),
+    deletedAt(room, times),
+    ...waits,
+  );
 }
 
-const isHere = (seat: Seat) => seat.key !== null && seat.goneSince === null;
+export const isHere = (seat: Seat) => seat.key !== null && seat.goneSince === null;
 
 const isComputer = (seat: Seat) => seat.key === null || seat.covered;
 
@@ -428,9 +529,10 @@ export function screenFor(room: Room, key: string): Screen {
   if (room.removed.includes(key)) return { type: "removed" };
   const number = room.seats.findIndex((seat) => seat.key === key);
   const seats = room.seats.map(
-    ({ name, avatar, key, host, goneSince }): SeatInfo => ({
+    ({ name, avatar, key, personality, host, goneSince }): SeatInfo => ({
       name,
       avatar,
+      personality,
       host,
       computer: key === null,
       offline: goneSince !== null,
@@ -450,8 +552,8 @@ export function screenFor(room: Room, key: string): Screen {
   const sitters = room.seats.map((seat): Sitter => {
     const computer = isComputer(seat);
     const offline = seat.goneSince !== null && !computer;
-    const { avatar, host, canCover } = seat;
-    return { avatar, computer, offline, host, canCover };
+    const { avatar, personality, host, canCover } = seat;
+    return { avatar, computer, personality, offline, host, canCover };
   });
   const view = viewFor(room.game, number, sitters);
   if (unnamed) view.players[number].name = YOU;
