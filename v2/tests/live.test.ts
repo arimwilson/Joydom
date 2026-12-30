@@ -15,6 +15,7 @@ const short = {
   silent: 400,
   offerComputer: 300,
   hostingPasses: 300,
+  betweenReactions: 30,
 };
 
 const server = createTestServer({
@@ -393,9 +394,13 @@ test("someone who's waiting can still take a seat that turns up", async () => {
 });
 
 test("a one-tap game starts right away", async () => {
-  const response = await fetch(new URL("/api/one-tap-games", url), { method: "POST", body: "" });
+  const response = await fetch(new URL("/api/one-tap-games", url), {
+    method: "POST",
+    body: new URLSearchParams({ name: "", avatar: "crab" }),
+  });
   const { code, key } = (await response.json()) as { code: string; key: string };
   const you = await open(code, "You", key);
+  expect(you.view.players[0].avatar).toBe("crab");
   expect(you.view.players.map(({ name, computer, host }) => [name, computer, host])).toEqual([
     ["You", false, true],
     ["Computer 1", true, false],
@@ -474,6 +479,45 @@ test("what computers do is saved too", async () => {
   expect(shared(ari)).toEqual(before);
 });
 
+test("everyone at the table gets a reaction, and nobody else does", async () => {
+  const [ari, reece] = await startGame(["Ari", "Reece"]);
+  const sam = await open(ari.code, "Sam");
+  sam.send({ type: "react", reaction: "shock" });
+  const before = ari.updates.length;
+  reece.send({ type: "react", reaction: "joy" });
+  // Sent too soon after the last one, so it's ignored.
+  reece.send({ type: "react", reaction: "hurry" });
+  ari.send({ type: "react", reaction: "applause" });
+  for (const person of [ari, reece]) {
+    await person.until(() => person.reactions.length >= 2);
+    expect(person.reactions).toEqual([
+      { seat: 1, reaction: "joy" },
+      { seat: 0, reaction: "applause" },
+    ]);
+  }
+  await wait(short.betweenReactions);
+  reece.send({ type: "react", reaction: "sneaky" });
+  await ari.until(() => ari.reactions.length === 3);
+  // It isn't an answer, or an update.
+  expect(ari.updates.length).toBe(before);
+  expect(sam.reactions).toEqual([]);
+});
+
+test("reacting over and over doesn't hold up a computer", async () => {
+  const [ari] = await startGame(["Ari"], 1);
+  while (!ari.view.result) {
+    if (ari.myTurn) await ari.does(chooseMove(ari.view));
+    const { length } = ari.view.events;
+    const since = Date.now();
+    while (!ari.myTurn && !ari.view.result && ari.view.events.length === length) {
+      ari.send({ type: "react", reaction: "hurry" });
+      await wait(5);
+      expect(Date.now() - since).toBeLessThan(1_000);
+    }
+  }
+  expect(ari.reactions.length).toBeGreaterThan(5);
+});
+
 test("a game nobody has touched for a week is deleted", async () => {
   const TIMES = bindings.json({ ...short, deleted: 500 });
   const other = createTestServer({ workers: [{ projectDir: ".", envOverrides: { TIMES } }] });
@@ -528,6 +572,8 @@ test("messages that make no sense", async () => {
     '{"type":"play","tile":[5,3],"line":-1}',
     '{"type":"callOut","seat":"1"}',
     '{"type":"callOut","seat":99}',
+    '{"type":"react","reaction":"boo"}',
+    '{"type":"join","name":"Sam","avatar":"dragon"}',
     `{"type":"join","name":"${"a".repeat(1000)}"}`,
   ];
   for (const data of nonsense) {

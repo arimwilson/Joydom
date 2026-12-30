@@ -14,9 +14,28 @@ import {
   lowest,
   unplayedDoubles,
 } from "./game";
+import { type Offer, offerFor } from "./reactions";
+
+/** Only one of each per game. */
+export const AVATARS = [
+  "can",
+  "icecream",
+  "apple",
+  "pelican",
+  "crab",
+  "hotdog",
+  "firecracker",
+  "flamingo",
+  "nutcracker",
+  "gingerbread",
+  "snowman",
+  "train",
+] as const;
+export type Avatar = (typeof AVATARS)[number];
 
 /** Who's playing a seat. The rules don't know, so the server says. */
 export interface Sitter {
+  avatar: Avatar;
   /** A computer player, or a computer filling in for someone. */
   computer: boolean;
   offline: boolean;
@@ -25,7 +44,13 @@ export interface Sitter {
   canCover: boolean;
 }
 
-const someone: Sitter = { computer: false, offline: false, host: false, canCover: false };
+const someone: Sitter = {
+  avatar: "can",
+  computer: false,
+  offline: false,
+  host: false,
+  canCover: false,
+};
 
 export interface PlayerView extends Sitter {
   name: string;
@@ -58,6 +83,8 @@ export interface View {
   /** You're walking and haven't said so. Nobody else is told. */
   canSayWalking: boolean;
   events: GameEvent[];
+  /** It can give away your tiles, so nobody else is told what yours is. */
+  offer: Offer | null;
   result: RoundResult | null;
   /** The double the next round aims for, once this round is over. */
   nextDouble: number | null;
@@ -80,9 +107,10 @@ export function viewFor(game: Game, seat: number, sitters: Sitter[] = []): View 
     turn: game.result ? null : game.turn.seat,
     bones: game.bones.length,
     players: game.players.map((player, other) => {
-      const { computer, offline, host, canCover } = sitters[other] ?? someone;
+      const { avatar, computer, offline, host, canCover } = sitters[other] ?? someone;
       return {
         name: player.name,
+        avatar,
         tiles: player.hand.length,
         line: player.line,
         penny: player.penny,
@@ -103,6 +131,7 @@ export function viewFor(game: Game, seat: number, sitters: Sitter[] = []): View 
     canTakeBack: canTakeBack(game, seat),
     canSayWalking: canSayWalking(game, seat),
     events: game.events,
+    offer: offerFor(game, seat),
     result: game.result,
     nextDouble: game.result && !gameOver ? unplayedDoubles(game)[0] : null,
     winners: gameOver ? lowest(game.players.map((player) => player.total)) : null,

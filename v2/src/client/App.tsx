@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import type { View } from "../game/view";
-import { keys, savedName, usePath } from "./browser";
+import { keys, savedAvatar, savedName, usePath } from "./browser";
 import { type Send, useGame } from "./connection";
 import { Home } from "./Home";
 import { Arrival, Join } from "./Join";
 import { Menu, type MenuItem } from "./Menu";
+import { Flights, ReactionsProvider, useReactionBar } from "./Reactions";
 import { type Reading, ReadingPage } from "./Reading";
 import { FinalScores, MenuScores, RoundScores } from "./Scores";
 import { Table } from "./Table";
@@ -26,17 +27,19 @@ export function App() {
     return () => clearTimeout(timer);
   }, [problem]);
 
-  async function create(url: string, body?: string) {
+  async function create(url: string, you?: Record<string, string>) {
     try {
-      const response = await fetch(url, { method: "POST", body });
+      const response = await fetch(url, { method: "POST", body: new URLSearchParams(you) });
       const made = (await response.json()) as { code: string; key: string };
-      if (body !== undefined) keys.set(made.code, made.key);
+      if (you) keys.set(made.code, made.key);
       go(`/g/${made.code}`);
     } catch {
       setProblem({ text: "Couldn’t connect. Try again." });
     }
   }
   const createGame = () => create("/api/games");
+  const playComputer = () =>
+    create("/api/one-tap-games", { name: savedName.get(), avatar: savedAvatar.get() ?? "" });
 
   return (
     <>
@@ -52,7 +55,7 @@ export function App() {
       ) : (
         <Home
           onCreate={createGame}
-          onPlayComputer={() => create("/api/one-tap-games", savedName.get())}
+          onPlayComputer={playComputer}
           onRead={setReading}
         />
       )}
@@ -81,10 +84,11 @@ interface GamePageProps {
 }
 
 function GamePage({ code, onHome, onCreate, onRead, onProblem }: GamePageProps) {
-  const { screen, online, send } = useGame(code, onProblem);
+  const { screen, reactions, online, send } = useGame(code, onProblem);
   return (
-    <>
+    <ReactionsProvider value={reactions}>
       <GameScreen {...{ screen, online, send, code, onHome, onCreate, onRead }} />
+      <Flights />
       <div role="status">
         {!online && (
           <div className="notice">
@@ -95,11 +99,12 @@ function GamePage({ code, onHome, onCreate, onRead, onProblem }: GamePageProps) 
           </div>
         )}
       </div>
-    </>
+    </ReactionsProvider>
   );
 }
 
-type GameScreenProps = Omit<GamePageProps, "onProblem"> & ReturnType<typeof useGame>;
+type GameScreenProps = Omit<GamePageProps, "onProblem"> &
+  Omit<ReturnType<typeof useGame>, "reactions">;
 
 function GameScreen({ screen, online, send, code, onHome, onCreate, onRead }: GameScreenProps) {
   const removed = screen?.type === "removed";
@@ -132,7 +137,7 @@ function GameScreen({ screen, online, send, code, onHome, onCreate, onRead }: Ga
     case "waitingRoom":
       return <WaitingRoom screen={screen} send={send} menu={<Menu items={menu} />} />;
     case "table":
-      return <AtTable view={screen.view} {...{ online, send, code, menu }} />;
+      return <AtTable key={screen.view.round} view={screen.view} {...{ online, send, code, menu }} />;
     default:
       return null;
   }
@@ -146,11 +151,12 @@ interface AtTableProps {
   menu: MenuItem[];
 }
 
-/** The table, or the scores if you've asked to see them. */
+/** The table, or the scores if you've asked to see them. It starts over every round. */
 function AtTable({ view, code, online, send, menu }: AtTableProps) {
   // When a round starts or ends, everyone goes back to the table.
   const now = `${view.round} ${view.result ? "over" : "playing"}`;
   const [scoresAt, setScoresAt] = useState("");
+  const { bar: reactions, showing, smiley } = useReactionBar(view, send);
   const myTurn = view.turn === view.seat;
   // So that you can see it from another tab.
   useEffect(() => {
@@ -159,19 +165,20 @@ function AtTable({ view, code, online, send, menu }: AtTableProps) {
     return () => void (document.title = title);
   }, [myTurn]);
   if (scoresAt === now) {
-    if (view.winners) return <FinalScores view={view} send={send} />;
-    if (view.result) return <RoundScores view={view} send={send} />;
-    return <MenuScores view={view} onClose={() => setScoresAt("")} />;
+    if (view.winners) return <FinalScores {...{ view, send, reactions }} />;
+    if (view.result) return <RoundScores {...{ view, send, reactions }} />;
+    return <MenuScores {...{ view, reactions }} onClose={() => setScoresAt("")} />;
   }
   const seeScores = () => setScoresAt(now);
   return (
     <Table
-      key={view.round}
       view={view}
       code={code}
       send={send}
       online={online}
       menu={<Menu items={[["Scores", seeScores], ...menu]} />}
+      reactions={showing && reactions}
+      smiley={smiley}
       onSeeScores={seeScores}
     />
   );

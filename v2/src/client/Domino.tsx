@@ -22,7 +22,7 @@ const spots = [
 ];
 
 /** The spots on one half. A tile lying on its side is an upright one turned to the left. */
-function Pips({ count, x = 0, y = 0, upright = true }: PipsProps) {
+function Pips({ count, x = 0, y = 0, upright }: PipsProps) {
   return (
     <g fill={`var(--pips-${count})`}>
       {spots[count].map(([across, down]) => (
@@ -41,7 +41,7 @@ interface PipsProps {
   count: number;
   x?: number;
   y?: number;
-  upright?: boolean;
+  upright: boolean;
 }
 
 /**
@@ -108,16 +108,6 @@ const star =
 
 /** "9-7", whichever way around it is. */
 export const tileName = ([a, b]: Tile) => `${Math.max(a, b)}-${Math.min(a, b)}`;
-
-/** Half a tile at the start of a row, with pips for the seat number. */
-export function SeatPips({ seat }: { seat: number }) {
-  return (
-    <svg className="seat-pips" viewBox="0 0 100 100" aria-hidden="true">
-      <Pips count={seat + 1} />
-      <path className="bar" d="M97 18V82" />
-    </svg>
-  );
-}
 
 const Icon = ({ size = 22, children }: { size?: number; children: ReactNode }) => (
   <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">

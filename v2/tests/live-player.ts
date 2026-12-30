@@ -1,6 +1,12 @@
 import { expect } from "vitest";
 import type { View } from "../src/game/view";
-import type { JoinScreen, Message, Update, WaitingRoomScreen } from "../src/server/messages";
+import type {
+  JoinScreen,
+  Message,
+  Reacted,
+  Update,
+  WaitingRoomScreen,
+} from "../src/server/messages";
 import { id, tilesIn } from "./helpers";
 
 /** Every key given out so far, and what nobody but its owner may be sent. */
@@ -10,6 +16,7 @@ const allKeys = new Set<string>();
 export class Player {
   key: string | null;
   updates: Update[] = [];
+  reactions: Reacted[] = [];
   closed = false;
   private socket!: WebSocket;
   private pinging?: ReturnType<typeof setInterval>;
@@ -48,7 +55,13 @@ export class Player {
   }
 
   private receive(data: string) {
-    const update: Update = JSON.parse(data);
+    const message: Update | Reacted = JSON.parse(data);
+    if ("reaction" in message) {
+      expect(Object.keys(message).sort()).toEqual(["reaction", "seat"]);
+      this.reactions.push(message);
+      return this.wake();
+    }
+    const update = message;
     this.updates.push(update);
     this.key = update.key ?? this.key;
     if (this.key) allKeys.add(this.key);

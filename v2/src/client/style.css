@@ -87,6 +87,7 @@ input {
 /* Buttons, bubbles, and panels: a thin outline, and a small shadow straight down */
 .go,
 .plain,
+.smiley,
 .row,
 .notice,
 .menu-items,
@@ -276,9 +277,41 @@ input {
 .row .note {
   font-size: 17px;
 }
-.seat-pips {
+.row .face {
+  margin-left: 9px;
+}
+
+/* Someone's avatar. The drawing can poke out of this square a little, so leave some room. */
+.face {
   flex: none;
-  height: 100%;
+  transform-origin: 50% 90%;
+}
+.face svg {
+  display: block;
+}
+.avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.avatar-picker button {
+  display: grid;
+  height: 54px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  place-items: center;
+}
+.avatar-picker [aria-checked="true"] {
+  background: var(--mine);
+  outline: 3px solid var(--ink);
+}
+.avatar-picker :disabled {
+  background: color-mix(in srgb, #fff 60%, var(--ink));
+  cursor: default;
+}
+.avatar-picker :disabled svg {
+  opacity: 0.45;
 }
 
 /* Errors and "Reconnecting" always go here. */
@@ -341,7 +374,8 @@ input {
 }
 .menu-items button:focus-visible,
 .line button:focus-visible,
-.tip button:focus-visible {
+.tip button:focus-visible,
+.offer button:focus-visible {
   outline-color: var(--ink);
 }
 .menu-items button:focus-visible {
@@ -664,6 +698,12 @@ input {
   overflow: hidden;
   background: var(--table);
 }
+/* A phone held sideways. The page scrolls, so there might as well be room for the lines. */
+@media (orientation: landscape) and (max-height: 519px) {
+  .table {
+    min-height: 640px;
+  }
+}
 .table header {
   display: flex;
   flex: none;
@@ -751,7 +791,16 @@ main.away,
   flex-wrap: wrap;
   align-items: center;
   gap: 3px 8px;
+  position: relative;
   width: 196px;
+  min-height: 46px;
+  padding-left: 60px;
+}
+.who .face {
+  position: absolute;
+  top: 50%;
+  left: -2px;
+  translate: 0 -50%;
 }
 .who strong {
   overflow: hidden;
@@ -901,6 +950,109 @@ main.away,
   transform: translateY(-50%) rotate(45deg);
 }
 
+/* All eight, one tap each */
+.reactions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  padding: 6px 6px 0;
+}
+.reactions button {
+  display: grid;
+  flex: 0 1 60px;
+  height: 44px;
+  place-items: center;
+}
+.reactions button:active svg {
+  transform: scale(1.25);
+}
+/* Something happened, and these fit. */
+.offer {
+  gap: 2px;
+  padding: 0 4px 0 12px;
+  border-bottom: 1.5px solid var(--ink);
+  background: var(--mine);
+  color: var(--ink);
+}
+.offer p {
+  min-width: 0;
+  margin-right: auto;
+  font-size: 13px;
+  line-height: 1.1;
+}
+.offer strong {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.offer button {
+  flex: none;
+  width: 46px;
+}
+.offer .close {
+  width: 34px;
+}
+@media (min-width: 600px) {
+  .offer p {
+    margin-right: 24px;
+  }
+}
+/* On the scores, it's as wide as the page. */
+@media (max-width: 599px) {
+  :is(.next, .again) .reactions {
+    margin: 0 -20px;
+  }
+}
+
+/* Opens and closes the bar. It's below the bar, so it stays under your finger when you do. */
+.smiley {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+}
+.smiley[aria-expanded="true"] {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+}
+/* The same yellow as an offer */
+.smiley.news {
+  background: var(--mine);
+  box-shadow: 0 0 0 3px #fff;
+}
+/* So that you can tell it from the white ring */
+.smiley.news:focus-visible {
+  outline-color: var(--mine);
+  outline-offset: 5px;
+}
+
+/* Reactions on their way across the screen. They never catch a tap. */
+.flights {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.flights span {
+  position: absolute;
+}
+.flight {
+  margin: -54px 0 0 6px;
+}
+.storm {
+  bottom: 100%;
+}
+
 /* It has its own place, so that it never covers the lines or your hand. */
 .tip {
   display: flex;
@@ -920,6 +1072,7 @@ main.away,
 }
 
 .table footer {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -994,6 +1147,8 @@ main.away,
 .actions {
   display: flex;
   flex: 0 0 230px;
+  /* Below the smiley */
+  align-self: flex-end;
   justify-content: flex-end;
   gap: 10px;
 }
@@ -1022,6 +1177,7 @@ main.away,
 }
 .low .who {
   row-gap: 0;
+  min-height: 0;
 }
 .above .line {
   flex-direction: column;
@@ -1032,6 +1188,13 @@ main.away,
 .above .who {
   flex-wrap: nowrap;
   width: auto;
+  min-height: 0;
+  padding: 0;
+}
+.above .who .face {
+  position: static;
+  margin: 0 -1px 0 -3px;
+  translate: none;
 }
 .above .tiles-left {
   flex: none;
@@ -1068,7 +1231,20 @@ main.away,
 }
 .small .actions {
   flex: none;
-  order: 2;
+  align-self: center;
+}
+.small .smiley {
+  position: static;
+}
+/* With one tile left, "Walking" and "Take back" go beside it, so that the smiley always fits. */
+.small .one-left .hand {
+  flex: 1 1 0;
+}
+.small .one-left .actions {
+  order: 4;
+}
+.small .one-left h1 {
+  flex-basis: calc(100% - 54px);
 }
 .small .actions .go {
   padding: 0 20px;
@@ -1098,19 +1274,11 @@ main.away,
   }
 }
 
-/* The smallest phones, where "Walking" and "Take back" leave little room for the title */
+/* The smallest phones, where "Take back" leaves little room for the title */
 @media (max-width: 359px) {
   .small footer h1,
   .small footer h1.long {
     font-size: 17px;
-  }
-  .small .actions {
-    gap: 6px;
-  }
-  .small .actions .plain {
-    gap: 5px;
-    padding: 0 9px;
-    font-size: 15px;
   }
 }
 
@@ -1120,8 +1288,20 @@ main.away,
   padding: 0 7px;
 }
 .dense .who {
-  gap: 0 6px;
-  width: 84px;
+  gap: 0 4px;
+  width: 90px;
+  min-height: 0;
+  padding: 0;
+}
+.dense .who .face {
+  position: static;
+  order: 1;
+  margin: -2px 0 1px;
+  translate: none;
+}
+/* There isn't room for both. */
+.dense .who:has(.offline) .face {
+  display: none;
 }
 .dense .who strong {
   flex: 0 0 calc(100% + 12px);
@@ -1244,8 +1424,8 @@ main.away,
 .next .big:only-child {
   margin-top: auto;
 }
-.next strong,
-.again strong {
+.next > strong,
+.again > strong {
   font-size: 20px;
   font-weight: 600;
 }
@@ -1363,7 +1543,7 @@ main.away,
     bottom: 0;
     padding: 16px 20px;
   }
-  .again strong {
+  .again > strong {
     display: block;
     padding: 8px 0;
   }
@@ -1462,8 +1642,24 @@ main.away,
   .hand button {
     transition: transform 0.12s;
   }
-  .tip {
+  .tip,
+  .offer {
     animation: pop 0.2s ease-out;
+  }
+  .jumping {
+    animation: jump 0.7s ease-out;
+  }
+  .smiley.news {
+    animation: wiggle 2.4s ease-in-out infinite;
+  }
+  .reactions button svg {
+    transition: transform 0.1s;
+  }
+  .flight {
+    animation: fly 1.8s ease-out forwards;
+  }
+  .storm {
+    animation: storm 2.2s linear backwards;
   }
   .fan g g {
     animation: rise 0.55s cubic-bezier(0.2, 1.5, 0.5, 1) backwards;
@@ -1473,6 +1669,70 @@ main.away,
   }
   .fan > g:nth-of-type(3) g {
     animation-delay: 0.2s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storm {
+    display: none;
+  }
+}
+@keyframes wiggle {
+  40%,
+  100% {
+    transform: none;
+  }
+  5% {
+    transform: rotate(-14deg) scale(1.12);
+  }
+  12% {
+    transform: rotate(13deg) scale(1.14);
+  }
+  19% {
+    transform: rotate(-11deg) scale(1.12);
+  }
+  26% {
+    transform: rotate(8deg) scale(1.08);
+  }
+  33% {
+    transform: rotate(-4deg) scale(1.03);
+  }
+}
+@keyframes jump {
+  20% {
+    transform: scale(1.25, 0.8);
+  }
+  45% {
+    transform: translateY(-14px) scale(1.2, 1.35) rotate(-8deg);
+  }
+  70% {
+    transform: scale(1.3, 1.1) rotate(6deg);
+  }
+}
+@keyframes fly {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  18% {
+    transform: translateY(-20px) scale(1.5) rotate(-10deg);
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(-70px) scale(1.25) rotate(8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-190px) scale(1) rotate(-6deg);
+    opacity: 0;
+  }
+}
+/* From above the screen to below it */
+@keyframes storm {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(100vh + 160px)) rotate(var(--turn));
   }
 }
 @keyframes pop {

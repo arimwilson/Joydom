@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import type { Game } from "../src/game/game";
-import type { Message } from "../src/server/messages";
+import { AVATARS, type Avatar } from "../src/game/view";
 import {
   type Room,
+  type RoomMessage,
   newRoom,
   nextDue,
   playComputer,
@@ -26,12 +27,12 @@ class Table {
     for (const name of names) this.arrive(name);
   }
 
-  arrive(name: string) {
+  arrive(name: string, avatar?: Avatar) {
     this.here.add(name.toLowerCase());
-    expect(this.send(name.toLowerCase(), { type: "join", name })).toBeUndefined();
+    expect(this.send(name.toLowerCase(), { type: "join", name, avatar })).toBeUndefined();
   }
 
-  send(key: string, message: Exclude<Message, { type: "hello" }>): string | void {
+  send(key: string, message: RoomMessage): string | void {
     const refused = receive(this.room, key, message, this.now, this.random);
     if (!refused) this.room.changed = this.now;
     if (message.type === "leave") this.here.delete(key);
@@ -213,12 +214,67 @@ test("waiting for the next game", () => {
   expect(t.names).toEqual(["Ari", "Reece", "Sam", "Ana"]);
 });
 
+test("everyone has a different avatar", () => {
+  const t = new Table();
+  t.arrive("Ari", "pelican");
+  const avatars = () => t.room.seats.map(({ avatar }) => avatar);
+  const taken = "Someone just took that one. Pick another.";
+  t.here.add("reece");
+  expect(t.send("reece", { type: "join", name: "Reece", avatar: "pelican" })).toBe(taken);
+  t.arrive("Reece", "can");
+  for (let i = 0; i < 6; i++) t.send("ari", { type: "addComputer" });
+  expect(avatars().slice(0, 2)).toEqual(["pelican", "can"]);
+  expect(new Set(avatars()).size).toBe(8);
+
+  // Taking over a computer's seat frees its avatar, so you can keep it.
+  t.send("ari", { type: "start" });
+  const [, , computer, other] = t.room.seats;
+  const sam = { type: "takeOver", seat: computer.name, name: "Sam" } as const;
+  t.here.add("sam");
+  expect(t.send("sam", { ...sam, avatar: other.avatar })).toBe(taken);
+  expect(t.send("sam", { ...sam, avatar: computer.avatar })).toBeUndefined();
+  t.here.add("ana");
+  const free = AVATARS.find((avatar) => !avatars().includes(avatar))!;
+  const ana = { type: "takeOver", seat: other.name, name: "Ana", avatar: free } as const;
+  expect(t.send("ana", ana)).toBeUndefined();
+  expect(t.room.seats[3]).toMatchObject({ name: "Ana", avatar: free });
+});
+
+test("people who are waiting only need a different avatar once they have a seat", () => {
+  const t = new Table("Ari");
+  t.arrive("Reece", "pelican");
+  t.send("ari", { type: "start" });
+  t.here.add("sam");
+  expect(t.send("sam", { type: "join", name: "Sam", avatar: "pelican" })).toMatch("Pick another");
+  const free = AVATARS.find((avatar) => t.room.seats.every((seat) => seat.avatar !== avatar))!;
+  for (let i = 0; i < 12; i++) t.arrive(`Waiting ${i}`, free);
+  t.room.game = null;
+  t.settle();
+  // Whoever came first gets it, and the others get one that's free.
+  expect(t.room.seats[2]).toMatchObject({ name: "Waiting 0", avatar: free });
+  expect(new Set(t.room.seats.map(({ avatar }) => avatar)).size).toBe(8);
+});
+
+test("nobody gets stuck at the door of a full game, however many are waiting", () => {
+  const t = new Table("Ari");
+  for (let i = 0; i < 7; i++) t.send("ari", { type: "addComputer" });
+  for (let i = 0; i < 6; i++) t.arrive(`Waiting ${i}`);
+  t.send("ari", { type: "start" });
+  const avatars = () => t.room.seats.map(({ avatar }) => avatar);
+  const free = AVATARS.filter((avatar) => !avatars().includes(avatar));
+  t.here.add("sam");
+  const sam = { type: "takeOver", seat: "Computer 1", name: "Sam" } as const;
+  expect(t.send("sam", { ...sam, avatar: t.room.seats[0].avatar })).toMatch("Pick another");
+  expect(t.send("sam", { ...sam, avatar: free[0] })).toBeUndefined();
+  expect(new Set(avatars()).size).toBe(8);
+});
+
 test("nothing anyone is sent or told depends on tiles they can't see", () => {
   const random = seeded(7);
   const t = new Table("Ari", "Reece", "Ana");
   t.send("ari", { type: "start" });
   t.arrive("Sam");
-  const tries: Message[] = [
+  const tries: RoomMessage[] = [
     ...[0, 1, 2].flatMap((line) => [play(9, 8, line), play(5, 5, line), play(3, 1, line)]),
     ...[0, 1, 2].map((seat) => ({ type: "callOut", seat }) as const),
     ...(["draw", "pass", "takeBack", "sayWalking", "nextRound"] as const).map((type) => ({ type })),
@@ -236,7 +292,7 @@ test("nothing anyone is sent or told depends on tiles they can't see", () => {
       expect(screenFor(redealt, key)).toEqual(screenFor(t.room, key));
       const answers = [t.room, redealt].map((room) =>
         tries.map((message) => {
-          const refused = receive(structuredClone(room), key, message as never, 0, seeded(1));
+          const refused = receive(structuredClone(room), key, message, 0, seeded(1));
           // Being told you caught someone does depend on their tile. That's the rule (R11).
           return refused ?? "allowed";
         }),

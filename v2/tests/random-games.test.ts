@@ -22,6 +22,7 @@ function playGame(number: number) {
     checkTurn(game, views);
     views.forEach((view, seat) => checkTilesSeen(game, view, seat, checkedEvents));
     checkNoHints(game, pick(views, random), random);
+    checkOffers(game, views);
     if (views[0].winners) return;
 
     // Taking back less often than the rest keeps rounds from going around in circles.
@@ -101,5 +102,25 @@ function checkNoHints(game: Game, view: View, random: Random) {
   const redealt = viewFor({ ...game, players, bones: hidden }, seat);
   if (JSON.stringify(redealt) !== JSON.stringify(view)) {
     throw new Error(`Seat ${seat}'s view depends on tiles they can't see`);
+  }
+}
+
+/** An offer about your own tiles is only for you. Everyone is told about anything else. */
+function checkOffers({ events }: Game, views: View[]) {
+  const offers = views.map(({ offer }) => offer);
+  const owner = offers.findIndex((offer) => offer?.about === "opened" || offer?.about === "blocked");
+  if (owner < 0) {
+    if (new Set(offers.map((offer) => `${offer?.about} ${offer?.seat}`)).size !== 1) {
+      throw new Error("Something everyone can see was offered only to some");
+    }
+    return;
+  }
+  const event = events[offers[owner]!.event];
+  if (event.type !== "played" || event.line !== owner || event.seat === owner) {
+    throw new Error(`Seat ${owner} was offered a reaction to something else`);
+  }
+  // The others may be offered something about the points on those tiles, and nothing more.
+  if (offers.some((offer, seat) => seat !== owner && offer && offer.about !== "shed")) {
+    throw new Error(`Someone else was told about seat ${owner}'s line`);
   }
 }

@@ -32,7 +32,8 @@ export function layoutFor(
   const short = small && height < 600;
   const dense = small && !medium && lines > 4;
   // It doesn't depend on `area`, so nothing that happens during a round moves the names.
-  const low = small && medium && height < 120 * lines;
+  const low = small && medium && height < 100 * lines + 200;
+  const above = small && !dense && !low;
 
   const gap = small && !medium ? 6 : 10;
   const handWidth = small ? width - 24 : width - 564;
@@ -47,11 +48,11 @@ export function layoutFor(
       : Math.min(short ? 36 : biggest, across(Math.ceil(count / 2))),
   );
 
-  const each = (area - 9) / lines - (dense || low ? 7 : small ? 32 : 13);
+  const each = (area - 9) / lines - (above ? 41 : small ? 7 : 13);
   const least = small ? 15 : 20;
   const most = small ? (medium ? 44 : 30) : large ? 64 : 50;
   const lineTile = Math.max(least, Math.min(most, Math.floor(each / TALL)));
-  const room = width - (dense ? 120 : low ? 250 : small ? 31 : 279);
+  const room = width - (dense ? 126 : low ? 250 : small ? 31 : 279);
   return { small, dense, low, handTile, lineTile, room };
 }
 

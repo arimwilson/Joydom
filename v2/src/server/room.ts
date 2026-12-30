@@ -10,7 +10,7 @@ import {
   isGameOver,
   newGame,
 } from "../game/game";
-import { type Sitter, viewFor } from "../game/view";
+import { AVATARS, type Avatar, type Sitter, viewFor } from "../game/view";
 import { chooseMove } from "./computer";
 import {
   type Length,
@@ -25,10 +25,11 @@ import {
 import type { Times } from "./times";
 
 /** Add one when a change to Room or Game means older saved games can't be read. */
-export const VERSION = 1;
+export const VERSION = 2;
 
 export interface Seat {
   name: string;
+  avatar: Avatar;
   /** The key of the browser that plays this seat. Null for a computer player. */
   key: string | null;
   host: boolean;
@@ -47,7 +48,7 @@ export interface Room {
   /** In a game, a seat has the same number here as in the rules. */
   seats: Seat[];
   /** People who sit down in the next game, in the order they came, if they're still here. */
-  waiting: { name: string; key: string; here: boolean }[];
+  waiting: { name: string; avatar: Avatar; key: string; here: boolean }[];
   /** Keys of people the host removed, so that their browsers can be told. */
   removed: string[];
   length: Length;
@@ -70,8 +71,9 @@ export const newRoom = (now: number): Room => ({
   changed: now,
 });
 
-const newSeat = (name: string, key: string | null): Seat => ({
+const newSeat = (name: string, avatar: Avatar, key: string | null): Seat => ({
   name,
+  avatar,
   key,
   host: false,
   goneSince: null,
@@ -80,22 +82,33 @@ const newSeat = (name: string, key: string | null): Seat => ({
   canCover: false,
 });
 
+/** What we know about someone before they have a seat. */
+export interface Newcomer {
+  name: string;
+  avatar?: Avatar;
+}
+
 /** A game against three computers that has already started. The name can be empty. */
-export function oneTapRoom(name: string, key: string, now: number, random: Random): Room {
+export function oneTapRoom(you: Newcomer, key: string, now: number, random: Random): Room {
   const room = newRoom(now);
-  room.seats.push({ ...newSeat(badName(room, name) ? NO_NAME : name, key), host: true });
-  for (let i = 0; i < 3; i++) addComputer(room);
+  const name = badName(room, you.name) ? NO_NAME : you.name;
+  const avatar = you.avatar ?? freeAvatar(room, random);
+  room.seats.push({ ...newSeat(name, avatar, key), host: true });
+  for (let i = 0; i < 3; i++) addComputer(room, random);
   start(room, now, random);
   return room;
 }
 
 // What people do
 
+/** Every message that can change the room. */
+export type RoomMessage = Exclude<Message, { type: "hello" | "react" }>;
+
 /** Changes the room, or returns why it can't. `settle` always runs next. */
 export function receive(
   room: Room,
   key: string,
-  message: Exclude<Message, { type: "hello" }>,
+  message: RoomMessage,
   now: number,
   random: Random,
 ): string | void {
@@ -106,11 +119,11 @@ export function receive(
   if (!seat) {
     switch (message.type) {
       case "join":
-        return join(room, key, message.name);
+        return join(room, key, message, random);
       case "comeBack":
         return comeBack(room, key, message.seat);
       case "takeOver":
-        return takeOver(room, key, message.seat, message.name);
+        return takeOver(room, key, message.seat, message);
       default:
         return "You don't have a seat";
     }
@@ -126,7 +139,11 @@ export function receive(
       return;
     case "setName":
       if (seat.name !== NO_NAME) return "You already have a name";
-      return badName(room, message.name) ?? rename(room, seat, message.name);
+      return (
+        badName(room, message.name) ??
+        badAvatar(room, message.avatar, seat) ??
+        rename(room, seat, message)
+      );
     case "letComputerPlay":
       return letComputerPlay(room, message.seat);
     case "play":
@@ -156,7 +173,7 @@ function arrange(
     room.length = message.length;
   } else if (message.type === "addComputer") {
     if (room.seats.length >= MAX_SEATS) return "Every seat is taken";
-    addComputer(room);
+    addComputer(room, random);
   } else if (message.type === "start") {
     if (room.seats.length < 2) return "You need at least two players";
     start(room, now, random);
@@ -176,13 +193,14 @@ function arrange(
   }
 }
 
-function join(room: Room, key: string, name: string): string | void {
+function join(room: Room, key: string, you: Newcomer, random: Random): string | void {
   if (room.waiting.some((person) => person.key === key)) return "You're in the next game";
-  const problem = badName(room, name);
+  const problem = badName(room, you.name) ?? badAvatar(room, you.avatar);
   if (problem) return problem;
-  stopWaiting(room, key, name);
+  stopWaiting(room, key, you.name);
+  const { name, avatar = freeAvatar(room, random) } = you;
   // seatWaiting gives them a seat at once if there's room.
-  room.waiting.push({ name, key, here: true });
+  room.waiting.push({ name, avatar, key, here: true });
 }
 
 function comeBack(room: Room, key: string, name: string): string | void {
@@ -196,15 +214,15 @@ function comeBack(room: Room, key: string, name: string): string | void {
   room.game.events.push({ type: "cameBack", seat: number });
 }
 
-function takeOver(room: Room, key: string, computer: string, name: string): string | void {
+function takeOver(room: Room, key: string, computer: string, you: Newcomer): string | void {
   const number = room.seats.findIndex((seat) => !seat.key && seat.name === computer);
   const seat = room.seats[number];
   if (!room.game || !seat) return "Someone already took that seat";
-  const problem = badName(room, name, key);
+  const problem = badName(room, you.name, key) ?? badAvatar(room, you.avatar, seat);
   if (problem) return problem;
   seat.key = key;
-  stopWaiting(room, key, name);
-  rename(room, seat, name);
+  stopWaiting(room, key, you.name);
+  rename(room, seat, you);
   room.game.events.push({ type: "tookOver", seat: number, from: computer });
 }
 
@@ -215,8 +233,9 @@ function stopWaiting(room: Room, key: string, name: string) {
   );
 }
 
-function rename(room: Room, seat: Seat, name: string) {
+function rename(room: Room, seat: Seat, { name, avatar }: Newcomer) {
   seat.name = name;
+  if (avatar) seat.avatar = avatar;
   if (room.game) room.game.players[room.seats.indexOf(seat)].name = name;
 }
 
@@ -232,6 +251,18 @@ function badName(room: Room, name: string, key?: string): string | null {
     : null;
 }
 
+/** Why someone can't have this avatar, or null if they can. They keep it for the seat they get. */
+const badAvatar = (room: Room, avatar?: Avatar, seat?: Seat): string | null =>
+  room.seats.some((each) => each !== seat && each.avatar === avatar)
+    ? "Someone just took that one. Pick another."
+    : null;
+
+/** One that nobody with a seat has. There are always some, because there are more than seats. */
+function freeAvatar(room: Room, random: Random): Avatar {
+  const free = AVATARS.filter((avatar) => !badAvatar(room, avatar));
+  return free[Math.floor(random() * free.length)];
+}
+
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 function letComputerPlay(room: Room, number: number): string | void {
@@ -242,10 +273,10 @@ function letComputerPlay(room: Room, number: number): string | void {
 }
 
 /** The lowest "Computer 1", "Computer 2", and so on that nobody is using. */
-function addComputer(room: Room) {
+function addComputer(room: Room, random: Random) {
   for (let i = 1; ; i++) {
     const name = `Computer ${i}`;
-    if (!badName(room, name)) return room.seats.push(newSeat(name, null));
+    if (!badName(room, name)) return room.seats.push(newSeat(name, freeAvatar(room, random), null));
   }
 }
 
@@ -305,7 +336,7 @@ export function settle(
   passHosting(room, now, times);
   // Leaving gives up your seat, except during a game.
   if (!room.game) room.seats = room.seats.filter((seat) => !seat.left);
-  seatWaiting(room);
+  seatWaiting(room, random);
   // Someone who just sat down may be the only one here.
   passHosting(room, now, times);
 
@@ -329,13 +360,16 @@ function passHosting(room: Room, now: number, times: Times) {
 }
 
 /** In the waiting room, people who were waiting sit down as soon as there's a seat. */
-function seatWaiting(room: Room) {
+function seatWaiting(room: Room, random: Random) {
   if (room.game) return;
   const next = room.waiting
     .filter((person) => person.here)
     .slice(0, MAX_SEATS - room.seats.length);
-  room.seats.push(...next.map(({ name, key }) => newSeat(name, key)));
   room.waiting = room.waiting.filter((person) => !next.includes(person));
+  for (const { name, avatar, key } of next) {
+    // Two people who are waiting can want the same one. Whoever came first gets it.
+    room.seats.push(newSeat(name, badAvatar(room, avatar) ? freeAvatar(room, random) : avatar, key));
+  }
 }
 
 /** Plays for the computer whose turn it is, if it's time. */
@@ -394,8 +428,9 @@ export function screenFor(room: Room, key: string): Screen {
   if (room.removed.includes(key)) return { type: "removed" };
   const number = room.seats.findIndex((seat) => seat.key === key);
   const seats = room.seats.map(
-    ({ name, key, host, goneSince }): SeatInfo => ({
+    ({ name, avatar, key, host, goneSince }): SeatInfo => ({
       name,
+      avatar,
       host,
       computer: key === null,
       offline: goneSince !== null,
@@ -415,7 +450,8 @@ export function screenFor(room: Room, key: string): Screen {
   const sitters = room.seats.map((seat): Sitter => {
     const computer = isComputer(seat);
     const offline = seat.goneSince !== null && !computer;
-    return { computer, offline, host: seat.host, canCover: seat.canCover };
+    const { avatar, host, canCover } = seat;
+    return { avatar, computer, offline, host, canCover };
   });
   const view = viewFor(room.game, number, sitters);
   if (unnamed) view.players[number].name = YOU;

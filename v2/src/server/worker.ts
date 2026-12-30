@@ -1,4 +1,4 @@
-import { tidy } from "./messages";
+import { isAvatar, tidy } from "./messages";
 
 export { Game } from "./live-game";
 
@@ -27,9 +27,12 @@ export default {
       return Response.json({ code, key: await exports.Game.getByName(code).create() });
     }
     if (request.method === "POST" && pathname === "/api/one-tap-games") {
-      const name = tidy((await request.text()).slice(0, 100));
+      const params = new URLSearchParams((await request.text()).slice(0, 500));
+      const name = tidy(params.get("name") ?? "");
+      const avatar = params.get("avatar");
+      const you = { name, avatar: isAvatar(avatar) ? avatar : undefined };
       const code = newCode();
-      return Response.json({ code, key: await exports.Game.getByName(code).create(name) });
+      return Response.json({ code, key: await exports.Game.getByName(code).create(you) });
     }
     const code = pathname.match(/^\/api\/games\/(\w+)$/)?.[1];
     if (code && request.headers.get("Upgrade") === "websocket") {
