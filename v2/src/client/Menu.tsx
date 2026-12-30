@@ -1,13 +1,23 @@
 import { useState } from "react";
-import { MenuIcon } from "./Domino";
+import { MenuIcon, SoundIcon } from "./Domino";
+import { useSilence } from "./sound/useSound";
 
 export type MenuItem = [label: string, onChoose: () => void];
 
-/** The menu at the upper right of the table and the waiting room. */
+/** The menu at the upper right of the table and the waiting room, and a button for all the sound. */
 export function Menu({ items }: { items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
+  const [silent, toggleSound] = useSilence();
   return (
     <div className="menu">
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={silent ? "Turn all sound on" : "Turn all sound off"}
+        onClick={toggleSound}
+      >
+        <SoundIcon silent={silent} />
+      </button>
       <button
         type="button"
         className="icon-button"

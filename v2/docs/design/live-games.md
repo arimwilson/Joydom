@@ -25,9 +25,7 @@ phones, tablets, and desktops.
 - The rules and Joyce's story.
 - Two themes, and two layouts for the table ([themes.md](themes.md)).
 
-**Left out for now** (all in [todo.md](../process/todo.md))
-
-- Music and sound effects.
+What was left out at first is built now, and listed in §9.
 
 ## 2. Decisions
 
@@ -489,13 +487,16 @@ name. [reactions.md](reactions.md) covers both.
 Tiles are drawn in code, not with today's image files, so they stay sharp at any
 size and themes can restyle them.
 
-## 9. Room for later
+## 9. Added since
 
-None of this is built now. The design only has to avoid blocking it.
-
-| Later | What makes it possible |
+| What | Design |
 | --- | --- |
-| Sound | Each kind of event gets a sound |
+| The look of everything | [style.md](style.md) |
+| Dragging, the order of your hand, and tips | [hand.md](hand.md) |
+| Avatars, reactions, and emoji storms | [reactions.md](reactions.md) |
+| Computer personalities, and computers calling out | [computers.md](computers.md) |
+| Themes, and the pinwheel layout | [themes.md](themes.md) |
+| Music and sound effects | [sound.md](sound.md) |
 
 ## 10. Hosting
 

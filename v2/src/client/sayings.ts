@@ -49,12 +49,16 @@ export function sayingsOf({ events, players }: View): (string | null)[] {
   return said;
 }
 
-/** The line that has the last tile played, or null if it's been taken back. */
-export function lastPlayed(events: GameEvent[]): number | null {
-  const lines: number[] = [];
+/** Every move so far, without any that were taken back. */
+export function movesIn(events: GameEvent[]): GameEvent[] {
+  const kept: GameEvent[] = [];
   for (const event of events) {
-    if (event.type === "played") lines.push(event.line);
-    if (event.type === "tookBack") lines.pop();
+    if (isMove(event)) kept.push(event);
+    if (event.type === "tookBack") kept.pop();
   }
-  return lines.at(-1) ?? null;
+  return kept;
 }
+
+/** The line that has the last tile played, or null if it's been taken back. */
+export const lastPlayed = (events: GameEvent[]): number | null =>
+  movesIn(events).findLast((event) => event.type === "played")?.line ?? null;

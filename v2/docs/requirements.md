@@ -165,8 +165,8 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 ## Sound
 
 - Everything that can happen has its own distinctive, fitting sound effect.
-- Each person can mute music and sound effects separately. Both start on, and the
-  game remembers your choice.
+- Each person can turn all the sound off or on with one tap, or mute music and sound
+  effects separately. Both start on, and the game remembers your choice.
 
 ## For everyone at the table
 

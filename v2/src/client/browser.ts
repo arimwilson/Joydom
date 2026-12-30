@@ -60,6 +60,13 @@ export const savedLayout = {
   set: (layout: LayoutName) => localStorage.setItem("layout", layout),
 };
 
+/** Whether you've turned off the music, or the sound effects. */
+export const savedMute = {
+  get: (what: "music" | "effects") => localStorage.getItem(`mute ${what}`) === "yes",
+  set: (what: "music" | "effects", mute: boolean) =>
+    localStorage.setItem(`mute ${what}`, mute ? "yes" : "no"),
+};
+
 /** There are only two addresses: `/`, and `/g/` and a game's code. */
 export function usePath() {
   const [path, setPath] = useState(location.pathname);

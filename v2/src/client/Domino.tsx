@@ -117,6 +117,12 @@ const Icon = ({ size = 22, children }: { size?: number; children: ReactNode }) =
 );
 
 export const MenuIcon = () => <Icon><path d="M4 7h16M4 12h16M4 17h16" /></Icon>;
+export const SoundIcon = ({ silent }: { silent: boolean }) => (
+  <Icon>
+    <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+    <path d={silent ? "M16 9.5l5 5M21 9.5l-5 5" : "M15.5 9.5q2 2.5 0 5M18.5 7q4 5 0 10"} />
+  </Icon>
+);
 export const UpIcon = () => <Icon><path d="M6 15l6-6 6 6" /></Icon>;
 export const DownIcon = () => <Icon><path d="M6 9l6 6 6-6" /></Icon>;
 export const PlusIcon = () => <Icon><path d="M12 5v14M5 12h14" /></Icon>;

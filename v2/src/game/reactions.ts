@@ -42,7 +42,7 @@ const privately = {
 } satisfies Record<string, Reaction[]>;
 
 /** Enough points in one turn to be worth a reaction, like double 9 and 9-8. */
-const BIG = 25;
+export const BIG = 25;
 
 /** Which event was the last move, or the last time someone was called out. -1 if there's none. */
 export const lastMove = (events: GameEvent[]) =>

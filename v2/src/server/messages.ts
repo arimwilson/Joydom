@@ -152,7 +152,7 @@ export const isTheme = (value: unknown): value is Theme => THEMES.includes(value
 const isPersonality = (value: unknown): value is Personality =>
   PERSONALITIES.includes(value as Personality);
 
-const isReaction = (value: unknown): value is Reaction => REACTIONS.includes(value as Reaction);
+export const isReaction = (value: unknown): value is Reaction => REACTIONS.includes(value as Reaction);
 
 const isWhole = (value: unknown, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;

@@ -9,6 +9,7 @@ import { savedReactions } from "./browser";
 import type { Send } from "./connection";
 import { CloseIcon } from "./Domino";
 import { ReactionIcon, reactionLabel } from "./ReactionIcon";
+import { playEffect } from "./sound";
 
 const second = 1_000;
 /** How long a face stays changed, and how long people have to join a storm. */
@@ -55,6 +56,7 @@ export function useReactions() {
   const nextId = useRef(0);
 
   function add({ seat, reaction }: Reacted) {
+    playEffect(reaction);
     const id = nextId.current++;
     const box = document.querySelector(`[data-avatar="${seat}"]`)?.getBoundingClientRect();
     const from = box
