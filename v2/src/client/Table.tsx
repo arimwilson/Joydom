@@ -1,14 +1,19 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Tile, isDouble, turnedToFit } from "../game/game";
 import type { View } from "../game/view";
 import { useWindowSize } from "./browser";
 import type { Send } from "./connection";
-import { BackIcon, ComputerMark, Domino, TALL, tileName } from "./Domino";
+import { BackIcon, CloseIcon, ComputerMark, Domino, TALL, tileName } from "./Domino";
+import { type Dragging, useDrag } from "./drag";
+import { useHand, useSliding } from "./hand";
 import { type Layout, fitLine, layoutFor } from "./layout";
 import { NOTICE, lastPlayed, useSayings } from "./sayings";
+import { useTip } from "./tips";
 
 interface TableProps {
   view: View;
+  /** This game's code. */
+  code: string;
   send: Send;
   online: boolean;
   menu: ReactNode;
@@ -18,9 +23,10 @@ interface TableProps {
 const same = (a: Tile, b: Tile) => a[0] === b[0] && a[1] === b[1];
 
 /** It keeps nothing from one round to the next, so give it a new key every round. */
-export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
+export function Table({ view, code, send, online, menu, onSeeScores }: TableProps) {
   const { width, height } = useWindowSize();
-  const layout = layoutFor(width, height, view.hand.length, view.players.length);
+  const [tip, closeTip] = useTip(view);
+  const layout = layoutFor(width, height, view.hand.length, view.players.length, tip !== null);
   const [tapped, setTapped] = useState<Tile | null>(null);
   const pick = view.hand.find(({ tile, lines }) => tapped && same(tile, tapped) && lines.length > 0);
   const picked = pick?.tile ?? null;
@@ -29,6 +35,18 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
     if (!picked) setTapped(null);
   }, [view]);
   const drawn = useDrawn(view, setTapped);
+  const { hand, move } = useHand(view, code);
+  const handElement = useRef<HTMLDivElement>(null);
+  const ghost = useRef<HTMLDivElement>(null);
+  const { dragging, onPointerDown } = useDrag({
+    view,
+    hand: handElement,
+    ghost,
+    onPick: setTapped,
+    onPlay: (tile, line) => send({ type: "play", tile, line }),
+    onMove: move,
+  });
+  useSliding(handElement);
   const sayings = useSayings(view);
   const last = lastPlayed(view.events);
   /** The line whose hidden tiles are showing. */
@@ -36,6 +54,11 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
 
   const myTurn = view.turn === view.seat;
   const title = titleFor(view);
+  // On the smallest phones, the lines can take more room than there is. Yours is the last.
+  const lines = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    lines.current!.scrollTop = lines.current!.scrollHeight;
+  }, [myTurn, tip !== null]);
   // Your line is at the bottom, and the others are above it in turn order.
   const order = view.players.map((_, i) => (view.seat + 1 + i) % view.players.length);
 
@@ -50,7 +73,7 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
         </span>
         {menu}
       </header>
-      <main className={online ? "" : "away"}>
+      <main ref={lines} className={online ? "" : "away"}>
         {order.map((seat) => (
           <Line
             key={seat}
@@ -61,18 +84,31 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
             isLast={last === seat && !picked}
             picked={picked}
             fits={pick?.lines.includes(seat) ?? false}
+            under={dragging?.line === seat}
             open={open === seat}
             onOpen={() => setOpen(open === seat ? null : seat)}
             send={send}
           />
         ))}
       </main>
+      {tip && (
+        <div className="tip" role="status">
+          <p>
+            {tip.rule && <strong>Joyce’s rule: </strong>}
+            {tip.text(view)}
+          </p>
+          <button type="button" className="icon-button" aria-label="Close this tip" onClick={closeTip}>
+            <CloseIcon />
+          </button>
+        </div>
+      )}
       <footer className={`tray ${myTurn ? "my-turn" : ""} ${online ? "" : "away"}`}>
         <h1 aria-live="polite" className={/\S{10}/.test(title) ? "long" : ""}>
           {title}
         </h1>
-        <div className="hand">
-          {view.hand.map(({ tile, lines }) => {
+        <div className="hand" ref={handElement}>
+          {hand.map(({ tile, lines }, i) => {
+            const isHeld = dragging !== null && same(tile, dragging.tile);
             const isPicked = tile === picked;
             const isDrawn = drawn.some((other) => same(tile, other));
             const cannotPlay = myTurn && lines.length === 0;
@@ -81,9 +117,11 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
               <button
                 key={tileName(tile)}
                 type="button"
-                className={`${isPicked || isDrawn ? "raised" : ""} ${cannotPlay ? "gray" : ""}`}
+                className={`${isHeld ? "held" : isPicked || isDrawn ? "raised" : ""} ${cannotPlay ? "gray" : ""}`}
+                style={dragging ? { order: placeOf(i, hand, dragging) } : undefined}
                 aria-pressed={isPicked}
                 aria-label={tileName(tile) + note}
+                onPointerDown={(event) => onPointerDown(event, tile)}
                 onClick={() => lines.length > 0 && setTapped(isPicked ? null : tile)}
               >
                 <Domino tile={tile} size={layout.handTile} upright />
@@ -124,8 +162,21 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
           )}
         </div>
       </footer>
+      {dragging && (
+        <div className="ghost" ref={ghost} aria-hidden="true">
+          <Domino tile={dragging.tile} size={layout.handTile} upright />
+        </div>
+      )}
     </div>
   );
+}
+
+/** Where a tile shows in your hand while you drag one, so that the others make room for it. */
+function placeOf(index: number, hand: View["hand"], { tile, to }: Dragging): number {
+  const held = hand.findIndex((each) => same(each.tile, tile));
+  if (index === held) return to ?? held;
+  const place = index < held ? index : index - 1;
+  return place < (to ?? held) ? place : place + 1;
 }
 
 function titleFor({ players, turn, seat }: View): string {
@@ -179,6 +230,8 @@ interface LineProps {
   /** The tile you're about to play, on any line. */
   picked: Tile | null;
   fits: boolean;
+  /** Whether a tile is being dragged over it. */
+  under: boolean;
   open: boolean;
   onOpen: () => void;
   send: Send;
@@ -214,7 +267,8 @@ function Line(props: LineProps) {
 
   return (
     <section
-      className={`line ${view.turn === seat ? "turn" : ""} ${picked && !fits ? "dim" : ""}`}
+      className={`line ${view.turn === seat ? "turn" : ""} ${picked && !fits ? "dim" : ""} ${props.under ? "under" : ""}`}
+      data-line={seat}
       aria-label={seat === view.seat ? "Your line" : `${player.name}’s line`}
     >
       <div className="who">

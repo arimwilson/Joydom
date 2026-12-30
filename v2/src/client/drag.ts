@@ -87,9 +87,6 @@ export function useDrag(options: Options) {
 
     function update() {
       const at = middle();
-      if (ghost.current) {
-        ghost.current.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`;
-      }
       const to = placeInHand(hand.current!, button, at);
       const line = to === null ? lineNear(at) : null;
       if (now && now.to === to && now.line === line) return;
@@ -99,7 +96,9 @@ export function useDrag(options: Options) {
 
     /** Runs on every frame of a drag, because the edges scroll even when your finger is still. */
     function step() {
-      if (scrollNear(middle())) update();
+      const at = middle();
+      if (scrollNear(at)) update();
+      ghost.current?.style.setProperty("translate", `${at.x}px ${at.y}px`);
       frame = requestAnimationFrame(step);
     }
 

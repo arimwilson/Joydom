@@ -1,6 +1,6 @@
 // The order you keep your hand in (docs/design/hand.md §4). Only this browser knows it.
 
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Tile } from "../game/game";
 import type { View } from "../game/view";
 import { savedOrder } from "./browser";
@@ -62,4 +62,22 @@ export function useHand(view: View, code: string) {
     hand: arrange(view.hand, order),
     move: (tile: Tile, to: number) => change(moveTile(view, order, tile, to)),
   };
+}
+
+/** Slides tiles that change places to where they are now. */
+export function useSliding(hand: RefObject<HTMLElement | null>) {
+  const before = useRef(new Map<Element, { x: number; y: number }>());
+  useLayoutEffect(() => {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const now = new Map<Element, { x: number; y: number }>();
+    for (const tile of hand.current!.children as Iterable<HTMLElement>) {
+      const place = { x: tile.offsetLeft, y: tile.offsetTop };
+      const last = before.current.get(tile);
+      now.set(tile, place);
+      if (still || !last || (last.x === place.x && last.y === place.y)) continue;
+      const from = `${last.x - place.x}px ${last.y - place.y}px`;
+      tile.animate({ translate: [from, "0 0"] }, { duration: 140, easing: "ease-out" });
+    }
+    before.current = now;
+  });
 }

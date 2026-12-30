@@ -23,14 +23,13 @@ export const tips: Tip[] = [
     name: "walking",
     rule: true,
     when: (view) => view.canSayWalking,
-    text: () =>
-      "you have one tile left, and it fits your line. Say “Walking” before someone catches you!",
+    text: () => "one tile left, and it fits your line? Say “Walking” before you’re caught!",
   },
   {
     name: "callOut",
     when: (view) => suspect(view) !== undefined,
     text: (view) =>
-      `${suspect(view)?.name} has one tile left and hasn’t said “Walking”. If you think it fits their line, call them out.`,
+      `${suspect(view)?.name} hasn’t said “Walking”. If you think that last tile fits their line, call them out!`,
   },
   {
     name: "draw",
@@ -63,7 +62,7 @@ export const tips: Tip[] = [
     rule: true,
     when: (view) => view.turn !== null && view.players[view.seat].penny,
     text: () =>
-      "you couldn’t play on your own line, so it gets a penny. Anyone can play there until you do.",
+      "you can’t play on your own line, so it gets a penny. Now anyone can play there.",
   },
   {
     name: "openLine",

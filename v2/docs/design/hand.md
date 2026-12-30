@@ -22,7 +22,7 @@ server doesn't know about dragging, the order of your hand, or tips.
 | Taken-back tiles | They return to where they were | owner | |
 | How long your order lasts | Through a refresh, until the round ends | owner | |
 | Where your order is kept | In the browser | owner | Nobody else should know how you arrange your tiles |
-| Dragging | Our own code on pointer events, with no library | design | One set of events covers touch, mouse, and pen. It's about 150 lines |
+| Dragging | Our own code on pointer events, with no library | design | One set of events covers touch, mouse, and pen, and it's one short file, `drag.ts` |
 | Dropping where it doesn't fit | The server refuses it, and the usual message says why | design | There's still one copy of the rules |
 | First game | A tip shows once per browser, whenever it first matters | design | If you never walk in your first game, you still need that tip in your second |
 
@@ -79,21 +79,22 @@ The server always sends your hand sorted. The browser puts it in your order.
 ## 5. Tips
 
 A tip is a strip between the lines and your hand. The lines get a little smaller to make
-room, so it never covers them or your hand. It stays until you close it or it no longer
-matters. Only one shows at a time, and the first that matters in this list wins.
+room, so it never covers them or your hand. On the smallest phones, they scroll a little
+instead, and your own line stays in view. A tip stays until you close it or it no longer
+matters. Only one shows at a time, and the first in this list wins.
 
 | It shows when | It says |
 | --- | --- |
-| You're walking | **Joyce's rule:** you’re down to one tile, and it fits your line. Say "Walking" before someone catches you! |
-| You can call someone out | Reece has one tile left and hasn't said "Walking". If you think it fits their line, call them out. |
+| You're walking | **Joyce's rule:** one tile left, and it fits your line? Say "Walking" before you're caught! |
+| You can call someone out | Reece hasn't said "Walking". If you think that last tile fits their line, call them out! |
 | Nothing fits, and there are bones | Nothing you have fits. Draw a tile, and if it fits, you can play it. |
 | Nothing fits, and there are no bones | Nothing you have fits, and there are no bones left. All you can do is pass. |
-| You start the round | You have the highest double, so you start. Tap it, then tap any line. |
-| You played a double and can follow it | **Joyce's rule:** when you play a double, you have to follow it if you can. |
-| You have a penny | **Joyce's rule:** you couldn't play on your own line, so it gets a penny. Anyone can play there until you do. |
-| A tile fits a line with a penny | A penny means anyone can play on that line, including you. |
+| You start the round | You have the starting double, so you go first. Tap it, then tap any line. |
+| You played a double and can follow it | **Joyce's rule:** after a double, you play another tile on it if you can. |
 | It's your turn | Tap a tile to see where it fits, or drag it there. |
-| It isn't your turn | While you wait, drag your tiles into any order you like. |
+| You have a penny | **Joyce's rule:** you can't play on your own line, so it gets a penny. Now anyone can play there. |
+| A tile fits a line with a penny | A penny means that anyone can play on that line, including you. |
+| It isn't your turn | While you wait, you can drag your tiles into any order you like. |
 
 The browser remembers which ones you've seen.
 

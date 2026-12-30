@@ -26,7 +26,6 @@ phones, tablets, and desktops.
 **Left out for now** (all in [todo.md](../process/todo.md))
 
 - Reactions, avatars, computer personalities, and computers calling people out.
-- Dragging tiles, arranging your hand, and first-game tips.
 - Themes, music, sound effects, and the pinwheel layout.
 
 ## 2. Decisions
@@ -344,8 +343,8 @@ the length, and then starts.
 
 ## 8. Screens
 
-The [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) decide how these
-look, including colors, type, and spacing. They cover the table, the waiting room,
+The [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) decide where things go,
+and [style.md](style.md) decides how they look. The mockups cover the table, the waiting room,
 the scores between rounds, and the final scores, on a phone and on a desktop.
 The rest is drawn too: Home, Join, Rules, Joyce's story, errors, and what happens
 when someone drops out. The bar is easy to use, high design quality, a tight
@@ -369,8 +368,8 @@ round, Scores shows the totals without that round, and "Back to the table".
 
 - Your line is at the bottom, and the others are above it in turn order. Every
   line shows its player's name, including yours.
-- The name of whoever's turn it is has a gold tag.
-- The last tile played has a solid gold outline. It hides while a picked tile is
+- The name of whoever's turn it is has a dark tag, and their line has a bold outline.
+- The last tile played has a bold outline and a star. They hide while a picked tile is
   showing where it fits.
 - A line that's too long shows the starting double, then "+4" for the hidden tiles,
   then the latest ones. Tapping "+4" shows them all, smaller, and on more than one row
@@ -424,10 +423,11 @@ nobody holds a double to start with (R2).
 - On your turn, tiles you can't play are gray and can't be picked. After a double
   you have to follow, only the tiles that match it can be.
 - Tap a tile to light up where it fits, and tap a spot to play it. Lines where it
-  doesn't fit dim.
+  doesn't fit dim. You can also drag tiles, to a line or to change their order. That,
+  and the tips for your first game, are in [hand.md](hand.md).
 - When nothing fits, Draw becomes the main button, or Pass if there are no bones
   left. Otherwise neither is offered.
-- The tile you draw is raised, with a solid gold outline. If it fits, it's already
+- The tile you draw is raised, with a yellow side. If it fits, it's already
   picked, so the spots where it fits light up too. If it doesn't, your turn is over,
   and it stays raised and outlined for 5 seconds. So do the two tiles you draw when
   you're caught. Only you see which tiles they are. After a refresh, they aren't
@@ -439,8 +439,8 @@ nobody holds a double to start with (R2).
 **Everywhere**
 
 - The one button that moves the game along (Draw, Pass, See scores, Start game, Let
-  the computer play, Start round 3, Play again) is filled gold. Optional ones, such as
-  Walking and Take back, are outlined.
+  the computer play, Start round 3, Play again) is in the theme's brightest color. Optional
+  ones, such as Walking and Take back, are plainer.
 - Nothing depends on color alone.
 - **Errors** all go in one place: a message across the top of the screen, with a red
   "!", for 5 seconds or until you tap it. It covers the top bar and never the lines
@@ -466,7 +466,6 @@ None of this is built now. The design only has to avoid blocking it.
 | Themes | Colors in CSS variables, and one component that draws every tile |
 | Sound | Each kind of event gets a sound |
 | Pinwheel | A view lists each line's tiles in order and says nothing about position |
-| Dragging, hand order, and tips | Only the browser changes |
 
 ## 10. Hosting
 

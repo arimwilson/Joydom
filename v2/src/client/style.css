@@ -732,6 +732,11 @@ main.away,
 .dim :is(.domino, .penny) {
   opacity: 0.4;
 }
+/* A tile is being dragged over it. */
+.under {
+  outline: 4px dashed var(--ink);
+  outline-offset: -4px;
+}
 .who {
   display: flex;
   flex: none;
@@ -899,6 +904,28 @@ main.away,
   transform: translateY(-50%) rotate(45deg);
 }
 
+/* It has its own place, so that it never covers the lines or your hand. */
+.tip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 50px;
+  padding: 4px 4px 4px 12px;
+  border-top: 1.5px solid var(--ink);
+  background: var(--mine);
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.tip strong {
+  font-weight: 700;
+}
+.tip .icon-button {
+  flex: none;
+}
+
 .table footer {
   display: flex;
   flex: none;
@@ -929,6 +956,27 @@ main.away,
 }
 .hand button {
   border-radius: 9px;
+  /* A touch that starts on a tile drags it, and never scrolls or selects anything. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hand .held {
+  opacity: 0.25;
+}
+/* The tile you're dragging. Its middle goes wherever `translate` says. */
+.ghost {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  translate: -999px;
+  transform: translate(-50%, -50%) rotate(-3deg) scale(1.12);
+}
+.ghost .side {
+  fill: var(--mine);
 }
 .hand .gray {
   cursor: default;
@@ -1024,6 +1072,10 @@ main.away,
   .small header {
     height: 46px;
   }
+  .tip {
+    justify-content: space-between;
+    font-size: 15px;
+  }
   .small footer {
     padding-bottom: 14px;
   }
@@ -1049,6 +1101,9 @@ main.away,
   }
   .small .actions {
     gap: 6px;
+  }
+  .tip {
+    min-height: 66px;
   }
   .small .actions .plain {
     gap: 5px;
@@ -1413,6 +1468,9 @@ main.away,
   .hand button {
     transition: transform 0.12s;
   }
+  .tip {
+    animation: pop 0.2s ease-out;
+  }
   .fan g g {
     animation: rise 0.55s cubic-bezier(0.2, 1.5, 0.5, 1) backwards;
   }
@@ -1421,6 +1479,12 @@ main.away,
   }
   .fan > g:nth-of-type(3) g {
     animation-delay: 0.2s;
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
   }
 }
 @keyframes drop {
