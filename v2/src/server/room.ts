@@ -30,12 +30,13 @@ import {
   NO_NAME,
   type Screen,
   type SeatInfo,
+  type Theme,
   YOU,
 } from "./messages";
 import type { Times } from "./times";
 
 /** Add one when a change to Room or Game means older saved games can't be read. */
-export const VERSION = 3;
+export const VERSION = 4;
 
 export interface Seat {
   name: string;
@@ -76,6 +77,7 @@ export interface Room {
   /** Keys of people the host removed, so that their browsers can be told. */
   removed: string[];
   length: Length;
+  theme: Theme;
   /** Null in the waiting room. */
   game: Game | null;
   /** When the current turn started. */
@@ -84,12 +86,13 @@ export interface Room {
   changed: number;
 }
 
-export const newRoom = (now: number): Room => ({
+export const newRoom = (theme: Theme, now: number): Room => ({
   version: VERSION,
   seats: [],
   waiting: [],
   removed: [],
   length: "quick",
+  theme,
   game: null,
   turnSince: now,
   changed: now,
@@ -115,8 +118,14 @@ export interface Newcomer {
 }
 
 /** A game against three computers that has already started. The name can be empty. */
-export function oneTapRoom(you: Newcomer, key: string, now: number, random: Random): Room {
-  const room = newRoom(now);
+export function oneTapRoom(
+  theme: Theme,
+  you: Newcomer,
+  key: string,
+  now: number,
+  random: Random,
+): Room {
+  const room = newRoom(theme, now);
   const name = badName(room, you.name) ? NO_NAME : you.name;
   const avatar = you.avatar ?? freeAvatar(room, random);
   room.seats.push({ ...newSeat(name, avatar, key), host: true });
@@ -194,7 +203,14 @@ function arrange(
   message: Extract<
     Message,
     {
-      type: "addComputer" | "setPersonality" | "remove" | "moveSeat" | "setLength" | "start";
+      type:
+        | "addComputer"
+        | "setPersonality"
+        | "remove"
+        | "moveSeat"
+        | "setLength"
+        | "setTheme"
+        | "start";
     }
   >,
   now: number,
@@ -202,6 +218,8 @@ function arrange(
 ): string | void {
   if (message.type === "setLength") {
     room.length = message.length;
+  } else if (message.type === "setTheme") {
+    room.theme = message.theme;
   } else if (message.type === "addComputer") {
     if (room.seats.length >= MAX_SEATS) return "Every seat is taken";
     addComputer(room, random);
@@ -541,6 +559,7 @@ export function screenFor(room: Room, key: string): Screen {
   if (number < 0) {
     return {
       type: "join",
+      theme: room.theme,
       started: room.game !== null,
       seats,
       waitingAs: room.waiting.find((person) => person.key === key)?.name ?? null,
@@ -548,7 +567,8 @@ export function screenFor(room: Room, key: string): Screen {
   }
   const unnamed = seats[number].name === NO_NAME;
   if (unnamed) seats[number].name = YOU;
-  if (!room.game) return { type: "waitingRoom", seat: number, seats, length: room.length };
+  const { theme, length } = room;
+  if (!room.game) return { type: "waitingRoom", theme, seat: number, seats, length };
   const sitters = room.seats.map((seat): Sitter => {
     const computer = isComputer(seat);
     const offline = seat.goneSince !== null && !computer;
@@ -557,5 +577,5 @@ export function screenFor(room: Room, key: string): Screen {
   });
   const view = viewFor(room.game, number, sitters);
   if (unnamed) view.players[number].name = YOU;
-  return { type: "table", view };
+  return { type: "table", theme, view };
 }

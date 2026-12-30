@@ -6,6 +6,9 @@ import { AVATARS, type Avatar, PERSONALITIES, type Personality, type View } from
 
 export type Length = "quick" | "full";
 
+export const THEMES = ["christmas", "july"] as const;
+export type Theme = (typeof THEMES)[number];
+
 export const MAX_SEATS = 8;
 export const MAX_NAME = 20;
 /** What you're called in a one-tap game until you type a name (§6): to others, and to yourself. */
@@ -27,6 +30,7 @@ export type Message =
   | { type: "remove"; seat: string }
   | { type: "moveSeat"; seat: string; by: 1 | -1 }
   | { type: "setLength"; length: Length }
+  | { type: "setTheme"; theme: Theme }
   | { type: "start" }
   // At the table
   | Action
@@ -54,7 +58,7 @@ export interface Reacted {
 export type Screen =
   | JoinScreen
   | WaitingRoomScreen
-  | { type: "table"; view: View }
+  | { type: "table"; view: View; theme: Theme }
   /** The host removed you. */
   | { type: "removed" }
   | { type: "noGame"; oldVersion: boolean };
@@ -71,6 +75,7 @@ export interface SeatInfo {
 /** All that people without a seat are told: the names, and which seats are free (§5). */
 export interface JoinScreen {
   type: "join";
+  theme: Theme;
   started: boolean;
   seats: SeatInfo[];
   /** Your name, once you're waiting for the next game. */
@@ -79,6 +84,7 @@ export interface JoinScreen {
 
 export interface WaitingRoomScreen {
   type: "waitingRoom";
+  theme: Theme;
   seat: number;
   seats: SeatInfo[];
   length: Length;
@@ -93,7 +99,8 @@ export function parseMessage(data: unknown): Message | null {
   } catch {
     return null;
   }
-  const { type, key, name, avatar, personality, seat, by, length, tile, line, reaction } = message;
+  const { type, key, name, avatar, personality, seat, by, length, theme, tile, line, reaction } =
+    message;
   if (avatar !== undefined && !isAvatar(avatar)) return null;
   switch (type) {
     case "hello":
@@ -112,6 +119,8 @@ export function parseMessage(data: unknown): Message | null {
       return isText(seat) && (by === 1 || by === -1) ? { type, seat, by } : null;
     case "setLength":
       return length === "quick" || length === "full" ? { type, length } : null;
+    case "setTheme":
+      return isTheme(theme) ? { type, theme } : null;
     case "play":
       return isTile(tile) && isSeat(line) ? { type, tile, line } : null;
     case "callOut":
@@ -137,6 +146,8 @@ export function parseMessage(data: unknown): Message | null {
 const isText = (value: unknown): value is string => typeof value === "string";
 
 export const isAvatar = (value: unknown): value is Avatar => AVATARS.includes(value as Avatar);
+
+export const isTheme = (value: unknown): value is Theme => THEMES.includes(value as Theme);
 
 const isPersonality = (value: unknown): value is Personality =>
   PERSONALITIES.includes(value as Personality);

@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import type { Random } from "../game/game";
 import type { Reaction } from "../game/reactions";
 import { Feelings } from "./feelings";
-import { type Reacted, type Update, parseMessage } from "./messages";
+import { type Reacted, type Theme, type Update, parseMessage } from "./messages";
 import {
   type Newcomer,
   type Room,
@@ -49,11 +49,11 @@ export class Game extends DurableObject<Env> {
   }
 
   /** Creates this game. With someone to play it, it's a one-tap game, and returns their key. */
-  create(you?: Newcomer): string {
+  create(theme: Theme, you?: Newcomer): string {
     if (this.room) throw new Error("This code is already used");
     const key = crypto.randomUUID();
     const now = Date.now();
-    this.room = you ? oneTapRoom(you, key, now, random) : newRoom(now);
+    this.room = you ? oneTapRoom(theme, you, key, now, random) : newRoom(theme, now);
     this.update();
     return key;
   }

@@ -1,10 +1,13 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Tile } from "../game/game";
 import type { View } from "../game/view";
 import { YOU } from "../server/messages";
 import type { Send } from "./connection";
 import { ComputerMark, Domino, DominoShape } from "./Domino";
+import { Title } from "./Logo";
 import { Face } from "./Reactions";
+import { Celebration } from "./Scenery";
+import { Scene, Tray, useTheme } from "./theme";
 
 /** "Reece wins", "Reece and Ari win", or "You win". */
 function winLine(view: View, seats: number[]): string {
@@ -27,94 +30,96 @@ interface MenuScoresProps extends Omit<ScoresProps, "send"> {
 }
 
 /** From the menu, during a round: the totals so far, without this round. */
-export function MenuScores({ view, reactions, onClose }: MenuScoresProps) {
-  return (
-    <div className="scores">
-      <div className="standings">
-        <Heading round={`Round ${view.round} of ${view.rounds}`} title="Scores" />
-        <Totals view={view} />
-      </div>
-      <div className="next tray beside">
-        <button type="button" className="go big" onClick={onClose}>
-          Back to the table
-        </button>
-        {reactions}
-      </div>
-    </div>
-  );
-}
+export const MenuScores = ({ view, reactions, onClose }: MenuScoresProps) => (
+  <ScoresPage view={view} heading={roundOf(view)} title="Scores" reactions={reactions}>
+    <button type="button" className="go big" onClick={onClose}>
+      Back to the table
+    </button>
+  </ScoresPage>
+);
 
 export function RoundScores({ view, send, reactions }: ScoresProps) {
-  const double = view.nextDouble!;
+  const { round, nextDouble } = view;
+  const title = winLine(view, view.result!.winners);
   return (
-    <div className="scores">
-      <div className="standings">
-        <Heading
-          round={`Round ${view.round} of ${view.rounds}`}
-          title={winLine(view, view.result!.winners)}
-        />
-        <Totals view={view} points="This round" />
+    <ScoresPage {...{ view, title, reactions }} heading={roundOf(view)} points="This round">
+      <div className="next-double">
+        <Domino tile={[nextDouble!, nextDouble!]} size={62} />
+        <h2>
+          Double {nextDouble}
+          <br />
+          is next
+        </h2>
       </div>
-      <div className="next tray beside">
-        <div className="next-double">
-          <Domino tile={[double, double]} size={62} />
-          <h2>
-            Double {double}
-            <br />
-            is next
-          </h2>
-        </div>
-        {isHost(view) ? (
-          <button type="button" className="go big" onClick={() => send({ type: "nextRound" })}>
-            Start round {view.round + 1}
-          </button>
-        ) : (
-          <strong role="status">
-            Waiting for {hostOf(view)} to start round {view.round + 1}
-          </strong>
-        )}
-        {reactions}
-      </div>
-    </div>
+      {isHost(view) ? (
+        <button type="button" className="go big" onClick={() => send({ type: "nextRound" })}>
+          Start round {round + 1}
+        </button>
+      ) : (
+        <strong role="status">
+          Waiting for {hostOf(view)} to start round {round + 1}
+        </strong>
+      )}
+    </ScoresPage>
   );
 }
 
 export function FinalScores({ view, send, reactions }: ScoresProps) {
+  const winners = view.winners!;
+  const title = `${winLine(view, winners)}!`;
   return (
-    <div className="final">
-      <div className="winner">
-        <Heading round="Final scores" title={`${winLine(view, view.winners!)}!`} />
-        <Fan />
-      </div>
-      <div className="results">
-        <Totals view={view} points="Last round" />
-        <div className="again tray">
-          {isHost(view) ? (
-            <button type="button" className="go big" onClick={() => send({ type: "playAgain" })}>
-              Play again
-            </button>
-          ) : (
-            <strong role="status">Waiting for {hostOf(view)}</strong>
-          )}
-          {reactions}
+    <>
+      <ScoresPage {...{ view, title, reactions }} heading="Final scores" points="Last round" fan>
+        <div className="champions">
+          {winners.map((seat) => (
+            <Face key={seat} avatar={view.players[seat].avatar} size={winners.length > 1 ? 130 : 200} />
+          ))}
         </div>
-      </div>
-    </div>
+        {isHost(view) ? (
+          <button type="button" className="go big" onClick={() => send({ type: "playAgain" })}>
+            Play again
+          </button>
+        ) : (
+          <strong role="status">Waiting for {hostOf(view)}</strong>
+        )}
+      </ScoresPage>
+      <Celebration theme={useTheme()} />
+    </>
   );
 }
 
-/** The longest word decides how big the title is, so that it fits on one line. */
-const Heading = ({ round, title }: { round: string; title: string }) => {
-  const longest = Math.max(...title.split(" ").map((word) => word.length));
-  return (
-    <div className="heading">
-      <span>{round}</span>
-      <h1 className="toy" style={{ "--longest": longest } as CSSProperties}>
-        {title}
-      </h1>
-    </div>
-  );
-};
+const roundOf = ({ round, rounds }: View) => `Round ${round} of ${rounds}`;
+
+interface ScoresPageProps extends Omit<ScoresProps, "send"> {
+  heading: string;
+  title: string;
+  /** What to call the points from one round, if they show. */
+  points?: string;
+  fan?: boolean;
+  /** What to do next. */
+  children: ReactNode;
+}
+
+/** The totals on one side, and what to do next on the other. */
+const ScoresPage = ({ view, heading, title, points, fan, children, reactions }: ScoresPageProps) => (
+  <div className="scores">
+    <Scene className="standings">
+      <div className="heading">
+        <span>{heading}</span>
+        <Title>{title}</Title>
+      </div>
+      <div>
+        {/* There's only room for it above a short list. */}
+        {fan && view.players.length < 6 && <Fan />}
+        <Totals view={view} points={points} />
+      </div>
+    </Scene>
+    <Tray className="next beside">
+      {children}
+      {reactions}
+    </Tray>
+  </div>
+);
 
 /** Everyone's total, lowest first, and what the last round added if there's a heading for it. */
 function Totals({ view, points }: { view: View; points?: string }) {
@@ -151,6 +156,7 @@ function Totals({ view, points }: { view: View; points?: string }) {
   );
 }
 
+/** Tiles that come up from behind the scores. */
 const fan: [Tile, turn: number][] = [
   [[9, 9], -17],
   [[8, 8], 0],

@@ -1,4 +1,4 @@
-import { isAvatar, tidy } from "./messages";
+import { isAvatar, isTheme, tidy } from "./messages";
 
 export { Game } from "./live-game";
 
@@ -22,17 +22,16 @@ export default {
     }
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
 
-    if (request.method === "POST" && pathname === "/api/games") {
+    const oneTap = pathname === "/api/one-tap-games";
+    if (request.method === "POST" && (oneTap || pathname === "/api/games")) {
+      const { name = "", avatar, theme } = Object.fromEntries(
+        new URLSearchParams((await request.text()).slice(0, 500)),
+      );
+      const you = { name: tidy(name), avatar: isAvatar(avatar) ? avatar : undefined };
       const code = newCode();
-      return Response.json({ code, key: await exports.Game.getByName(code).create() });
-    }
-    if (request.method === "POST" && pathname === "/api/one-tap-games") {
-      const params = new URLSearchParams((await request.text()).slice(0, 500));
-      const name = tidy(params.get("name") ?? "");
-      const avatar = params.get("avatar");
-      const you = { name, avatar: isAvatar(avatar) ? avatar : undefined };
-      const code = newCode();
-      return Response.json({ code, key: await exports.Game.getByName(code).create(you) });
+      const game = exports.Game.getByName(code);
+      const key = await game.create(isTheme(theme) ? theme : "christmas", oneTap ? you : undefined);
+      return Response.json({ code, key });
     }
     const code = pathname.match(/^\/api\/games\/(\w+)$/)?.[1];
     if (code && request.headers.get("Upgrade") === "websocket") {

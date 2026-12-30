@@ -3,10 +3,10 @@ import { type Tile, isDouble } from "../game/game";
 import { DominoShape, boxOf } from "./Domino";
 import { Logo } from "./Logo";
 import type { Reading } from "./Reading";
+import { Scene } from "./theme";
 
-const train: Tile[] = [
-  [9, 9], [9, 6], [6, 4], [4, 4], [4, 1], [1, 8], [8, 3], [3, 3], [3, 7], [7, 5], [5, 0],
-]; // prettier-ignore
+/** It fills the space that "Joyce" leaves above "Dominoes". */
+const train: Tile[] = [[9, 9], [9, 6], [6, 4]];
 
 interface HomeProps {
   onCreate: () => void;
@@ -16,28 +16,27 @@ interface HomeProps {
 
 export function Home({ onCreate, onPlayComputer, onRead }: HomeProps) {
   return (
-    <div className="home">
+    <Scene className="home">
       <h1>
         <Logo />
+        <span className="train" aria-hidden="true">
+          {train.map((tile, i) => {
+            const upright = isDouble(tile);
+            const { width, height } = boxOf(upright);
+            return (
+              <svg
+                key={i}
+                viewBox={`0 0 ${width} ${height}`}
+                className={upright ? "upright" : ""}
+                style={{ "--order": i } as CSSProperties}
+              >
+                <DominoShape tile={tile} upright={upright} />
+              </svg>
+            );
+          })}
+        </span>
       </h1>
-      <div className="train">
-        {train.map((tile, i) => {
-          const upright = isDouble(tile);
-          const { width, height } = boxOf(upright);
-          return (
-            <svg
-              key={i}
-              viewBox={`0 0 ${width} ${height}`}
-              className={upright ? "upright" : ""}
-              style={{ "--order": i } as CSSProperties}
-              aria-hidden="true"
-            >
-              <DominoShape tile={tile} upright={upright} />
-            </svg>
-          );
-        })}
-      </div>
-      <div className="choices tray">
+      <div className="choices">
         <button type="button" className="go big" onClick={onCreate}>
           Create a game
         </button>
@@ -53,6 +52,6 @@ export function Home({ onCreate, onPlayComputer, onRead }: HomeProps) {
           </button>
         </div>
       </div>
-    </div>
+    </Scene>
   );
 }

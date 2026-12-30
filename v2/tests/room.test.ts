@@ -19,7 +19,7 @@ import { play, seeded, table } from "./helpers";
 // name in small letters.
 
 class Table {
-  room: Room = newRoom(0);
+  room: Room = newRoom("christmas", 0);
   now = 0;
   here = new Set<string>();
   random = seeded(1);
@@ -226,6 +226,17 @@ test("waiting for the next game", () => {
   expect(t.names).toEqual(["Ari", "Reece", "Sam", "Ana"]);
 });
 
+test("the host picks the theme, until the game starts", () => {
+  const t = new Table("Ari", "Reece");
+  const july = { type: "setTheme", theme: "july" } as const;
+  expect(t.send("reece", july)).toBe("Only the host can do that");
+  expect(t.send("ari", july)).toBeUndefined();
+  expect(screenFor(t.room, "sam")).toMatchObject({ type: "join", theme: "july" });
+  t.send("ari", { type: "start" });
+  expect(screenFor(t.room, "reece")).toMatchObject({ type: "table", theme: "july" });
+  expect(t.send("ari", { type: "setTheme", theme: "christmas" })).toBe("The game has already started");
+});
+
 test("everyone has a different avatar", () => {
   const t = new Table();
   t.arrive("Ari", "pelican");
@@ -306,7 +317,7 @@ test("new computers have different personalities, and only the host can change o
   t.here.add("sam");
   t.send("sam", { type: "takeOver", seat: "Computer 2", name: "Sam" });
   expect(t.room.seats[3].personality).toBe(null);
-  const oneTap = oneTapRoom({ name: "" }, "you", 0, seeded(3)).seats.map((seat) => seat.personality);
+  const oneTap = oneTapRoom("july", { name: "" }, "you", 0, seeded(3)).seats.map((seat) => seat.personality);
   expect([oneTap[0], new Set(oneTap.slice(1)).size]).toEqual([null, 3]);
 });
 

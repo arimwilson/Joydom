@@ -18,7 +18,7 @@ const long = times.computerReacts * 3;
 /** Ari, some computers, and everything they show. It's Ari's turn. */
 function gather(game: Game, ...computers: Personality[]) {
   const random = seeded(1);
-  const room = newRoom(0);
+  const room = newRoom("christmas", 0);
   receive(room, "ari", { type: "join", name: "Ari" }, 0, random);
   settle(room, new Set(["ari"]), 0, times, random);
   for (const personality of computers) {

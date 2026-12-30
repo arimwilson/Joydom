@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Avatar } from "../game/view";
-import { isAvatar } from "../server/messages";
+import { type Theme, isAvatar, isTheme } from "../server/messages";
 
 /** This browser's key for each game, which proves which seat is yours (§5). */
 export const keys = {
@@ -33,6 +33,33 @@ export const savedReactions = {
   set: (open: boolean) => localStorage.setItem("reactions", open ? "open" : "closed"),
 };
 
+/** The theme of the last table you sat at, or before that, of whichever holiday is closer. */
+export const savedTheme = {
+  get(): Theme {
+    const saved = localStorage.getItem("theme");
+    return isTheme(saved) ? saved : closerHoliday(new Date());
+  },
+  set: (theme: Theme) => localStorage.setItem("theme", theme),
+};
+
+function closerHoliday(today: Date): Theme {
+  const away = (month: number, day: number) =>
+    Math.min(
+      ...[-1, 0, 1].map((years) =>
+        Math.abs(today.getTime() - new Date(today.getFullYear() + years, month - 1, day).getTime()),
+      ),
+    );
+  return away(12, 25) < away(7, 4) ? "christmas" : "july";
+}
+
+type LayoutName = "pinwheel" | "lines";
+
+/** The layout you've picked, or null if you haven't. */
+export const savedLayout = {
+  get: () => localStorage.getItem("layout") as LayoutName | null,
+  set: (layout: LayoutName) => localStorage.setItem("layout", layout),
+};
+
 /** There are only two addresses: `/`, and `/g/` and a game's code. */
 export function usePath() {
   const [path, setPath] = useState(location.pathname);
@@ -47,6 +74,9 @@ export function usePath() {
   };
   return [path, go] as const;
 }
+
+/** Whether this person has asked for less motion. */
+export const prefersStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function useWindowSize() {
   const [size, setSize] = useState({ width: innerWidth, height: innerHeight });

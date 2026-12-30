@@ -1,17 +1,12 @@
 import { type ReactNode, useState } from "react";
 import { PERSONALITIES, type Personality } from "../game/view";
-import {
-  MAX_SEATS,
-  type Message,
-  type SeatInfo,
-  type WaitingRoomScreen,
-  YOU,
-} from "../server/messages";
+import { MAX_SEATS, type Message, type SeatInfo, type WaitingRoomScreen, YOU } from "../server/messages";
 import { useWindowSize } from "./browser";
 import type { Send } from "./connection";
 import { CloseIcon, DownIcon, PlusIcon, UpIcon, personalityLabel } from "./Domino";
 import { Arrival, NameForm, SeatName } from "./Join";
 import { Logo } from "./Logo";
+import { Scene, Tray, themeLabel } from "./theme";
 
 interface WaitingRoomProps {
   screen: WaitingRoomScreen;
@@ -22,7 +17,7 @@ interface WaitingRoomProps {
 const lengths = { quick: "Quick, 3 rounds", full: "Full, 10 rounds" };
 
 export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
-  const { seats, seat, length } = screen;
+  const { seats, seat, length, theme } = screen;
   const wide = useWindowSize().width >= 860;
   const [copied, setCopied] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -121,18 +116,18 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
   );
   const start = isHost ? (
     <>
-      <div className="lengths" role="group" aria-label="Game length">
-        {(["quick", "full"] as const).map((each) => (
-          <button
-            key={each}
-            type="button"
-            aria-pressed={length === each}
-            onClick={() => send({ type: "setLength", length: each })}
-          >
-            {lengths[each]}
-          </button>
-        ))}
-      </div>
+      <TwoWay
+        label="Game length"
+        options={lengths}
+        picked={length}
+        onPick={(length) => send({ type: "setLength", length })}
+      />
+      <TwoWay
+        label="Theme"
+        options={themeLabel}
+        picked={theme}
+        onPick={(theme) => send({ type: "setTheme", theme })}
+      />
       <button
         type="button"
         className="go big"
@@ -146,13 +141,14 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
     <div className="waiting" role="status">
       <strong>Waiting for {host} to start</strong>
       <span>{lengths[length]}</span>
+      <span>{themeLabel[theme]}</span>
     </div>
   );
 
   if (wide) {
     return (
       <div className="waiting-room wide">
-        <div className="about">
+        <Scene className="about">
           <h1>
             <Logo />
           </h1>
@@ -165,29 +161,55 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
             </div>
             {start}
           </div>
-        </div>
-        <div className="people tray beside">
+        </Scene>
+        <Tray className="people beside">
           {menu}
           {list}
           {addComputer}
-        </div>
+        </Tray>
       </div>
     );
   }
   return (
     <div className="waiting-room">
-      <header>
-        <h1>
-          <Logo />
-        </h1>
-        {menu}
-      </header>
-      <button type="button" className="plain big" onClick={startSharing}>
-        {shareLabel}
-      </button>
-      {list}
-      {addComputer}
-      <div className="setup tray">{start}</div>
+      <Scene className="about">
+        <header>
+          <h1>
+            <Logo />
+          </h1>
+          {menu}
+        </header>
+        <button type="button" className="plain big" onClick={startSharing}>
+          {shareLabel}
+        </button>
+        {list}
+        {addComputer}
+      </Scene>
+      <Tray className="setup">{start}</Tray>
     </div>
   );
 }
+
+interface TwoWayProps<T extends string> {
+  label: string;
+  /** What to call each option. */
+  options: Record<T, string>;
+  picked: T;
+  onPick: (option: T) => void;
+}
+
+/** A setting with two options, side by side. */
+const TwoWay = <T extends string>({ label, options, picked, onPick }: TwoWayProps<T>) => (
+  <div className="two-way" role="group" aria-label={label}>
+    {(Object.keys(options) as T[]).map((option) => (
+      <button
+        key={option}
+        type="button"
+        aria-pressed={option === picked}
+        onClick={() => onPick(option)}
+      >
+        {options[option]}
+      </button>
+    ))}
+  </div>
+);

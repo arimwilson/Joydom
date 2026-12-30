@@ -46,7 +46,7 @@ export const tips: Tip[] = [
   {
     name: "start",
     when: (view) => myTurn(view) && view.startingDouble === null,
-    text: () => "You have the starting double, so you go first. Tap it, then tap any line.",
+    text: () => "You have the starting double, so you go first. Tap it, then tap where it lights up.",
   },
   {
     name: "follow",

@@ -108,7 +108,7 @@ knows which one it is before it's played, so everyone else gets that part once i
 | You can call someone out | Reece hasn't said "Walking". If you think that last tile fits their line, call them out! |
 | Nothing fits, and there are bones | Nothing you have fits. Draw a tile, and if it fits, you can play it. |
 | Nothing fits, and there are no bones | Nothing you have fits, and there are no bones left. All you can do is pass. |
-| You start the round | You have the starting double, so you go first. Tap it, then tap any line. |
+| You start the round | You have the starting double, so you go first. Tap it, then tap where it lights up. |
 | You played a double and can follow it | **Joyce's rule:** after a double, you play another tile on it if you can. |
 | It's your turn | Tap a tile to see where it fits, or drag it there. |
 | You have a penny | **Joyce's rule:** you can't play on your own line, so it gets a penny. Now anyone can play there. |
