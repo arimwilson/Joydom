@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect } from "@playwright/test";
-import type { Tile } from "../../src/game/game";
+import type { GameEvent, Tile } from "../../src/game/game";
 import type { View } from "../../src/game/view";
 import type { Screen } from "../../src/server/messages";
 import { names, open, player, test, view } from "./pretend";
@@ -270,6 +270,10 @@ test("each tip shows once, and never covers the lines or your hand", async ({ pa
     await expect(tip).toContainText("Joyce’s rule: one tile left");
     await checkClear();
     send(myTurn([[[5, 1], []]], { turn: 1 }));
+    await expect(tip).toContainText("Be the first to play all your tiles");
+    await checkClear();
+    await page.getByRole("button", { name: "Close this tip" }).click();
+    send(myTurn([[[5, 1], []]], { turn: 1 }));
     await expect(tip).toContainText("drag your tiles");
     send(myTurn([[[5, 1], []]], { canDraw: true }));
     await expect(tip).toHaveCount(0);
@@ -277,4 +281,51 @@ test("each tip shows once, and never covers the lines or your hand", async ({ pa
     await page.reload();
     await expect(tip).toContainText("A penny means");
   }
+});
+
+test("when it's your turn, the tiles you can play stand up, and the tab says so", async ({ page, home }) => {
+  const { send } = await open(page, home, myTurn([[[8, 7], []], [[6, 2], []], [[5, 1], []]], { turn: 1 }));
+  const height = async (name: string) => (await tile(page, name).boundingBox())!.y;
+  await expect(tile(page, "8-7")).toBeVisible();
+  await expect(page).toHaveTitle("Joyce Dominoes");
+  const before = await height("8-7");
+  send(fits);
+  await expect(page).toHaveTitle("Your turn · Joyce Dominoes");
+  await expect.poll(() => height("8-7")).toBeLessThan(before - 4);
+  expect(await height("5-1")).toBeCloseTo(before, 0);
+  // The one you pick stands out from the rest.
+  await tile(page, "6-2").click();
+  const tilt = (name: string) => tile(page, name).evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).b);
+  await expect.poll(() => tilt("6-2")).toBeLessThan(0);
+  expect(await tilt("8-7")).toBe(0);
+  // It says so on the scores, too.
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Scores" }).click();
+  await expect(page).toHaveTitle("Your turn · Joyce Dominoes");
+  send(myTurn([[[8, 7], []]], { turn: 1 }));
+  await expect(page).toHaveTitle("Joyce Dominoes");
+});
+
+test("the strip explains a surprising start before it gives any tips", async ({ page, home }) => {
+  const events: GameEvent[] = [{ type: "started", seat: 1, tile: [7, 7] }];
+  const start = { startingDouble: 7, events, turn: 2 };
+  await page.setViewportSize({ width: 360, height: 740 });
+  const { send } = await open(page, home, myTurn([[[8, 5], []]], start));
+  const strip = page.locator(".tip");
+  await expect(strip).toHaveText("Nobody had the double 9, so the double 7 starts. We’ll try the 9 again next round.");
+  expect(await strip.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true);
+  await page.getByRole("button", { name: "Close this tip" }).click();
+  await expect(strip).toHaveCount(0);
+  // The first tip a new player sees is how to win.
+  events.push({ type: "passed", seat: 2 });
+  send(myTurn([[[8, 5], []]], { ...start, turn: 3 }));
+  await expect(strip).toHaveText("Be the first to play all your tiles. The pips you’re left holding count against you.");
+});
+
+test("it works on an older iPhone or iPad", async ({ page, home }) => {
+  await page.addInitScript(() => {
+    for (const name of ["toSorted", "toReversed", "toSpliced", "with"]) delete (Array.prototype as never)[name];
+  });
+  await open(page, home, fits);
+  await expect(tile(page, "8-7")).toBeVisible();
 });

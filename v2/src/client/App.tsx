@@ -151,6 +151,13 @@ function AtTable({ view, code, online, send, menu }: AtTableProps) {
   // When a round starts or ends, everyone goes back to the table.
   const now = `${view.round} ${view.result ? "over" : "playing"}`;
   const [scoresAt, setScoresAt] = useState("");
+  const myTurn = view.turn === view.seat;
+  // So that you can see it from another tab.
+  useEffect(() => {
+    const { title } = document;
+    if (myTurn) document.title = `Your turn · ${title}`;
+    return () => void (document.title = title);
+  }, [myTurn]);
   if (scoresAt === now) {
     if (view.winners) return <FinalScores view={view} send={send} />;
     if (view.result) return <RoundScores view={view} send={send} />;

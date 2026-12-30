@@ -8,7 +8,7 @@ import { useDrag } from "./drag";
 import { useHand, useSliding } from "./hand";
 import { type Layout, fitLine, layoutFor } from "./layout";
 import { lastPlayed, sayingsOf } from "./sayings";
-import { useTip } from "./tips";
+import { useStrip } from "./tips";
 
 interface TableProps {
   view: View;
@@ -25,7 +25,7 @@ const same = (a: Tile, b: Tile) => a[0] === b[0] && a[1] === b[1];
 /** It keeps nothing from one round to the next, so give it a new key every round. */
 export function Table({ view, code, send, online, menu, onSeeScores }: TableProps) {
   const { width, height } = useWindowSize();
-  const [tip, closeTip] = useTip(view);
+  const [tip, closeTip] = useStrip(view);
   const lines = useRef<HTMLElement>(null);
   /** How much height there is for the lines. It doesn't depend on how big they are. */
   const [area, setArea] = useState(0);
@@ -101,7 +101,7 @@ export function Table({ view, code, send, online, menu, onSeeScores }: TableProp
         <div className="tip" role="status">
           <p>
             {tip.rule && <strong>Joyce’s rule: </strong>}
-            {tip.text(view)}
+            {tip.text}
           </p>
           <button type="button" className="icon-button" aria-label="Close this tip" onClick={closeTip}>
             <CloseIcon />

@@ -81,12 +81,26 @@ The server always sends your hand sorted. The browser puts it in your order.
   have, or have played, every tile in it. So a new round starts sorted, and so does a new
   game at the same link.
 
-## 5. Tips
+## 5. The strip: news and tips
 
-A tip is a strip between the lines and your hand. The lines get a little smaller to make
+There's a strip between the lines and your hand. The lines get a little smaller to make
 room, so it never covers them or your hand. On the smallest phones, they scroll a little
-instead, and your own line stays in view. A tip stays until you close it or it no longer
-matters. Only one shows at a time, and the first in this list wins.
+instead, and your own line stays in view. It stays until you close it or it no longer
+matters. It says one thing at a time, and news comes before tips.
+
+**News** is why a round starts the way it does (R2). It shows in every round it's true of, until
+you've made a move.
+
+| What happened | It says |
+| --- | --- |
+| A lower double starts | Nobody had the double 9, so the double 7 starts. We'll try the 9 again next round. |
+| Everyone drew first | Nobody had an unused double to start with, so everyone drew 2. |
+| Both | Nobody had an unused double to start with, so everyone drew 2. There's still no double 6, so the double 4 starts. |
+
+If bones ran short, it says "people drew until someone did". Only whoever has the starting double
+knows which one it is before it's played, so everyone else gets that part once it is.
+
+**Tips** show once per browser, and the first in this list wins.
 
 | It shows when | It says |
 | --- | --- |
@@ -99,6 +113,7 @@ matters. Only one shows at a time, and the first in this list wins.
 | It's your turn | Tap a tile to see where it fits, or drag it there. |
 | You have a penny | **Joyce's rule:** you can't play on your own line, so it gets a penny. Now anyone can play there. |
 | A tile fits a line with a penny | A penny means that anyone can play on that line, including you. |
+| Any other time | Be the first to play all your tiles. The pips you're left holding count against you. |
 | It isn't your turn | While you wait, you can drag your tiles into any order you like. |
 
 The browser remembers which ones you've closed, and which have stopped mattering.
@@ -106,8 +121,8 @@ The browser remembers which ones you've closed, and which have stopped mattering
 ## 6. Testing
 
 - **The order of your hand** is plain functions, with a test for each rule in §4.
-- **Tips** are plain functions of what you can see, with a test for when each one shows, and
-  that each shows once.
+- **News and tips** are plain functions of what you can see, with a test for when each one shows,
+  and that each tip shows once. The news is also checked against 200 real deals.
 - **In a browser**, with real touches on a phone and a mouse on a desktop: play a tile by
   dragging it, drop one where it doesn't fit, rearrange your hand, refresh, draw, and take
   back. Also that tapping still works, that a touch that starts on a line still scrolls, and

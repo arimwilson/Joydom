@@ -1,4 +1,5 @@
-// Tips for people who are new to the game (docs/design/hand.md §5).
+// The strip above your hand (docs/design/hand.md §5): why a round starts the way it does, and tips
+// for people who are new to the game.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isDouble } from "../game/game";
@@ -74,6 +75,12 @@ export const tips: Tip[] = [
     text: () => "A penny means that anyone can play on that line, including you.",
   },
   {
+    name: "goal",
+    when: (view) => view.turn !== null,
+    text: () =>
+      "Be the first to play all your tiles. The pips you’re left holding count against you.",
+  },
+  {
     name: "arrange",
     when: (view) => view.turn !== null && !myTurn(view),
     text: () => "While you wait, you can drag your tiles into any order you like.",
@@ -89,12 +96,53 @@ function justPlayedDouble({ events, seat }: View): boolean {
 export const tipFor = (view: View, seen: string[]): Tip | null =>
   tips.find((tip) => tip.when(view) && !seen.includes(tip.name)) ?? null;
 
-/** The tip to show, if any, and how to close it. You've seen it once it's closed or over. */
-export function useTip(view: View): [tip: Tip | null, close: () => void] {
+/**
+ * Why this round doesn't start on the double you'd expect, or why you have extra tiles (R2). It
+ * matters until you've made a move. Nobody is told which double starts until it's played, except
+ * whoever has it.
+ */
+export function startNews(view: View): string | null {
+  const { events, players, hand, seat, turn, round, rounds, aimedDouble } = view;
+  if (turn === null) return null;
+  const at = events.findIndex(({ type }) => type === "started");
+  const [before, after] = at < 0 ? [events, []] : [events.slice(0, at), events.slice(at)];
+  if (after.some((event) => isMove(event) && event.seat === seat)) return null;
+
+  const drew = players.map(
+    (_, i) => before.filter((event) => event.type === "drew" && event.seat === i).length,
+  );
+  const most = Math.max(...drew);
+  const everyone = drew.every((count) => count === most);
+  const mine = hand.find(({ lines }) => lines.length > 0)?.tile[0];
+  const starts = view.startingDouble ?? (turn === seat ? mine : undefined) ?? aimedDouble;
+  const again = round < rounds ? ` We’ll try the ${aimedDouble} again next round.` : "";
+  const news = [
+    most > 0 &&
+      `Nobody had an unused double to start with, so ${everyone ? `everyone drew ${most}` : "people drew until someone did"}.`,
+    starts < aimedDouble &&
+      (most > 0
+        ? `There’s still no double ${aimedDouble}, so the double ${starts} starts.`
+        : `Nobody had the double ${aimedDouble}, so the double ${starts} starts.${again}`),
+  ];
+  return news.filter(Boolean).join(" ") || null;
+}
+
+interface Strip {
+  rule?: boolean;
+  text: string;
+}
+
+/**
+ * What the strip says, if anything, and how to close it. News comes before tips. You've seen a tip
+ * once it's closed or over.
+ */
+export function useStrip(view: View): [strip: Strip | null, close: () => void] {
+  const [newsClosed, setNewsClosed] = useState(false);
+  const news = newsClosed ? null : startNews(view);
   /** So that closing one doesn't bring up the next right away. */
   const [closedAt, setClosedAt] = useState<View | null>(null);
   const first = useMemo(() => tipFor(view, seenTips.get()), [view]);
-  const tip = closedAt === view ? null : first;
+  const tip = news || closedAt === view ? null : first;
   const last = useRef(tip);
   useEffect(() => {
     if (last.current && !last.current.when(view)) seenTips.add(last.current.name);
@@ -102,8 +150,10 @@ export function useTip(view: View): [tip: Tip | null, close: () => void] {
   }, [view]);
 
   function close() {
-    if (tip) seenTips.add(tip.name);
+    if (news) setNewsClosed(true);
+    else if (tip) seenTips.add(tip.name);
     setClosedAt(view);
   }
-  return [tip, close];
+  if (news) return [{ text: news }, close];
+  return [tip && { rule: tip.rule, text: tip.text(view) }, close];
 }

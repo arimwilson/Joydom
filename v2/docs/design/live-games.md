@@ -262,8 +262,8 @@ show.
   which says nothing that the player can't already see.
 - **What everyone gets:** names, lines, pennies, tile counts, the number of bones
   left, whose turn it is, scores, who is connected, and recent events. An event
-  names a tile only if it was played. A draw is just "Reece drew". Which double
-  starts the round is hidden until it's played.
+  names a tile only if it was played. A draw is just "Reece drew". Everyone knows which
+  double the round aimed for, but which one starts it is hidden until it's played.
 - **What only you get:** your tiles, which lines each of them fits, and whether
   you're walking.
 - **What nobody gets:** other hands, the order of the bone pile, and whether
@@ -403,7 +403,8 @@ round, Scores shows the totals without that round, and "Back to the table".
 | Someone let the computer play for them | "Computer playing" |
 
 Coming back on the same browser says nothing. Neither does everyone drawing because
-nobody holds a double to start with (R2).
+nobody holds a double to start with (R2). The strip above your hand explains that instead
+([hand.md](hand.md) §5).
 
 **Starting and ending a round**
 
@@ -417,6 +418,8 @@ nobody holds a double to start with (R2).
 
 **Your hand**
 
+- When it's your turn, the title turns yellow, the tiles you can play stand up, and the
+  browser tab's title starts with "Your turn".
 - Your tiles are only a little bigger than the ones on the lines: at most 35 pixels wide on a
   phone, 44 on a tablet, and 52 on a computer (64 on a very wide screen). They go on two rows
   if one row would make them smaller than 34.

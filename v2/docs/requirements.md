@@ -54,6 +54,8 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 
 - It's always clear whose turn it is, and unmistakable when it's yours.
 - If you hold the starting double, you play it to start the round.
+- When nobody has the double everyone expects, the game says so, and why a lower one
+  starts or everyone has extra tiles.
 - Tap or click a tile to see where each domino fits, then tap or click to play.
 - You can also drag tiles to where you want to place them.
 - If a tile doesn't fit in a spot, the game indicates that.
@@ -164,7 +166,7 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 
 - Finish your first turn without reading the rules.
 - In your first game, tips appear once each, when they first matter. Saying
-  "Walking" is one of them, since new players won't know about it.
+  "Walking" is one of them, since new players won't know about it. So is how to win.
 - Big, clear text. Nothing depends on color alone.
 - When something goes wrong, a short message says what, always in the same place.
 - The rules and Joyce's story are in the menu.

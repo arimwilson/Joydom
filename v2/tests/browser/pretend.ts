@@ -40,7 +40,7 @@ export async function open(page: Page, home: URL, first: Screen) {
 
 /** So that there's as much room for the lines as there ever is. */
 export const hideTips = (page: Page) =>
-  page.addInitScript(() => localStorage.setItem("tips", '["arrange","turn","myPenny","openLine","callOut"]'));
+  page.addInitScript(() => localStorage.setItem("tips", '["goal","arrange","turn","myPenny","openLine","callOut"]'));
 
 export const player = (name: string, more: Partial<PlayerView> = {}): PlayerView => ({
   name,
@@ -67,6 +67,7 @@ export const view = (players: PlayerView[], hand: Tile[], more: Partial<View> = 
     round: 1,
     rounds: 3,
     startingDouble: 9,
+    aimedDouble: 9,
     turn: 1,
     bones: 9,
     players,

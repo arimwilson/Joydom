@@ -15,7 +15,8 @@ export type Order = string[] | null;
 export function arrange(hand: Hand, order: Order): Hand {
   const all = withNew(hand, order ?? []);
   const place = ({ tile }: Hand[number]) => all.indexOf(tileName(tile));
-  return hand.toSorted((a, b) => place(a) - place(b));
+  // `toSorted` would leave the table blank on an older iPhone or iPad.
+  return [...hand].sort((a, b) => place(a) - place(b));
 }
 
 /** Your order after you move a tile, so that `to` tiles of your hand are on its left. */
