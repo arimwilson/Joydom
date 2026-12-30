@@ -6,6 +6,8 @@ export interface Layout {
   small: boolean;
   /** Five or more players on a phone: names beside the lines, and smaller tiles. */
   dense: boolean;
+  /** A tablet without the height for its players: names beside the lines, as on a desktop. */
+  low: boolean;
   /** The short side of a tile, in pixels. */
   handTile: number;
   lineTile: number;
@@ -29,25 +31,28 @@ export function layoutFor(
   const large = width >= 1500;
   const short = small && height < 600;
   const dense = small && !medium && lines > 4;
+  // It doesn't depend on `area`, so nothing that happens during a round moves the names.
+  const low = small && medium && height < 120 * lines;
 
-  const gap = small && !medium ? 8 : 10;
+  const gap = small && !medium ? 6 : 10;
   const handWidth = small ? width - 24 : width - 564;
   const across = (count: number) => Math.floor((handWidth - gap * (count - 1)) / count);
-  const biggest = small ? (medium ? 66 : 45) : large ? 80 : 68;
+  // Not much bigger than the tiles on the lines, but still easy to grab
+  const biggest = small ? (medium ? 44 : 35) : large ? 64 : 52;
   const count = Math.max(1, tiles);
   const handTile = Math.max(
     30,
-    across(count) >= (short ? 34 : 42)
+    across(count) >= 34
       ? Math.min(biggest, across(count))
       : Math.min(short ? 36 : biggest, across(Math.ceil(count / 2))),
   );
 
-  const each = (area - 9) / lines - (dense ? 7 : small ? 32 : 13);
+  const each = (area - 9) / lines - (dense || low ? 7 : small ? 32 : 13);
   const least = small ? 15 : 20;
   const most = small ? (medium ? 44 : 30) : large ? 64 : 50;
   const lineTile = Math.max(least, Math.min(most, Math.floor(each / TALL)));
-  const room = width - (dense ? 120 : small ? 31 : 279);
-  return { small, dense, handTile, lineTile, room };
+  const room = width - (dense ? 120 : low ? 250 : small ? 31 : 279);
+  return { small, dense, low, handTile, lineTile, room };
 }
 
 /**

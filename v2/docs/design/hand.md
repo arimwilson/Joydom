@@ -11,7 +11,7 @@
 - Drag tiles around your hand to put them in any order.
 - Tips that explain the game as you play your first one.
 
-Tapping a tile and then a spot works exactly as before. All of this is in the browser. The
+You can also tap a tile, and then tap a line to play it there. All of this is in the browser. The
 server doesn't know about dragging, the order of your hand, or tips.
 
 ## 2. Decisions
@@ -43,29 +43,30 @@ bottom edge scrolls to what's hidden.
 
 **While you drag**
 
-- The tile lifts off your hand and follows your finger. With a finger, it floats a little
+- The tile lifts off your hand, at the same size, and follows your finger. With a finger, it floats a little
   above it, so you can see it. Over the lines, what counts is where the tile is. In your
   hand, it's where your finger is, so you can slide a tile straight across.
-- If you can play it, it's picked, so the places it fits light up just as they do for a tap.
-- Over your hand, the other tiles make room for it. Over a line, that line is
-  outlined.
+- If you can play it, it's picked, so the lines it fits light up just as they do for a tap.
+  Each one gets a dashed outline around the whole line, and shows how the tile would lie.
+- Over your hand, the other tiles make room for it. Over a line, that line's outline turns
+  solid. The line is the only target: nothing inside it has an outline of its own.
 - Only one finger drags at a time. Escape, a call, or anything else that interrupts the
   touch puts the tile back.
-- If the table changes meanwhile, the drag goes on. If it's now your turn, the places the
+- If the table changes meanwhile, the drag goes on. If it's now your turn, the lines the
   tile fits light up.
 
 **Letting go**
 
 | Where | What happens |
 | --- | --- |
-| On a line, or a spot | It asks the server to play the tile there. If it doesn't fit, or it isn't your turn, the tile goes back and the message at the top says why |
+| Anywhere on a line | It asks the server to play the tile there. If it doesn't fit, or it isn't your turn, the tile goes back and the message at the top says why |
 | Over your hand | It stays where you put it |
 | Anywhere else | It goes back |
 
 You can arrange your hand at any time, including when it isn't your turn. Tiles that
 don't fit are gray, but you can still drag them.
 
-A line, or a spot, says which line it is with `data-line`. Dragging uses that and the
+A line says which one it is with `data-line`. Dragging uses that and the
 nearest one to the tile, and nothing else about the layout, so it works in any layout.
 
 ## 4. The order of your hand

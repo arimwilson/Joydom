@@ -38,6 +38,10 @@ export async function open(page: Page, home: URL, first: Screen) {
   return { send, sent, drop: () => socket.close() };
 }
 
+/** So that there's as much room for the lines as there ever is. */
+export const hideTips = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem("tips", '["arrange","turn","myPenny","openLine","callOut"]'));
+
 export const player = (name: string, more: Partial<PlayerView> = {}): PlayerView => ({
   name,
   tiles: 5,

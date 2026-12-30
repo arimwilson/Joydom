@@ -1,4 +1,4 @@
-import { type Page, expect } from "@playwright/test";
+import { type Locator, type Page, expect } from "@playwright/test";
 import type { Tile } from "../../src/game/game";
 import type { View } from "../../src/game/view";
 import type { Screen } from "../../src/server/messages";
@@ -40,8 +40,16 @@ test.describe("on a phone", () => {
     await fingers.move(from, to);
     await expect(page.locator(".ghost")).toBeVisible();
     await expect(line(page, 1)).toHaveClass(/under/);
-    // It lights up where it fits, just as tapping it does.
+    // It lights up where it fits, just as tapping it does. Each line is one target.
     await expect(page.locator(".spot")).toHaveCount(2);
+    await expect(page.locator(".fits")).toHaveCount(2);
+    const outline = (each: Locator) => each.evaluate((e) => getComputedStyle(e).outlineStyle);
+    expect(await outline(line(page, 0))).toBe("dashed");
+    expect(await outline(line(page, 1))).toBe("solid");
+    expect(await outline(page.locator(".spot span").first())).toBe("none");
+    // It's as big as it is in your hand.
+    const size = (each: Locator) => each.evaluate((e) => e.clientWidth);
+    expect(await size(page.locator(".ghost .domino"))).toBe(await size(page.locator(".held .domino")));
     expect(plays(sent)).toEqual([]);
     await fingers.up();
     await expect.poll(() => plays(sent)).toEqual([{ type: "play", tile: [6, 2], line: 1 }]);
@@ -105,6 +113,18 @@ test.describe("on a phone", () => {
     await tile(page, "8-7").tap();
     await page.getByRole("button", { name: "Play 8-7 on your line" }).tap();
     await expect.poll(() => plays(sent)).toEqual([{ type: "play", tile: [8, 7], line: 0 }]);
+  });
+
+  test("tapping anywhere on a line that fits plays the tile there", async ({ page, home }) => {
+    const { sent } = await open(page, home, fits);
+    const name = (seat: number) => line(page, seat).locator("strong");
+    // With nothing picked, nothing happens.
+    await name(1).tap();
+    await tile(page, "6-2").tap();
+    // Nor where it doesn't fit.
+    await name(2).tap();
+    await name(1).tap();
+    await expect.poll(() => plays(sent)).toEqual([{ type: "play", tile: [6, 2], line: 1 }]);
   });
 
   test("a second finger changes nothing, and an interruption puts the tile back", async ({ page, home }) => {

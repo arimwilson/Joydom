@@ -168,7 +168,7 @@ test("four people play a round on two phones, a tablet, and a desktop", async ({
 test("a whole one-tap game, with a round played by dragging, and then another", async ({ browser }) => {
   const page = await (await browser.newContext(phone)).newPage();
   await page.goto(home);
-  await tap(button(page, "Play the computer"));
+  await tap(button(page, "Quick game"));
   for (let round = 1; round <= 3; round++) {
     await expect(page.getByText(`Round ${round} of 3`)).toBeVisible();
     await playRound([page], round === 2);

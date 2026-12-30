@@ -734,10 +734,16 @@ main.away,
 .dim :is(.domino, .penny) {
   opacity: 0.4;
 }
+/* The tile you picked fits here. */
+.fits {
+  outline: 3px dashed var(--ink);
+  outline-offset: -1.5px;
+  cursor: pointer;
+}
 /* A tile is being dragged over it. */
 .under {
-  outline: 4px dashed var(--ink);
-  outline-offset: -4px;
+  outline: 5px solid var(--ink);
+  outline-offset: -2.5px;
 }
 .who {
   display: flex;
@@ -833,10 +839,6 @@ main.away,
 .spot span {
   /* The part of the side that isn't in the tile's width */
   padding-right: 7%;
-  border-radius: 8px;
-  outline: 2px dashed var(--ink);
-  outline-offset: 1.5px;
-  background: #fff;
 }
 .penny {
   flex: none;
@@ -964,7 +966,7 @@ main.away,
   left: 0;
   pointer-events: none;
   translate: -999px;
-  transform: translate(-50%, -50%) rotate(-3deg) scale(1.12);
+  transform: translate(-50%, -50%) rotate(-3deg);
 }
 .hand .gray {
   cursor: default;
@@ -1003,36 +1005,46 @@ main.away,
   padding: 0 26px;
 }
 
-/* Phones and tablets: names above the lines, and the hand below the title */
+/* Phones and tablets: the hand below the title, and names above the lines if they fit */
 .small main {
   padding: 4px 6px 9px;
 }
 .small header {
   padding-left: 12px;
 }
-.small .line {
+.low .line {
+  gap: 14px;
+  padding: 0 12px;
+}
+.low .who {
+  row-gap: 0;
+}
+.above .line {
   flex-direction: column;
   align-items: stretch;
   gap: 1px;
   padding: 1px 8px 2px;
 }
-.small .who {
+.above .who {
   flex-wrap: nowrap;
   width: auto;
 }
-.small .tiles-left {
+.above .tiles-left {
   flex: none;
 }
-.small .tiles {
+.above .tiles {
   flex: none;
 }
-/* It's beside the name too. If two don't fit side by side, they stack, and cover the edges of the
-   lines above and below. */
+/* If two don't fit side by side, they stack, and cover the edges of the lines above and below. */
 .small .said {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 3px 8px;
-  margin: -22px 0 0 auto;
+  margin-left: auto;
+}
+/* It's beside the name too. */
+.above .said {
+  margin-top: -22px;
 }
 .small footer {
   flex-wrap: wrap;
@@ -1078,7 +1090,7 @@ main.away,
     font-size: 23px;
   }
   .small .hand {
-    gap: 8px;
+    gap: 6px;
   }
 }
 
@@ -1100,13 +1112,10 @@ main.away,
 
 /* Five or more players on a phone: names beside the lines, and smaller tiles */
 .dense .line {
-  flex-direction: row;
-  align-items: center;
   gap: 7px;
   padding: 0 7px;
 }
 .dense .who {
-  flex-wrap: wrap;
   gap: 0 6px;
   width: 84px;
 }
@@ -1115,10 +1124,8 @@ main.away,
   font-size: 15.5px;
   line-height: 18px;
 }
-.dense .tiles {
-  flex: 1;
-}
 .dense .tiles-left {
+  flex: none;
   order: 1;
 }
 .dense .tiles-left b {
@@ -1132,9 +1139,6 @@ main.away,
   margin-left: 0;
   font-size: 14px;
   line-height: 16px;
-}
-.dense .said {
-  margin-top: 0;
 }
 
 /* Scores */

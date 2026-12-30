@@ -1,14 +1,14 @@
-import { expect } from "@playwright/test";
+import { type Locator, expect } from "@playwright/test";
 import type { GameEvent, Tile } from "../../src/game/game";
 import type { SeatInfo } from "../../src/server/messages";
-import { names, open, player, test, view } from "./pretend";
+import { hideTips, names, open, player, test, view } from "./pretend";
 
 // Situations that are hard to reach by playing (§8).
 
 const played: GameEvent = { type: "played", seat: 2, tile: [1, 2], line: 0 };
 const caught: GameEvent = { type: "calledOut", seat: 0, by: 1, right: true, drew: 2 };
 
-test("when you're caught, the two tiles you drew are raised for 5 seconds", async ({ page, home }) => {
+test("when you're caught, the two tiles you drew are raised until your next turn", async ({ page, home }) => {
   const players = names.slice(0, 3).map((name) => player(name));
   const { send } = await open(page, home, view(players, [[5, 2]]));
   await expect(page.locator(".hand button")).toHaveCount(1);
@@ -16,7 +16,12 @@ test("when you're caught, the two tiles you drew are raised for 5 seconds", asyn
   await expect(page.locator(".hand .raised")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "8-1, the tile you drew" })).toBeVisible();
   await expect(page.getByRole("button", { name: "5-2", exact: true })).not.toHaveClass(/raised/);
-  await expect(page.locator(".hand .raised")).toHaveCount(0, { timeout: 7_000 });
+  // Neither time nor someone else's turn changes that.
+  send(view(players, [[8, 1], [5, 2], [4, 0]], { events: [caught, played], turn: 2 }));
+  await page.waitForTimeout(5_500);
+  await expect(page.locator(".hand .raised")).toHaveCount(2);
+  send(view(players, [[8, 1], [5, 2], [4, 0]], { events: [caught, played], turn: 0 }));
+  await expect(page.locator(".hand .raised")).toHaveCount(0);
 });
 
 test("your line is at the bottom, and the others are above it in turn order", async ({ page, home }) => {
@@ -95,5 +100,30 @@ for (const count of [2, 4, 5, 6, 8]) {
       await checkFits();
       await page.getByRole("button", { name: "Show fewer tiles" }).click();
     }
+  });
+}
+
+/** The short side of a tile. */
+const width = (tile: Locator) =>
+  tile.evaluate((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height));
+
+// A folding phone, folded and open, and a laptop.
+for (const [screen, size, hand, least] of [
+  ["a phone", { width: 411, height: 850 }, 35, 28],
+  ["a small tablet", { width: 750, height: 688 }, 44, 19],
+  ["a laptop", { width: 1280, height: 800 }, 52, 24],
+] as const) {
+  test(`on ${screen}, 8 lines fit, and your tiles aren't much bigger than theirs`, async ({ page, home }) => {
+    await page.setViewportSize(size);
+    await hideTips(page);
+    const players = names.map((name) => player(name));
+    await open(page, home, view(players, longLine.slice(0, 9)));
+    const main = page.locator("main");
+    expect(await main.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    expect(await width(page.locator(".hand .domino").first())).toBeCloseTo(hand, 0);
+    expect(await width(main.locator(".domino").first())).toBeGreaterThanOrEqual(least);
+    // All nine are on one row.
+    const tops = await page.locator(".hand button").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
   });
 }

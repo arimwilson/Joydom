@@ -18,7 +18,7 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 
 ## How to get into a game
 
-- Play the computer in one tap: a quick game against three computer players with
+- "Quick game" starts in one tap: three rounds against three computer players with
   mixed personalities, in the theme you played last. The first time, it uses the
   theme of whichever holiday is closer.
 - Create a new game and invite people with a link. They type a name, pick an

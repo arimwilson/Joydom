@@ -42,7 +42,7 @@ export function Home({ onCreate, onPlayComputer, onRead }: HomeProps) {
           Create a game
         </button>
         <button type="button" className="plain big" onClick={onPlayComputer}>
-          Play the computer
+          Quick game
         </button>
         <div className="links">
           <button type="button" onClick={() => onRead("rules")}>

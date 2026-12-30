@@ -7,7 +7,7 @@ import { BackIcon, CloseIcon, ComputerMark, Domino, TALL, tileName } from "./Dom
 import { useDrag } from "./drag";
 import { useHand, useSliding } from "./hand";
 import { type Layout, fitLine, layoutFor } from "./layout";
-import { NOTICE, lastPlayed, useSayings } from "./sayings";
+import { lastPlayed, sayingsOf } from "./sayings";
 import { useTip } from "./tips";
 
 interface TableProps {
@@ -53,7 +53,7 @@ export function Table({ view, code, send, online, menu, onSeeScores }: TableProp
     if (!picked) setTapped(null);
   }, [view]);
   const drawn = useDrawn(view, setTapped);
-  const sayings = useSayings(view);
+  const sayings = sayingsOf(view);
   const last = lastPlayed(view.events);
   /** The line whose hidden tiles are showing. */
   const [open, setOpen] = useState<number | null>(null);
@@ -64,11 +64,12 @@ export function Table({ view, code, send, online, menu, onSeeScores }: TableProp
   useLayoutEffect(() => {
     lines.current!.scrollTop = lines.current!.scrollHeight;
   }, [myTurn, area]);
+  const names = layout.dense ? "dense" : layout.low ? "low" : layout.small ? "above" : "";
   // Your line is at the bottom, and the others are above it in turn order.
   const order = view.players.map((_, i) => (view.seat + 1 + i) % view.players.length);
 
   return (
-    <div className={`table ${layout.small ? "small" : ""} ${layout.dense ? "dense" : ""}`}>
+    <div className={`table ${layout.small ? "small" : ""} ${names}`}>
       <header>
         <span className="round">
           Round {view.round} of {view.rounds}
@@ -187,8 +188,9 @@ function titleFor({ players, turn, seat }: View): string {
 }
 
 /**
- * The tiles you just drew, or were made to draw, for 5 seconds. A tile you can play is picked
- * for you instead. The view doesn't say which tiles are new, so this compares your last two hands.
+ * The tiles you just drew, or were made to draw, until your next turn. A tile you can play is
+ * picked for you instead. The view doesn't say which tiles are new, so this compares your last two
+ * hands.
  */
 function useDrawn(view: View, pick: (tile: Tile | null) => void): Tile[] {
   const before = useRef(view);
@@ -204,18 +206,13 @@ function useDrawn(view: View, pick: (tile: Tile | null) => void): Tile[] {
           event.seat === view.seat &&
           (event.type === "drew" || (event.type === "calledOut" && event.right)),
       );
+    if (view.turn === view.seat) setDrawn([]);
     if (!iDrew) return;
     const added = view.hand.filter(({ tile }) => !hand.some((other) => same(tile, other.tile)));
     const playable = added.find(({ lines }) => lines.length > 0);
     if (playable) pick(playable.tile);
     else setDrawn(added.map(({ tile }) => tile));
   }, [view]);
-
-  useEffect(() => {
-    if (drawn.length === 0) return;
-    const timer = setTimeout(() => setDrawn([]), NOTICE);
-    return () => clearTimeout(timer);
-  }, [drawn]);
   return drawn;
 }
 
@@ -266,9 +263,13 @@ function Line(props: LineProps) {
 
   return (
     <section
-      className={`line ${view.turn === seat ? "turn" : ""} ${picked && !fits ? "dim" : ""} ${props.under ? "under" : ""}`}
+      className={`line ${view.turn === seat ? "turn" : ""} ${picked ? (fits ? "fits" : "dim") : ""} ${props.under ? "under" : ""}`}
       data-line={seat}
       aria-label={seat === view.seat ? "Your line" : `${player.name}’s line`}
+      // A tap anywhere on it plays the tile you picked, unless it's on another button.
+      onClick={(event) => {
+        if (fits && !(event.target as Element).closest("button")) play();
+      }}
     >
       <div className="who">
         <strong>

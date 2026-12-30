@@ -6,10 +6,12 @@ import { Home } from "./Home";
 import { Arrival, Join } from "./Join";
 import { Menu, type MenuItem } from "./Menu";
 import { type Reading, ReadingPage } from "./Reading";
-import { NOTICE } from "./sayings";
 import { FinalScores, MenuScores, RoundScores } from "./Scores";
 import { Table } from "./Table";
 import { WaitingRoom } from "./WaitingRoom";
+
+/** How long an error stays, in milliseconds. */
+const NOTICE = 5_000;
 
 export function App() {
   const [path, go] = usePath();

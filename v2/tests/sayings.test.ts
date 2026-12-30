@@ -1,17 +1,16 @@
 import { expect, test } from "vitest";
 import type { GameEvent } from "../src/game/game";
 import { viewFor } from "../src/game/view";
-import { NOTICE, lastPlayed, sayingsAt } from "../src/client/sayings";
+import { lastPlayed, sayingsOf } from "../src/client/sayings";
 import { table } from "./helpers";
 
 // What each player's line says, and when it goes away (§8). Ari, Reece, and Ana are playing.
 
 const played = (seat: number, line = seat): GameEvent => ({ type: "played", seat, tile: [9, 1], line });
 
-/** What the lines say at a time, with each event a second after the one before. */
-function said(events: GameEvent[], now = events.length * 1_000) {
+function said(events: GameEvent[]) {
   const view = viewFor(table({ hands: [[[1, 0]], [[2, 0]], [[3, 0]]] }), 0);
-  return sayingsAt({ ...view, events }, events.map((_, i) => i * 1_000), now);
+  return sayingsOf({ ...view, events });
 }
 
 test("what each event says, and on whose line", () => {
@@ -41,20 +40,17 @@ test("you aren't walking, and other people see your name instead", () => {
   const view = viewFor(table({ hands: [[[1, 0]], [[2, 0]]] }), 0);
   view.players[0].name = "You";
   const events: GameEvent[] = [{ type: "calledOut", seat: 0, by: 1, right: false, drew: 0 }];
-  expect(sayingsAt({ ...view, events }, [0], 0)).toEqual([null, "You aren’t walking"]);
+  expect(sayingsOf({ ...view, events })).toEqual([null, "You aren’t walking"]);
 });
 
-test("it stays until the next player moves, and for at least 5 seconds", () => {
+test("it stays until that player moves again, whatever anyone else does", () => {
   const passed: GameEvent = { type: "passed", seat: 0 };
-  expect(said([passed], NOTICE * 100)[0]).toBe("Passed");
-  expect(said([passed, played(1)], NOTICE - 1)[0]).toBe("Passed");
-  expect(said([passed, played(1)], NOTICE)[0]).toBe(null);
-  // Something that isn't a move doesn't count.
-  expect(said([passed, { type: "saidWalking", seat: 1 }], NOTICE)[0]).toBe("Passed");
-});
-
-test("a player's next move replaces what they said", () => {
-  expect(said([{ type: "tookBack", seat: 0 }, played(0)], 0)[0]).toBe(null);
+  expect(said([passed])[0]).toBe("Passed");
+  expect(said([passed, played(1), { type: "saidWalking", seat: 1 }, played(2)])).toEqual(["Passed", "Walking!", null]);
+  expect(said([passed, played(1), played(2), played(0)])[0]).toBe(null);
+  expect(said([{ type: "tookBack", seat: 0 }, played(0)])[0]).toBe(null);
+  // Drawing is a move, too.
+  expect(said([passed, { type: "drew", seat: 0 }])[0]).toBe(null);
 });
 
 test("the last tile played is outlined, and after a take-back, the one before it", () => {
