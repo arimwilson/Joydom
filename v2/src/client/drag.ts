@@ -189,6 +189,7 @@ function scrollNear(lines: HTMLElement, { y }: Point) {
     else if (y > bottom - EDGE) area.scrollTop += SPEED;
   };
   const { top, bottom } = lines.getBoundingClientRect();
-  if (y > top && y < bottom) scroll(lines, top, bottom);
+  // Below them is your hand, where you may only be moving tiles around.
+  if (y < bottom) scroll(lines, top, bottom);
   scroll(document.scrollingElement!, 0, innerHeight);
 }

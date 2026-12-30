@@ -25,7 +25,7 @@ phones, tablets, and desktops.
 
 **Left out for now** (all in [todo.md](../process/todo.md))
 
-- Reactions, avatars, computer personalities, and computers calling people out.
+- Computer personalities, and computers calling people out.
 - Themes, music, sound effects, and the pinwheel layout.
 
 ## 2. Decisions
@@ -120,10 +120,11 @@ text, for tests and debugging. It shows every hand, so it's never sent to a play
 - **From the browser:** hello, join, come back (as a disconnected player), take over
   (a computer), set name, add computer, remove, move seat, set length, start, play,
   draw, pass, take back, walking, call out, let the computer play, next round,
-  play again, leave. A message that isn't one of these, or has the wrong shape,
+  play again, leave, react. A message that isn't one of these, or has the wrong shape,
   closes the connection.
 - **From the server:** the whole screen to show, which at the table is your view. The
-  answer to your own message also says why it was refused, or that it wasn't.
+  answer to your own message also says why it was refused, or that it wasn't. Reactions
+  come by themselves, because they aren't saved ([reactions.md](reactions.md)).
 
 ### Timers
 
@@ -264,8 +265,8 @@ show.
   left, whose turn it is, scores, who is connected, and recent events. An event
   names a tile only if it was played. A draw is just "Reece drew". Everyone knows which
   double the round aimed for, but which one starts it is hidden until it's played.
-- **What only you get:** your tiles, which lines each of them fits, and whether
-  you're walking.
+- **What only you get:** your tiles, which lines each of them fits, whether you're
+  walking, and an offer to react when someone opens or blocks your line.
 - **What nobody gets:** other hands, the order of the bone pile, and whether
   someone else forgot to say "Walking".
 - **People without a seat** get the names and which seats are free. They don't
@@ -284,7 +285,8 @@ game, tiles included.
 
 ## 6. Sitting down, dropping out, and coming back
 
-**Joining.** Before the game starts, you type a name and take a seat, up to 8.
+**Joining.** Before the game starts, you type a name, pick an avatar
+([reactions.md](reactions.md)), and take a seat, up to 8.
 Names are up to 20 characters, and no two in a game can match. The host can add
 computers, remove anyone, reorder seats, and pick the length. Starting takes at
 least two players. People sit in the order they joined unless the host moves them.
@@ -416,6 +418,9 @@ nobody holds a double to start with (R2). The strip above your hand explains tha
 - "See scores" is each person's own button, so they can look for as long as they
   like. If the host starts the next round first, everyone goes to it.
 
+**Reactions** have a bar of their own above your hand, and everyone's avatar is beside their
+name. [reactions.md](reactions.md) covers both.
+
 **Your hand**
 
 - When it's your turn, the title turns yellow, the tiles you can play stand up, and the
@@ -464,9 +469,6 @@ None of this is built now. The design only has to avoid blocking it.
 
 | Later | What makes it possible |
 | --- | --- |
-| Reactions and emoji storms | One more message type on the same live connection, passed to everyone and not saved |
-| Reactions offered at big moments | The game already records events. An offer meant for one person goes only in their view |
-| Avatars | One more field per seat, unique in the same way as names |
 | Personalities | The computer is one function from a view to a move. Each personality is another one |
 | Computers calling out | The same call-out action, on a timer |
 | Themes | Colors in CSS variables, and one component that draws every tile |

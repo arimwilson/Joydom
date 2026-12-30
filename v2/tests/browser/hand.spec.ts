@@ -186,6 +186,7 @@ test.describe("on a phone", () => {
     await fingers.down(from);
     await fingers.move(from, { x: 200, y: 60 });
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect.poll(() => page.locator("main").evaluate((e) => e.scrollTop)).toBe(0);
     await fingers.move({ x: 200, y: 60 }, await under(page, line(page, 1)));
     await fingers.up();
     await expect.poll(() => plays(sent)).toEqual([{ type: "play", tile: [6, 2], line: 1 }]);

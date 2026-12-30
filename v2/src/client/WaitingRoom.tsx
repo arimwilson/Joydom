@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import { MAX_SEATS, type Message, type WaitingRoomScreen, YOU } from "../server/messages";
 import { useWindowSize } from "./browser";
 import type { Send } from "./connection";
-import { CloseIcon, DownIcon, PlusIcon, SeatPips, UpIcon } from "./Domino";
+import { CloseIcon, DownIcon, PlusIcon, UpIcon } from "./Domino";
 import { Arrival, NameForm, SeatName } from "./Join";
 import { Logo } from "./Logo";
 
@@ -19,7 +19,7 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
   const wide = useWindowSize().width >= 860;
   const [copied, setCopied] = useState(false);
   const [naming, setNaming] = useState(false);
-  const [name, setName] = useState("");
+  const [you, setYou] = useState({ name: "", avatar: seats[seat].avatar });
   const isHost = seats[seat].host;
   const host = seats.find((each) => each.host)?.name;
   const unnamed = seats[seat].name === YOU;
@@ -41,13 +41,13 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
     return (
       <Arrival headline="Who’s inviting?">
         <NameForm
-          name={name}
-          onName={setName}
-          seat={seat}
+          you={you}
+          taken={seats.filter((_, i) => i !== seat).map(({ avatar }) => avatar)}
+          onChange={setYou}
           button={shareLabel}
           onSubmit={() => {
-            send({ type: "setName", name });
-            if (name.trim()) share();
+            send({ type: "setName", ...you });
+            if (you.name.trim()) share();
           }}
         />
       </Arrival>
@@ -72,7 +72,6 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
         const isLast = i === seats.length - 1;
         return (
           <li key={name} className="row">
-            <SeatPips seat={i} />
             <SeatName seat={each} />
             {i === seat && !isHost && <span className="note">you</span>}
             {each.offline && <span className="note">offline</span>}

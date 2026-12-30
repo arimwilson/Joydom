@@ -12,6 +12,8 @@ export const times = {
   /** "Let the computer play" appears. */
   offerComputer: 1 * minute,
   hostingPasses: 1 * minute,
+  /** Reactions that one person sends faster than this are ignored. */
+  betweenReactions: 180,
   /** The game is deleted, counting from the last thing anyone did. */
   deleted: 7 * 24 * 60 * minute,
 };

@@ -92,8 +92,11 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
   Joyce's world and the two themes: a ginger ale can, an ice cream bar, a pelican,
   a nutcracker. Only one of each per game.
 - Avatars have happy, sad, and shocked faces that match your reactions.
-- One tap sends a reaction to the whole table, at any time. There are about eight:
+- You can react at any time, and the whole table sees it. There are about eight reactions:
   joy, sadness, laughter, shock, sneaky grin, sympathy, applause, and hurry up.
+- One tap opens and closes the reactions, so that each person can decide how much room to
+  give the board. While they're open, each reaction is one tap. They start closed on phones
+  and tablets, and the game remembers how you left them.
 - When a play opens or blocks your line, the game privately offers you a fitting
   reaction. Show it, hide it, or bluff. The game never tells anyone else that you
   were affected, because that would give away your tiles.
@@ -102,6 +105,8 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
   - Someone sheds 25 points or more in one turn, like double 9 and 9-8.
   - Someone is caught not saying "Walking", or gets away with it.
   - Someone goes out.
+- An offered reaction waits until you use it or close it. If your reactions are closed, it's
+  clear that there's something to tap.
 - When people pile on, it becomes an emoji storm. Storms come only from real taps
   and computer players' reactions, grow as more players join in, and never hold up
   the next turn.
