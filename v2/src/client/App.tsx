@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { View } from "../game/view";
-import { keys, savedName, savedOrder, usePath } from "./browser";
+import { keys, savedName, usePath } from "./browser";
 import { type Send, useGame } from "./connection";
 import { Home } from "./Home";
 import { Arrival, Join } from "./Join";
@@ -104,11 +104,6 @@ function GameScreen({ screen, online, send, code, onHome, onCreate, onRead }: Ga
   useEffect(() => {
     if (removed) onHome();
   }, [removed]);
-  // The next game at this link starts with a sorted hand.
-  const waiting = screen?.type === "waitingRoom";
-  useEffect(() => {
-    if (waiting) savedOrder.forget(code);
-  }, [waiting]);
 
   const leave = () => {
     send({ type: "leave" });

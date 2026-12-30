@@ -76,8 +76,9 @@ The server always sends your hand sorted. The browser puts it in your order.
 - When you first move one, the browser saves the order of every tile you've had this
   round, including ones you've played. That's how a tile you take back finds its place.
 - A tile that isn't in the saved order goes at the right end, and is added to it.
-- It's saved with the game's code and the round, so it survives a refresh. A new round
-  starts sorted. So does a new game at the same link.
+- It's saved with the game's code, so it survives a refresh. It counts only while you still
+  have, or have played, every tile in it. So a new round starts sorted, and so does a new
+  game at the same link.
 
 ## 5. Tips
 

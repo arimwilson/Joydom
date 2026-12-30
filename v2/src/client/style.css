@@ -340,7 +340,8 @@ input {
   border-top: 1.5px solid var(--tile-side);
 }
 .menu-items button:focus-visible,
-.line button:focus-visible {
+.line button:focus-visible,
+.tip button:focus-visible {
   outline-color: var(--ink);
 }
 .menu-items button:focus-visible {

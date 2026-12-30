@@ -41,11 +41,17 @@ function hadThisRound({ hand, events, seat }: View): string[] {
   return withNew(hand, played).sort().reverse();
 }
 
+/** A saved order, if it's from this round. Every tile in it is still in your hand, or you played it. */
+export function ifThisRound(order: Order, view: View): Order {
+  const had = hadThisRound(view);
+  return order?.every((name) => had.includes(name)) ? order : null;
+}
+
 /** Your hand in your order, and how to move a tile. It has to start over every round. */
 export function useHand(view: View, code: string) {
-  const [order, setOrder] = useState<Order>(() => savedOrder.get(code, view.round));
+  const [order, setOrder] = useState<Order>(() => ifThisRound(savedOrder.get(code), view));
   const change = (next: string[]) => {
-    savedOrder.set(code, view.round, next);
+    savedOrder.set(code, next);
     setOrder(next);
   };
   useEffect(() => {
