@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { type Tile, isDouble } from "../game/game";
 
-// Every tile is drawn here, so a theme can restyle them in one place. A half is 100 by 100.
+// Every tile is drawn here, and style.css has its colors and outlines, so a theme can restyle
+// them in one place. A half is 100 by 100.
 
 const [near, mid, far] = [26, 50, 74];
 const two = [[near, near], [far, far]];
@@ -43,19 +44,22 @@ interface PipsProps {
   upright?: boolean;
 }
 
+/**
+ * What you see of a tile's side: the shape it would leave if you slid it 13 to the right and 18
+ * down. The part to the right isn't in the tile's width, so the next tile in a line covers it.
+ */
+const sideOf = (width: number, height: number) =>
+  `M17 4H${width - 17}a13 13 0 0 1 10.5 5.4l13 18a13 13 0 0 1 2.5 7.6V${height + 1}` +
+  "a13 13 0 0 1-13 13H30a13 13 0 0 1-10.5-5.4l-13-18a13 13 0 0 1-2.5-7.6V17a13 13 0 0 1 13-13Z";
+
 /** A tile without its svg element, for drawings with several tiles. */
 export function DominoShape({ tile: [a, b], upright }: { tile: Tile; upright: boolean }) {
   const [width, height] = upright ? [100, 200] : [200, 100];
   return (
     <>
-      <rect width={width} height={height + 9} rx="17" fill="var(--tile-side)" />
-      <rect width={width} height={height} rx="17" fill="var(--tile)" />
-      <path
-        d={upright ? "M16 100H84" : "M100 16V84"}
-        stroke="var(--tile-bar)"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
+      <path className="side" d={sideOf(width, height)} />
+      <rect className="front" x="4.5" y="4.5" width={width - 9} height={height - 9} rx="13" />
+      <path className="bar" d={upright ? "M18 100H82" : "M100 18V82"} />
       <Pips count={a} upright={upright} />
       <Pips count={b} upright={upright} x={upright ? 0 : 100} y={upright ? 100 : 0} />
     </>
@@ -63,7 +67,7 @@ export function DominoShape({ tile: [a, b], upright }: { tile: Tile; upright: bo
 }
 
 /** How tall a tile is, for each pixel of its short side. The extra is its side, seen from above. */
-export const TALL = 2.09;
+export const TALL = 2.18;
 
 interface DominoProps {
   /** The first number is on the left, or at the top if it's upright. */
@@ -72,33 +76,39 @@ interface DominoProps {
   size: number;
   /** On a line, only doubles stand up. */
   upright?: boolean;
+  /** Whether it's the last tile played, which gets a star. */
+  last?: boolean;
 }
 
-export function Domino({ tile, size, upright = isDouble(tile) }: DominoProps) {
-  const [width, height] = upright ? [100, 209] : [200, 109];
+export function Domino({ tile, size, upright = isDouble(tile), last }: DominoProps) {
+  const [width, height] = upright ? [100, 218] : [200, 118];
   return (
     <svg
-      className="domino"
+      className={last ? "domino last" : "domino"}
       width={(width * size) / 100}
       height={(height * size) / 100}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={tileName(tile)}
+      aria-label={tileName(tile) + (last ? ", the last tile played" : "")}
     >
       <DominoShape tile={tile} upright={upright} />
+      {last && <path className="star" d={star} transform={`translate(${width + 2} -2)`} />}
     </svg>
   );
 }
 
+const star =
+  "M21 0L33 14 15 15 14 33 0 21-14 33-15 15-33 14-21 0-33-14-15-15-14-33 0-21 14-33 15-15 33-14Z";
+
 /** "9-7", whichever way around it is. */
 export const tileName = ([a, b]: Tile) => `${Math.max(a, b)}-${Math.min(a, b)}`;
 
-/** A row with the look of a tile: pips for the seat number, then whoever's in it. */
+/** Half a tile at the start of a row, with pips for the seat number. */
 export function SeatPips({ seat }: { seat: number }) {
   return (
     <svg className="seat-pips" viewBox="0 0 100 100" aria-hidden="true">
       <Pips count={seat + 1} />
-      <path d="M98 16V84" stroke="var(--tile-bar)" strokeWidth="4" strokeLinecap="round" />
+      <path className="bar" d="M97 18V82" />
     </svg>
   );
 }

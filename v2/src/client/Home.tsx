@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { type Tile, isDouble } from "../game/game";
 import { DominoShape } from "./Domino";
+import { Logo } from "./Logo";
 import type { Reading } from "./Reading";
 
 const train: Tile[] = [
@@ -17,9 +18,7 @@ export function Home({ onCreate, onPlayComputer, onRead }: HomeProps) {
   return (
     <div className="home">
       <h1>
-        Joyce
-        <br />
-        Dominoes
+        <Logo />
       </h1>
       <div className="train">
         {train.map((tile, i) => {
@@ -27,7 +26,7 @@ export function Home({ onCreate, onPlayComputer, onRead }: HomeProps) {
           return (
             <svg
               key={i}
-              viewBox={upright ? "0 0 100 209" : "0 0 200 109"}
+              viewBox={upright ? "0 0 100 218" : "0 0 200 118"}
               className={upright ? "upright" : ""}
               style={{ "--order": i } as CSSProperties}
               aria-hidden="true"
@@ -37,11 +36,11 @@ export function Home({ onCreate, onPlayComputer, onRead }: HomeProps) {
           );
         })}
       </div>
-      <div className="choices">
-        <button type="button" className="gold big" onClick={onCreate}>
+      <div className="choices tray">
+        <button type="button" className="go big" onClick={onCreate}>
           Create a game
         </button>
-        <button type="button" className="outlined big bright" onClick={onPlayComputer}>
+        <button type="button" className="plain big" onClick={onPlayComputer}>
           Play the computer
         </button>
         <div className="links">

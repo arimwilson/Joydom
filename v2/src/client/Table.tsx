@@ -45,7 +45,7 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
         <span className="round">
           Round {view.round} of {view.rounds}
         </span>
-        <span className="quiet">
+        <span>
           {view.bones || "No"} {view.bones === 1 ? "bone" : "bones"} left
         </span>
         {menu}
@@ -67,7 +67,7 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
           />
         ))}
       </main>
-      <footer className={`${myTurn ? "my-turn" : ""} ${online ? "" : "away"}`}>
+      <footer className={`tray ${myTurn ? "my-turn" : ""} ${online ? "" : "away"}`}>
         <h1 aria-live="polite" className={/\S{10}/.test(title) ? "long" : ""}>
           {title}
         </h1>
@@ -93,28 +93,32 @@ export function Table({ view, send, online, menu, onSeeScores }: TableProps) {
         </div>
         <div className="actions">
           {view.canSayWalking && (
-            <button type="button" className="outlined" onClick={() => send({ type: "sayWalking" })}>
+            <button
+              type="button"
+              className="plain walking"
+              onClick={() => send({ type: "sayWalking" })}
+            >
               Walking
             </button>
           )}
           {view.canTakeBack && (
-            <button type="button" className="outlined" onClick={() => send({ type: "takeBack" })}>
+            <button type="button" className="plain" onClick={() => send({ type: "takeBack" })}>
               <BackIcon />
               Take back
             </button>
           )}
           {view.canDraw && (
-            <button type="button" className="gold" onClick={() => send({ type: "draw" })}>
+            <button type="button" className="go" onClick={() => send({ type: "draw" })}>
               Draw
             </button>
           )}
           {view.canPass && (
-            <button type="button" className="gold" onClick={() => send({ type: "pass" })}>
+            <button type="button" className="go" onClick={() => send({ type: "pass" })}>
               Pass
             </button>
           )}
           {view.result && (
-            <button type="button" className="gold" onClick={onSeeScores}>
+            <button type="button" className="go" onClick={onSeeScores}>
               See scores
             </button>
           )}
@@ -198,9 +202,9 @@ function Line(props: LineProps) {
   const canCallOut = player.canCallOut && !ghost;
 
   // The most that can come after the tiles. These widths match style.css.
-  const said = [saying ? 112 : 0, canCallOut ? 100 : 0, player.canCover ? 124 : 0];
+  const said = [saying ? 112 : 0, canCallOut ? 100 : 0, player.canCover ? 132 : 0];
   const extra =
-    (ghost ? (isDouble(ghost) ? 1 : 2) * lineTile + 14 : 0) +
+    (ghost ? Math.max(47, (isDouble(ghost) ? 1 : 2) * lineTile + 14) : 0) +
     (player.penny ? lineTile + 8 : 0) +
     (layout.dense ? Math.max(...said) : said[0] + said[1] + said[2]);
   const { size, hidden } = fitLine(player.line, layout.room, lineTile, extra, open);
@@ -210,24 +214,24 @@ function Line(props: LineProps) {
 
   return (
     <section
-      className={`line ${picked && !fits ? "dim" : ""}`}
+      className={`line ${view.turn === seat ? "turn" : ""} ${picked && !fits ? "dim" : ""}`}
       aria-label={seat === view.seat ? "Your line" : `${player.name}’s line`}
     >
       <div className="who">
         <strong>
-          <span className={view.turn === seat ? "turn" : ""}>{player.name}</span>
+          <span>{player.name}</span>
         </strong>
         {player.computer && <ComputerMark />}
-        {player.offline && <span className="offline quiet">offline</span>}
+        {player.offline && <span className="offline">offline</span>}
         <span
           className="tiles-left"
           role="img"
           aria-label={`${player.tiles} ${player.tiles === 1 ? "tile" : "tiles"} left`}
         >
-          {Array.from({ length: Math.min(player.tiles, layout.dense ? 1 : 12) }, (_, i) => (
-            <i key={i} />
-          ))}
-          <b>{player.tiles}</b>
+          <b>
+            {player.tiles}
+            {layout.dense ? <i /> : player.tiles === 1 ? " tile" : " tiles"}
+          </b>
         </span>
       </div>
       <div
@@ -251,7 +255,7 @@ function Line(props: LineProps) {
         {(hidden > 0 || open) && (
           <button
             type="button"
-            className="more quiet"
+            className="more"
             aria-label={open ? "Show fewer tiles" : `Show ${hidden} more tiles`}
             onClick={onOpen}
           >
@@ -259,11 +263,8 @@ function Line(props: LineProps) {
           </button>
         )}
         {shown.map((tile, i) => (
-          <span
-            key={tileName(tile)}
-            className={props.isLast && i === shown.length - 1 ? "laid last" : "laid"}
-          >
-            <Domino tile={tile} size={size} />
+          <span key={tileName(tile)} className="laid">
+            <Domino tile={tile} size={size} last={props.isLast && i === shown.length - 1} />
           </span>
         ))}
         {ghost && (
@@ -280,7 +281,7 @@ function Line(props: LineProps) {
           {canCallOut && (
             <button
               type="button"
-              className="outlined"
+              className="plain"
               aria-label={`Call out ${player.name} for not saying Walking`}
               onClick={() => send({ type: "callOut", seat })}
             >
@@ -290,7 +291,7 @@ function Line(props: LineProps) {
           {player.canCover && (
             <button
               type="button"
-              className="gold"
+              className="go"
               onClick={() => send({ type: "letComputerPlay", seat })}
             >
               Let the
@@ -329,10 +330,9 @@ const Penny = ({ size }: { size: number }) => (
     role="img"
     aria-label="Penny: anyone can play here"
   >
-    <circle cx="20" cy="21.5" r="18.5" fill="#7a3b17" />
-    <circle cx="20" cy="19" r="18.5" fill="#d98249" />
-    <circle cx="20" cy="19" r="14.5" fill="none" stroke="#a85a2a" strokeWidth="1.6" />
-    <text x="20" y="25.5" textAnchor="middle" fontSize="18" fontWeight="700" fill="#3a1a08">
+    <circle cx="20" cy="22" r="16.5" fill="#8c3d10" stroke="var(--ink)" strokeWidth="3" />
+    <circle cx="20" cy="18" r="16.5" fill="#f08a4b" stroke="var(--ink)" strokeWidth="3" />
+    <text x="20" y="24.5" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--ink)">
       1¢
     </text>
   </svg>

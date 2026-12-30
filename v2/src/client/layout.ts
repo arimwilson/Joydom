@@ -38,13 +38,14 @@ export function layoutFor(width: number, height: number, tiles: number, lines: n
   const rows = Math.ceil(count / Math.max(1, Math.floor((handWidth + gap) / (handTile + gap))));
   const hand = rows * handTile * TALL + (rows - 1) * gap;
 
-  const top = small && !medium ? 52 : 64;
-  const bottom = 4 + hand + (small ? 70 + (medium ? 24 : 18) : 52);
-  const each = (height - top - bottom) / lines - (dense ? 7 : small ? 33 : 8);
-  const least = dense ? 15 : short ? 16 : 20;
+  // These heights and widths match style.css.
+  const top = small && !medium ? 46 : 56;
+  const bottom = hand + (small ? 64 + (medium ? 22 : 14) : 44);
+  const each = (height - top - bottom - 9) / lines - (dense ? 7 : small ? 32 : 13);
+  const least = small ? 15 : 20;
   const most = small ? (medium ? 44 : 30) : large ? 64 : 50;
   const lineTile = Math.max(least, Math.min(most, Math.floor(each / TALL)));
-  const room = width - (dense ? 116 : small ? 24 : 264);
+  const room = width - (dense ? 120 : small ? 31 : 279);
   return { small, dense, handTile, lineTile, room };
 }
 

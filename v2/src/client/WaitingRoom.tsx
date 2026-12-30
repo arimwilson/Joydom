@@ -4,6 +4,7 @@ import { useWindowSize } from "./browser";
 import type { Send } from "./connection";
 import { CloseIcon, DownIcon, PlusIcon, SeatPips, UpIcon } from "./Domino";
 import { Arrival, NameForm, SeatName } from "./Join";
+import { Logo } from "./Logo";
 
 interface WaitingRoomProps {
   screen: WaitingRoomScreen;
@@ -113,7 +114,7 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
       </div>
       <button
         type="button"
-        className="gold big"
+        className="go big"
         disabled={seats.length < 2}
         onClick={() => send({ type: "start" })}
       >
@@ -123,7 +124,7 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
   ) : (
     <div className="waiting" role="status">
       <strong>Waiting for {host} to start</strong>
-      <span className="quiet">{lengths[length]}</span>
+      <span>{lengths[length]}</span>
     </div>
   );
 
@@ -132,21 +133,19 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
       <div className="waiting-room wide">
         <div className="about">
           <h1>
-            Joyce
-            <br />
-            Dominoes
+            <Logo />
           </h1>
           <div className="setup">
             <div className="link">
               <span>{location.host + location.pathname}</span>
-              <button type="button" onClick={startSharing}>
+              <button type="button" className="plain" onClick={startSharing}>
                 {shareLabel}
               </button>
             </div>
             {start}
           </div>
         </div>
-        <div className="people">
+        <div className="people tray beside">
           {menu}
           {list}
           {addComputer}
@@ -157,15 +156,17 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
   return (
     <div className="waiting-room">
       <header>
-        <h1>Joyce Dominoes</h1>
+        <h1>
+          <Logo />
+        </h1>
         {menu}
       </header>
-      <button type="button" className="outlined bright share" onClick={startSharing}>
+      <button type="button" className="plain big" onClick={startSharing}>
         {shareLabel}
       </button>
       {list}
       {addComputer}
-      <div className="setup">{start}</div>
+      <div className="setup tray">{start}</div>
     </div>
   );
 }

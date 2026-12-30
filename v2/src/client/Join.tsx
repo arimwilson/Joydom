@@ -3,17 +3,18 @@ import { type JoinScreen, MAX_NAME, MAX_SEATS, type SeatInfo } from "../server/m
 import { savedName } from "./browser";
 import type { Send } from "./connection";
 import { ComputerMark, SeatPips } from "./Domino";
+import { Logo } from "./Logo";
 
 /** A headline on one side, and what to do on the other. */
 export function Arrival({ headline, children }: { headline: string; children: ReactNode }) {
   return (
     <div className="arrival">
       <div className="headline">
-        <span>Joyce Dominoes</span>
+        <Logo />
         {/* So that "Player 1" never splits in two */}
         <h1>{headline.replace(/ (?=\d)/g, "\u00a0")}</h1>
       </div>
-      <div className="panel">{children}</div>
+      <div className="panel tray beside">{children}</div>
     </div>
   );
 }
@@ -172,7 +173,7 @@ export function NameForm({ button, onSubmit, ...box }: NameFormProps) {
   return (
     <form onSubmit={submit}>
       <NameBox {...box} />
-      <button type="submit" className="gold big">
+      <button type="submit" className="go big">
         {button}
       </button>
     </form>

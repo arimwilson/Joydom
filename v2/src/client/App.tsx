@@ -120,7 +120,7 @@ function GameScreen({ screen, online, send, onHome, onCreate, onRead }: GameScre
       return (
         <Arrival headline="No game here">
           <p>{screen.oldVersion ? "This game is from an older version." : "The link is wrong."}</p>
-          <button type="button" className="gold big" onClick={onCreate}>
+          <button type="button" className="go big" onClick={onCreate}>
             Create a game
           </button>
         </Arrival>
