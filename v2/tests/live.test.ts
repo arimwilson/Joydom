@@ -335,7 +335,7 @@ test("names", async () => {
   const other = await open(ari.code, "Other");
   expect(await other.refusal({ type: "join", name: "  " })).toBe("Type your name first");
   expect(await other.refusal({ type: "join", name: "a".repeat(21) })).toMatch("up to 20");
-  for (const name of ["ari", "ARI ", "A\u200bri", "Ari\ufe0f", "Ari\u3164", "Ａｒｉ", "you"]) {
+  for (const name of ["ari", "ARI ", "A\u200bri", "Ari\ufe0f", "Ari\u3164", "Ａｒｉ", "you", "player 1"]) {
     expect(await other.refusal({ type: "join", name })).toMatch("Try another name");
   }
   expect(await ari.refusal({ type: "start" })).toBe("You need at least two players");
@@ -402,6 +402,27 @@ test("a one-tap game starts right away", async () => {
     ["Computer 2", true, false],
     ["Computer 3", true, false],
   ]);
+  // Anyone else who opens the address sees "Player 1", and you still see "You".
+  const sam = await open(code, "Sam");
+  expect(sam.door.seats[0]).toMatchObject({ name: "Player 1", host: true });
+  await sam.does({ type: "takeOver", seat: "Computer 1", name: "Sam" });
+  expect(sam.view.players.map(({ name }) => name)).toEqual([
+    "Player 1",
+    "Sam",
+    "Computer 2",
+    "Computer 3",
+  ]);
+  await you.until(() => you.view.players[1].name === "Sam");
+  expect(you.view.players[0].name).toBe("You");
+  sam.send({ type: "leave" });
+  await you.until(() => you.view.players[1].offline);
+  while (!you.view.players[1].computer) {
+    if (you.view.result) await nextRound([you]);
+    if (you.view.players[1].canCover) await you.does({ type: "letComputerPlay", seat: 1 });
+    else if (you.myTurn) await you.does(chooseMove(you.view));
+    else await you.until(() => you.myTurn || you.view.players[1].canCover || you.view.result);
+  }
+
   while (!you.view.result) {
     // Computers always say "Walking", so calling one out is never right.
     const suspect = you.view.players.findIndex(({ canCallOut }) => canCallOut);
@@ -415,6 +436,7 @@ test("a one-tap game starts right away", async () => {
     await playRound([you]);
   }
   await you.does({ type: "playAgain" });
+  expect(you.room.seats[0].name).toBe("You");
   expect(await you.refusal({ type: "setName", name: "Computer 2" })).toMatch("Try another name");
   await you.does({ type: "setName", name: "Ari" });
   expect(you.room.seats[0].name).toBe("Ari");

@@ -1,13 +1,13 @@
 import type { Tile } from "../game/game";
 import type { View } from "../game/view";
-import { NO_NAME } from "../server/messages";
+import { YOU } from "../server/messages";
 import type { Send } from "./connection";
 import { ComputerMark, Domino, DominoShape } from "./Domino";
 
 /** "Reece wins", "Reece and Ari win", or "You win". */
 function winLine(view: View, seats: number[]): string {
   const names = seats.map((seat) => view.players[seat].name);
-  const verb = names.length > 1 || names[0] === NO_NAME ? "win" : "wins";
+  const verb = names.length > 1 || names[0] === YOU ? "win" : "wins";
   return `${new Intl.ListFormat("en").format(names)} ${verb}`;
 }
 

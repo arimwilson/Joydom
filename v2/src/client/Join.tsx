@@ -10,7 +10,8 @@ export function Arrival({ headline, children }: { headline: string; children: Re
     <div className="arrival">
       <div className="headline">
         <span>Joyce Dominoes</span>
-        <h1>{headline}</h1>
+        {/* So that "Player 1" never splits in two */}
+        <h1>{headline.replace(/ (?=\d)/g, "\u00a0")}</h1>
       </div>
       <div className="panel">{children}</div>
     </div>

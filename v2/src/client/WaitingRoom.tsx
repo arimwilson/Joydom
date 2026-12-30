@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { MAX_SEATS, type Message, NO_NAME, type WaitingRoomScreen } from "../server/messages";
+import { MAX_SEATS, type Message, type WaitingRoomScreen, YOU } from "../server/messages";
 import { useWindowSize } from "./browser";
 import type { Send } from "./connection";
 import { CloseIcon, DownIcon, PlusIcon, SeatPips, UpIcon } from "./Domino";
@@ -21,7 +21,7 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
   const [name, setName] = useState("");
   const isHost = seats[seat].host;
   const host = seats.find((each) => each.host)?.name;
-  const unnamed = seats[seat].name === NO_NAME;
+  const unnamed = seats[seat].name === YOU;
 
   async function share() {
     // Phones have a share menu. If it's closed without sharing, there's nothing to do.

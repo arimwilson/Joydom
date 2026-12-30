@@ -7,8 +7,9 @@ export type Length = "quick" | "full";
 
 export const MAX_SEATS = 8;
 export const MAX_NAME = 20;
-/** What you're called in a one-tap game until you type a name (§6). */
-export const NO_NAME = "You";
+/** What you're called in a one-tap game until you type a name (§6): to others, and to yourself. */
+export const NO_NAME = "Player 1";
+export const YOU = "You";
 
 export type Message =
   /** The first message on every connection. The key is this browser's, if it has one. */

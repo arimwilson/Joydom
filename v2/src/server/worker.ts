@@ -1,4 +1,4 @@
-import { MAX_NAME, NO_NAME, tidy } from "./messages";
+import { tidy } from "./messages";
 
 export { Game } from "./live-game";
 
@@ -17,7 +17,7 @@ export default {
       return Response.json({ code, key: await exports.Game.getByName(code).create() });
     }
     if (request.method === "POST" && pathname === "/api/one-tap-games") {
-      const name = tidy((await request.text()).slice(0, 100)).slice(0, MAX_NAME) || NO_NAME;
+      const name = tidy((await request.text()).slice(0, 100));
       const code = newCode();
       return Response.json({ code, key: await exports.Game.getByName(code).create(name) });
     }

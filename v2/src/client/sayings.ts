@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameEvent } from "../game/game";
 import type { View } from "../game/view";
+import { YOU } from "../server/messages";
 
 /** Long enough to notice what someone said, or a tile you just drew (§8). */
 export const NOTICE = 5_000;
@@ -25,9 +26,10 @@ function saying(event: GameEvent, players: View["players"]): [seat: number, text
       return [event.seat, "Walking!"];
     case "calledOut": {
       const drew = ["No bones left", "Drew one", "Drew two"][event.drew];
+      const { name } = players[event.seat];
       return event.right
         ? [event.seat, `Caught! ${drew}`]
-        : [event.by, `${players[event.seat].name} isn’t walking`];
+        : [event.by, `${name} ${name === YOU ? "aren’t" : "isn’t"} walking`];
     }
     case "cameBack":
       return [event.seat, "Back on a new device"];

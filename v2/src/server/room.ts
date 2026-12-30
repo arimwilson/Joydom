@@ -20,6 +20,7 @@ import {
   NO_NAME,
   type Screen,
   type SeatInfo,
+  YOU,
 } from "./messages";
 import type { Times } from "./times";
 
@@ -79,10 +80,10 @@ const newSeat = (name: string, key: string | null): Seat => ({
   canCover: false,
 });
 
-/** A game against three computers that has already started. */
+/** A game against three computers that has already started. The name can be empty. */
 export function oneTapRoom(name: string, key: string, now: number, random: Random): Room {
   const room = newRoom(now);
-  room.seats.push({ ...newSeat(name, key), host: true });
+  room.seats.push({ ...newSeat(badName(room, name) ? NO_NAME : name, key), host: true });
   for (let i = 0; i < 3; i++) addComputer(room);
   start(room, now, random);
   return room;
@@ -225,7 +226,7 @@ function badName(room: Room, name: string, key?: string): string | null {
   if (name.length > MAX_NAME) return `Names can be up to ${MAX_NAME} letters`;
   // If you waited, closed the page, and came back some other way, your name is still yours.
   const others = room.waiting.filter((person) => person.here && person.key !== key);
-  const taken = [NO_NAME, ...[...room.seats, ...others].map((person) => person.name)];
+  const taken = [NO_NAME, YOU, ...[...room.seats, ...others].map((person) => person.name)];
   return taken.some((other) => sameName(other, name))
     ? `There's already a ${name}. Try another name.`
     : null;
@@ -408,11 +409,15 @@ export function screenFor(room: Room, key: string): Screen {
       waitingAs: room.waiting.find((person) => person.key === key)?.name ?? null,
     };
   }
+  const unnamed = seats[number].name === NO_NAME;
+  if (unnamed) seats[number].name = YOU;
   if (!room.game) return { type: "waitingRoom", seat: number, seats, length: room.length };
   const sitters = room.seats.map((seat): Sitter => {
     const computer = isComputer(seat);
     const offline = seat.goneSince !== null && !computer;
     return { computer, offline, host: seat.host, canCover: seat.canCover };
   });
-  return { type: "table", view: viewFor(room.game, number, sitters) };
+  const view = viewFor(room.game, number, sitters);
+  if (unnamed) view.players[number].name = YOU;
+  return { type: "table", view };
 }

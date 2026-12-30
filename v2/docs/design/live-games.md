@@ -297,7 +297,8 @@ page while you wait, your name is free for you to use somewhere else.
 **One-tap game.** It creates a Quick game with you and three computers and starts
 right away. You're "You" until you've typed a name, so the scores say "You win". If
 you play again and tap "Share link", you type your name first, so that the people
-you invite know who's inviting. Nobody else can be called "You".
+you invite know who's inviting. Until then, anyone else who opens the address sees you
+as "Player 1". Nobody can pick "You" or "Player 1" as their name.
 
 **Dropping out.** You're disconnected when your browser closes the connection or
 goes silent (§3). "Leave game" does the same thing on purpose. Your seat, tiles,

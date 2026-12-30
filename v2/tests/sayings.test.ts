@@ -37,6 +37,13 @@ test("what each event says, and on whose line", () => {
   for (const [event, lines] of cases) expect(said([event])).toEqual(lines);
 });
 
+test("you aren't walking, and other people see your name instead", () => {
+  const view = viewFor(table({ hands: [[[1, 0]], [[2, 0]]] }), 0);
+  view.players[0].name = "You";
+  const events: GameEvent[] = [{ type: "calledOut", seat: 0, by: 1, right: false, drew: 0 }];
+  expect(sayingsAt({ ...view, events }, [0], 0)).toEqual([null, "You aren’t walking"]);
+});
+
 test("it stays until the next player moves, and for at least 5 seconds", () => {
   const passed: GameEvent = { type: "passed", seat: 0 };
   expect(said([passed], NOTICE * 100)[0]).toBe("Passed");
