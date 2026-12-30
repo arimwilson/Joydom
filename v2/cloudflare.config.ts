@@ -11,9 +11,10 @@ export default defineConfig({
     previewUrls: true,
     assets: {
       notFoundHandling: "single-page-application",
-      runWorkerFirst: ["/api/*"],
+      // The pages, so that the Worker can send http:// to https://
+      runWorkerFirst: ["/", "/g/*", "/api/*"],
     },
-    env: { TIMES: bindings.json(times) },
+    env: { ASSETS: bindings.assets(), TIMES: bindings.json(times) },
     exports: { Game: exports.durableObject({ storage: "sqlite" }) },
   },
 });

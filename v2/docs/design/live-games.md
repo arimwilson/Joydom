@@ -484,16 +484,17 @@ None of this is built now. The design only has to avoid blocking it.
       previewUrls: true,
       assets: {
         notFoundHandling: "single-page-application",
-        runWorkerFirst: ["/api/*"],
+        runWorkerFirst: ["/", "/g/*", "/api/*"],
       },
-      env: { TIMES: bindings.json(times) },
+      env: { ASSETS: bindings.assets(), TIMES: bindings.json(times) },
       exports: { Game: exports.durableObject({ storage: "sqlite" }) },
     },
   });
   ```
 
 - **Address:** `ariwilson.com`'s DNS is already on Cloudflare, so the first deploy
-  creates the DNS record and certificate. `www.ariwilson.com` stays on Vercel.
+  creates the DNS record and certificate. `www.ariwilson.com` stays on Vercel. The Worker
+  sends `http://` to `https://`.
 - **Signing in:** run `npx cf auth login` once on each computer that deploys, with the
   Cloudflare account that has `ariwilson.com`.
 - **Working on it:** `npm run dev` runs everything on a laptop.

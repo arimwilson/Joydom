@@ -498,6 +498,20 @@ test("a code that was never created", async () => {
   expect((await server.getWorker().listDurableObjectIds("Game")).length).toBe(ids.length + 1);
 });
 
+test("http:// goes to https://, except on a laptop", async () => {
+  const at = (address: string) => server.fetch(address, { redirect: "manual" });
+  for (const path of ["/", "/g/abcdefghij", "/g/abcdefghij?from=text"]) {
+    const response = await at(`http://joycedominoes.ariwilson.com${path}`);
+    expect(response.status).toBe(301);
+    expect(response.headers.get("Location")).toBe(`https://joycedominoes.ariwilson.com${path}`);
+    for (const fine of [`https://joycedominoes.ariwilson.com${path}`, new URL(path, url).href]) {
+      const page = await at(fine);
+      expect(page.status).toBe(200);
+      expect(await page.text()).toContain("<title>Joyce Dominoes</title>");
+    }
+  }
+});
+
 test("messages that make no sense", async () => {
   const people = await startGame(["Ari", "Reece"]);
   const [ari, reece] = people;

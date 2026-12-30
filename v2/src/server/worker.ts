@@ -9,9 +9,19 @@ const letters = "abcdefghijkmnpqrstuvwxyz23456789";
 const newCode = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(10)), (byte) => letters[byte % 32]).join("");
 
+/** Whether this is a laptop running the game for itself, which has no certificate. */
+const isLocal = (hostname: string) => /^(localhost|[\d.]+)$/.test(hostname);
+
 export default {
-  async fetch(request, _env, { exports }) {
-    const { pathname } = new URL(request.url);
+  async fetch(request, env, { exports }) {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    if (url.protocol === "http:" && !isLocal(url.hostname)) {
+      url.protocol = "https:";
+      return Response.redirect(url.href, 301);
+    }
+    if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+
     if (request.method === "POST" && pathname === "/api/games") {
       const code = newCode();
       return Response.json({ code, key: await exports.Game.getByName(code).create() });
