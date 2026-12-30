@@ -169,7 +169,7 @@ export const canTakeBack = (game: Game, seat: number) =>
 
 /** Walking, and hasn't said so yet (R10). Only this player may be told. */
 export function canSayWalking(game: Game, seat: number): boolean {
-  return mightBeWalking(game, seat) && !game.players[seat].penny && fitsOwnLine(game, seat);
+  return mightBeWalking(game, seat) && fitsOwnLine(game, seat);
 }
 
 /** Whether `by` can call `seat` out, right or wrong (R11). Uses only what everyone can see. */
@@ -177,10 +177,10 @@ export function canCallOut(game: Game, seat: number, by: number): boolean {
   return seat !== by && mightBeWalking(game, seat) && !game.players[seat].calledBy.includes(by);
 }
 
-/** Between turns with one tile, and hasn't said "Walking". Everyone can see this much. */
+/** Between turns with one tile and no penny, and hasn't said "Walking". Everyone can see this. */
 function mightBeWalking(game: Game, seat: number): boolean {
-  const { hand, saidWalking } = game.players[seat];
-  return !game.result && game.turn.seat !== seat && hand.length === 1 && !saidWalking;
+  const { hand, penny, saidWalking } = game.players[seat];
+  return !game.result && game.turn.seat !== seat && hand.length === 1 && !penny && !saidWalking;
 }
 
 export const isDouble = ([a, b]: Tile) => a === b;

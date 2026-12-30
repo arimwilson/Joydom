@@ -132,18 +132,19 @@ const longLine: Tile[] = [
 
 for (const count of [2, 4, 5, 6, 8]) {
   test(`nothing runs off the side of a phone with ${count} players`, async ({ page }) => {
-    const crowded = { tiles: 1, line: longLine, penny: true, canCallOut: true };
+    const crowded = { tiles: 1, line: longLine, canCallOut: true };
     const players = names.slice(0, count).map((name) => player(name, crowded));
     players[0] = player("Ari", { line: longLine });
-    players[1] = player("Reece", { ...crowded, canCallOut: false, offline: true, canCover: true });
+    const dropped = { canCallOut: false, penny: true, offline: true, canCover: true };
+    players[1] = player("Reece", { ...crowded, ...dropped });
     const talking = names.slice(1, count).map((_, i): GameEvent => ({
-      type: "playedElsewhere", seat: i + 1, couldPlayOwn: false,
+      type: "playedElsewhere", seat: i + 1, couldPlayOwn: true,
     }));
     const { send } = await open(page, view(players, [[5, 2]]));
     for (const width of [320, 360, 375, 390, 412]) {
       await page.setViewportSize({ width, height: 664 });
       send(view(players, [[5, 2]], { events: [played, ...talking] }));
-      await expect(page.getByText("Can’t play on my own")).toHaveCount(count - 1);
+      await expect(page.getByText("Could play on my own")).toHaveCount(count - 1);
       await expect(page.getByText("Call out")).toHaveCount(count - 2);
       const checkFits = async () => {
         const right = await page

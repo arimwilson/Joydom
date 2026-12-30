@@ -50,6 +50,7 @@ rows are proposals in this doc.
 | Starting a round | Whoever holds the double plays it themselves | owner | You should feel in control of your play, even when you have no choice |
 | Passing | You tap Pass, even though it's the only thing you can do | owner | It works like Draw, and nobody wonders why they were skipped |
 | Calling out | "Call out" shows beside whatever the line says | owner | Otherwise "Could play on my own" would hide it until it's too late |
+| Calling out someone with a penny | You can't | owner | Everyone can see that they aren't walking |
 | Layout | Lines on every screen | owner | Pinwheel comes with the themes |
 | Where rules run | Only on the server. The browser is told what fits | design | One copy of the rules, and nothing to trust in the browser |
 | Updates | The server sends the whole table after every change, not just the change | design | Reconnecting is then the same as any other update. A table is a few kilobytes |
@@ -206,7 +207,8 @@ it fits your own line, and your line has no penny. You can say "Walking" from
 then until your next turn starts, and at no other time.
 
 **R11. Calling out.** Between a player's turns, any other person can call them out
-if they have one tile and haven't said "Walking".
+if they have one tile, no penny, and haven't said "Walking". With a penny, everyone can
+see that they aren't walking.
 
 - **Right:** the player draws two tiles, or whatever is left if there are fewer.
 - **Wrong:** nobody draws, but the whole table sees the call.
@@ -375,8 +377,8 @@ round, Scores shows the totals without that round, and "Back to the table".
 - What the table is told appears on that player's line, in the words below. It stays
   until the next player moves, and for at least 5 seconds, or until that player moves
   again.
-- "Call out" appears on the line of anyone else who has one tile left and hasn't
-  said "Walking", between their turns, until you've used your call. It shows beside
+- "Call out" appears on the line of anyone else who has one tile left and no penny, and
+  hasn't said "Walking", between their turns, until you've used your call. It shows beside
   whatever that line says. If that's too much for a phone, that line's tiles shrink,
   and then the two stack.
 - A disconnected player is marked "offline" beside their name. On their turn, "Let
