@@ -14,7 +14,19 @@ import {
   unplayedDoubles,
 } from "./game";
 
-export interface PlayerView {
+/** Who's playing a seat. The rules don't know, so the server says. */
+export interface Sitter {
+  /** A computer player, or a computer filling in for someone. */
+  computer: boolean;
+  offline: boolean;
+  host: boolean;
+  /** Whether it's time to offer "Let the computer play" for them. */
+  canCover: boolean;
+}
+
+const someone: Sitter = { computer: false, offline: false, host: false, canCover: false };
+
+export interface PlayerView extends Sitter {
   name: string;
   tiles: number;
   line: Tile[];
@@ -54,7 +66,7 @@ export interface View {
  * What one seat may see (§5). Apart from the reason a move was refused, this is the only way
  * anything leaves the server, so add a field here only if that seat may know it.
  */
-export function viewFor(game: Game, seat: number): View {
+export function viewFor(game: Game, seat: number, sitters: Sitter[] = []): View {
   const gameOver = isGameOver(game);
   return {
     seat,
@@ -63,15 +75,22 @@ export function viewFor(game: Game, seat: number): View {
     startingDouble: game.started ? game.startingDoubles.at(-1)! : null,
     turn: game.result ? null : game.turn.seat,
     bones: game.bones.length,
-    players: game.players.map((player, other) => ({
-      name: player.name,
-      tiles: player.hand.length,
-      line: player.line,
-      penny: player.penny,
-      total: player.total,
-      saidWalking: player.saidWalking,
-      canCallOut: canCallOut(game, other, seat),
-    })),
+    players: game.players.map((player, other) => {
+      const { computer, offline, host, canCover } = sitters[other] ?? someone;
+      return {
+        name: player.name,
+        tiles: player.hand.length,
+        line: player.line,
+        penny: player.penny,
+        total: player.total,
+        saidWalking: player.saidWalking,
+        canCallOut: canCallOut(game, other, seat),
+        computer,
+        offline,
+        host,
+        canCover,
+      };
+    }),
     hand: game.players[seat].hand
       .toSorted((a, b) => b[0] - a[0] || b[1] - a[1])
       .map((tile) => ({ tile, lines: linesFor(game, seat, tile) })),

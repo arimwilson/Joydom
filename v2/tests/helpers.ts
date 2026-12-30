@@ -1,5 +1,6 @@
 import { type Action, type Game, type Random, type Tile, act, newGame } from "../src/game/game";
 import { describeRound, describeUpdate } from "../src/game/log";
+import type { View } from "../src/game/view";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -77,3 +78,30 @@ export const play = (high: number, low: number, line: number): Action => ({
   tile: [high, low],
   line,
 });
+
+/** Everything a view offers its player. */
+export const allowed = (view: View): Action[] => [
+  ...view.hand.flatMap(({ tile, lines }) =>
+    lines.map((line): Action => ({ type: "play", tile, line })),
+  ),
+  ...(view.canDraw ? [{ type: "draw" } as const] : []),
+  ...(view.canPass ? [{ type: "pass" } as const] : []),
+  ...(view.canTakeBack ? [{ type: "takeBack" } as const] : []),
+  ...(view.canSayWalking ? [{ type: "sayWalking" } as const] : []),
+  ...view.players.flatMap((player, seat): Action[] =>
+    player.canCallOut ? [{ type: "callOut", seat }] : [],
+  ),
+];
+
+/** The same number for a tile either way around: 97 for 9-7. */
+export const id = ([a, b]: Tile) => (a > b ? a * 10 + b : b * 10 + a);
+
+/** Every pair of numbers anywhere in a view, except in lists of seats or points. */
+export function tilesIn(value: unknown, key = ""): Tile[] {
+  if (["lines", "winners", "points"].includes(key)) return [];
+  if (Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === "number")) {
+    return [value as Tile];
+  }
+  if (typeof value !== "object" || value === null) return [];
+  return Object.entries(value).flatMap(([k, v]) => tilesIn(v, k));
+}

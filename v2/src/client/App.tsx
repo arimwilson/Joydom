@@ -1,0 +1,167 @@
+import { useEffect, useState } from "react";
+import type { View } from "../game/view";
+import { keys, savedName, usePath } from "./browser";
+import { type Send, useGame } from "./connection";
+import { Home } from "./Home";
+import { Arrival, Join } from "./Join";
+import { Menu, type MenuItem } from "./Menu";
+import { type Reading, ReadingPage } from "./Reading";
+import { NOTICE } from "./sayings";
+import { FinalScores, MenuScores, RoundScores } from "./Scores";
+import { Table } from "./Table";
+import { WaitingRoom } from "./WaitingRoom";
+
+export function App() {
+  const [path, go] = usePath();
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [problem, setProblem] = useState<{ text: string } | null>(null);
+  const code = path.match(/^\/g\/(\w+)/)?.[1];
+
+  // Errors go away by themselves, or when you tap them.
+  useEffect(() => {
+    if (!problem) return;
+    const timer = setTimeout(() => setProblem(null), NOTICE);
+    return () => clearTimeout(timer);
+  }, [problem]);
+
+  async function create(url: string, body?: string) {
+    try {
+      const response = await fetch(url, { method: "POST", body });
+      const made = (await response.json()) as { code: string; key: string };
+      if (body !== undefined) keys.set(made.code, made.key);
+      go(`/g/${made.code}`);
+    } catch {
+      setProblem({ text: "Couldn’t connect. Try again." });
+    }
+  }
+  const createGame = () => create("/api/games");
+
+  return (
+    <>
+      {code ? (
+        <GamePage
+          key={code}
+          code={code}
+          onHome={() => go("/")}
+          onCreate={createGame}
+          onRead={setReading}
+          onProblem={(text) => setProblem({ text })}
+        />
+      ) : (
+        <Home
+          onCreate={createGame}
+          onPlayComputer={() => create("/api/one-tap-games", savedName.get())}
+          onRead={setReading}
+        />
+      )}
+      {reading && <ReadingPage page={reading} onClose={() => setReading(null)} />}
+      <div role="alert">
+        {problem && (
+          <button type="button" className="notice" onClick={() => setProblem(null)}>
+            <svg width="26" height="26" viewBox="0 0 26 26" role="img" aria-label="Problem:">
+              <circle cx="13" cy="13" r="13" fill="var(--problem)" />
+              <path d="M13 6.5v7.5M13 18.9v.2" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+            </svg>
+            <span>{problem.text}</span>
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+interface GamePageProps {
+  code: string;
+  onHome: () => void;
+  onCreate: () => void;
+  onRead: (page: Reading) => void;
+  onProblem: (text: string) => void;
+}
+
+function GamePage({ code, onHome, onCreate, onRead, onProblem }: GamePageProps) {
+  const { screen, online, send } = useGame(code, onProblem);
+  return (
+    <>
+      <GameScreen {...{ screen, online, send, onHome, onCreate, onRead }} />
+      <div role="status">
+        {!online && (
+          <div className="notice">
+            <svg className="spin" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+              <path d="M13 3a10 10 0 1 1-10 10" />
+            </svg>
+            <span>Reconnecting</span>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+type GameScreenProps = Omit<GamePageProps, "code" | "onProblem"> & ReturnType<typeof useGame>;
+
+function GameScreen({ screen, online, send, onHome, onCreate, onRead }: GameScreenProps) {
+  const removed = screen?.type === "removed";
+  useEffect(() => {
+    if (removed) onHome();
+  }, [removed]);
+
+  const leave = () => {
+    send({ type: "leave" });
+    onHome();
+  };
+  const menu: MenuItem[] = [
+    ["Rules", () => onRead("rules")],
+    ["Joyce’s story", () => onRead("story")],
+    ["Leave game", leave],
+  ];
+
+  switch (screen?.type) {
+    case "noGame":
+      return (
+        <Arrival headline="No game here">
+          <p>{screen.oldVersion ? "This game is from an older version." : "The link is wrong."}</p>
+          <button type="button" className="gold big" onClick={onCreate}>
+            Create a game
+          </button>
+        </Arrival>
+      );
+    case "join":
+      return <Join screen={screen} send={send} />;
+    case "waitingRoom":
+      return <WaitingRoom screen={screen} send={send} menu={<Menu items={menu} />} />;
+    case "table":
+      return <AtTable view={screen.view} {...{ online, send, menu }} />;
+    default:
+      return null;
+  }
+}
+
+interface AtTableProps {
+  view: View;
+  online: boolean;
+  send: Send;
+  menu: MenuItem[];
+}
+
+/** The table, or the scores if you've asked to see them. */
+function AtTable({ view, online, send, menu }: AtTableProps) {
+  // When a round starts or ends, everyone goes back to the table.
+  const now = `${view.round} ${view.result ? "over" : "playing"}`;
+  const [scoresAt, setScoresAt] = useState("");
+  if (scoresAt === now) {
+    if (view.winners) return <FinalScores view={view} send={send} />;
+    if (view.result) return <RoundScores view={view} send={send} />;
+    return <MenuScores view={view} onClose={() => setScoresAt("")} />;
+  }
+  const seeScores = () => setScoresAt(now);
+  return (
+    <Table
+      key={view.round}
+      view={view}
+      send={send}
+      online={online}
+      menu={<Menu items={[["Scores", seeScores], ...menu]} />}
+      onSeeScores={seeScores}
+    />
+  );
+}

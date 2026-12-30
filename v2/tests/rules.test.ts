@@ -204,13 +204,15 @@ describe("R6. Drawing", () => {
   test("if the tile you draw fits, you must play it", () => {
     const game = ok(stuck([[1, 0], [3, 3]]), 0, { type: "draw" });
     expect(game.turn.seat).toBe(0);
+    expect(game.events).toEqual([{ type: "drew", seat: 0 }]);
     expect(refusal(game, 0, { type: "draw" })).toBe("You can play, so you can't draw");
     expect(ok(game, 0, play(1, 0, 0)).turn.seat).toBe(1);
   });
 
-  test("if it doesn't, your turn ends", () => {
+  test("if it doesn't, your turn ends, and the table is told", () => {
     const game = ok(stuck([[3, 3], [1, 0]]), 0, { type: "draw" });
     expect(game.turn.seat).toBe(1);
+    expect(game.events).toEqual([{ type: "drew", seat: 0 }, { type: "couldNotPlay", seat: 0 }]);
     expect(game.players[0].hand).toEqual([[5, 4], [3, 3]]);
     expect(pennies(game)).toEqual([true, false]);
   });
@@ -407,6 +409,13 @@ describe("R11. Calling out", () => {
     });
   });
 
+  test("not while they have a penny, since everyone can see they aren't walking", () => {
+    const game = notWalking();
+    game.players[0].penny = true;
+    expect(viewFor(game, 1).players[0].canCallOut).toBe(false);
+    refusal(game, 1, callOut(0));
+  });
+
   test("not after they've said it, not with two tiles, and not yourself", () => {
     refusal(ok(walking(), 0, sayWalking), 1, callOut(0));
     refusal(walking(), 0, callOut(2));
@@ -427,8 +436,9 @@ describe("R11. Calling out", () => {
     game = ok(game, 1, play(9, 2, 1));
     game = ok(game, 2, play(9, 6, 2));
     refusal(game, 2, callOut(0)); // it's Ari's turn, so Ari got away with it
-    game.bones = [];
-    game = ok(game, 0, { type: "pass" });
+    game.bones = [[5, 2]];
+    game = ok(game, 0, { type: "draw" });
+    game = ok(game, 0, play(5, 2, 0));
     ok(game, 1, callOut(0));
   });
 });

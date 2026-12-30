@@ -32,10 +32,15 @@ export type GameEvent =
   | { type: "couldNotFollow"; seat: number }
   | { type: "playedElsewhere"; seat: number; couldPlayOwn: boolean }
   | { type: "drew"; seat: number }
+  | { type: "couldNotPlay"; seat: number }
   | { type: "passed"; seat: number }
   | { type: "tookBack"; seat: number }
   | { type: "saidWalking"; seat: number }
-  | { type: "calledOut"; seat: number; by: number; right: boolean; drew: number };
+  | { type: "calledOut"; seat: number; by: number; right: boolean; drew: number }
+  // The rules never make these. The server adds them when someone new plays a seat (§6).
+  | { type: "cameBack"; seat: number }
+  | { type: "tookOver"; seat: number; from: string }
+  | { type: "computerPlaying"; seat: number };
 
 export interface RoundResult {
   winners: number[];
@@ -164,7 +169,7 @@ export const canTakeBack = (game: Game, seat: number) =>
 
 /** Walking, and hasn't said so yet (R10). Only this player may be told. */
 export function canSayWalking(game: Game, seat: number): boolean {
-  return mightBeWalking(game, seat) && !game.players[seat].penny && fitsOwnLine(game, seat);
+  return mightBeWalking(game, seat) && fitsOwnLine(game, seat);
 }
 
 /** Whether `by` can call `seat` out, right or wrong (R11). Uses only what everyone can see. */
@@ -172,10 +177,10 @@ export function canCallOut(game: Game, seat: number, by: number): boolean {
   return seat !== by && mightBeWalking(game, seat) && !game.players[seat].calledBy.includes(by);
 }
 
-/** Between turns with one tile, and hasn't said "Walking". Everyone can see this much. */
+/** Between turns with one tile and no penny, and hasn't said "Walking". Everyone can see this. */
 function mightBeWalking(game: Game, seat: number): boolean {
-  const { hand, saidWalking } = game.players[seat];
-  return !game.result && game.turn.seat !== seat && hand.length === 1 && !saidWalking;
+  const { hand, penny, saidWalking } = game.players[seat];
+  return !game.result && game.turn.seat !== seat && hand.length === 1 && !penny && !saidWalking;
 }
 
 export const isDouble = ([a, b]: Tile) => a === b;
@@ -184,6 +189,9 @@ const isDoubleOf = ([a, b]: Tile, number: number) => a === number && b === numbe
 
 export const lineEnd = (game: Game, line: number) =>
   game.players[line].line.at(-1)?.[1] ?? game.startingDoubles.at(-1)!;
+
+/** A tile the way it lies on a line that ends in this number. */
+export const turnedToFit = ([a, b]: Tile, end: number): Tile => (a === end ? [a, b] : [b, a]);
 
 const fitsOwnLine = (game: Game, seat: number) =>
   game.players[seat].hand.some((tile) => tile.includes(lineEnd(game, seat)));
@@ -318,8 +326,7 @@ function play(game: Game, seat: number, tile: Tile, line: number): string | void
   hand.splice(index, 1);
   if (!game.started) return playStartingDouble(game, seat, tile);
 
-  const [high, low] = tile;
-  const placed: Tile = high === lineEnd(game, line) ? [high, low] : [low, high];
+  const placed = turnedToFit(tile, lineEnd(game, line));
   game.players[line].line.push(placed);
   game.turn.plays.push(line);
   game.lastTurn = null;
@@ -348,7 +355,9 @@ function draw(game: Game, seat: number): string | void {
   drawBones(game, game.players[seat], 1);
   game.lastTurn = null;
   game.events.push({ type: "drew", seat });
-  if (!canPlay(game, seat)) endTurn(game);
+  if (canPlay(game, seat)) return;
+  game.events.push({ type: "couldNotPlay", seat });
+  endTurn(game);
 }
 
 function pass(game: Game, seat: number): string | void {
