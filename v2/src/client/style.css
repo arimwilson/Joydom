@@ -1102,9 +1102,6 @@ main.away,
   .small .actions {
     gap: 6px;
   }
-  .tip {
-    min-height: 66px;
-  }
   .small .actions .plain {
     gap: 5px;
     padding: 0 9px;

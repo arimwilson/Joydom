@@ -44,12 +44,15 @@ bottom edge scrolls to what's hidden.
 **While you drag**
 
 - The tile lifts off your hand and follows your finger. With a finger, it floats a little
-  above it, so you can see it. What counts is where the tile is, not your finger.
+  above it, so you can see it. Over the lines, what counts is where the tile is. In your
+  hand, it's where your finger is, so you can slide a tile straight across.
 - If you can play it, it's picked, so the places it fits light up just as they do for a tap.
 - Over your hand, the other tiles make room for it. Over a line, that line is
   outlined.
 - Only one finger drags at a time. Escape, a call, or anything else that interrupts the
   touch puts the tile back.
+- If the table changes meanwhile, the drag goes on. If it's now your turn, the places the
+  tile fits light up.
 
 **Letting go**
 
@@ -96,7 +99,7 @@ matters. Only one shows at a time, and the first in this list wins.
 | A tile fits a line with a penny | A penny means that anyone can play on that line, including you. |
 | It isn't your turn | While you wait, you can drag your tiles into any order you like. |
 
-The browser remembers which ones you've seen.
+The browser remembers which ones you've closed, and which have stopped mattering.
 
 ## 6. Testing
 

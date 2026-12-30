@@ -34,8 +34,8 @@ interface Options {
   hand: RefObject<HTMLElement | null>;
   /** The tile that follows your finger. */
   ghost: RefObject<HTMLElement | null>;
-  /** Shows where a tile fits, as tapping it does, or stops showing it. */
-  onPick: (tile: Tile | null) => void;
+  /** A drag is starting, so whatever was tapped before doesn't count anymore. */
+  onStart: () => void;
   onPlay: (tile: Tile, line: number) => void;
   onMove: (tile: Tile, to: number) => void;
 }
@@ -62,14 +62,11 @@ export function useDrag(options: Options) {
     return () => clearTimeout(timer);
   }, [dragging?.dropped]);
 
-  function end() {
-    setDragging(null);
-    latest.current.onPick(null);
-  }
+  const end = () => setDragging(null);
 
   function onPointerDown(event: ReactPointerEvent<HTMLElement>, tile: Tile) {
-    // Only one finger drags at a time.
-    if (!event.isPrimary || event.button !== 0 || dragging) return;
+    // Only one finger drags at a time. On a Mac, a click with Control opens a menu.
+    if (!event.isPrimary || event.button !== 0 || event.ctrlKey || dragging) return;
     letGo.current();
     const button = event.currentTarget;
     const { pointerId, clientX, clientY } = event;
@@ -79,44 +76,51 @@ export function useDrag(options: Options) {
     let now: Dragging | null = null;
     let frame = 0;
 
-    /** The middle of the tile. With a finger, it floats higher so that you can see it. */
+    /** Where the middle of the tile would be if it stayed under your finger. */
     const middle = () => ({
       x: home.left + home.width / 2 + x - clientX,
-      y: home.top + home.height / 2 + y - clientY - (touch ? home.height / 2 : 0),
+      y: home.top + home.height / 2 + y - clientY,
     });
+    /** Where it is. With a finger, it floats higher so that you can see it. */
+    const floating = () => {
+      const { x, y } = middle();
+      return { x, y: touch ? y - home.height / 2 : y };
+    };
 
     function update() {
-      const at = middle();
-      const to = placeInHand(hand.current!, button, at);
-      const line = to === null ? lineNear(at) : null;
+      const to = placeInHand(hand.current!, button, middle());
+      const line = to === null ? lineNear(floating()) : null;
       if (now && now.to === to && now.line === line) return;
       now = { tile, to, line, dropped: false };
       setDragging(now);
     }
 
-    /** Runs on every frame of a drag, because the edges scroll even when your finger is still. */
+    /** Runs on every frame of a drag, because the lines can move even when your finger is still. */
     function step() {
-      const at = middle();
-      if (scrollNear(at)) update();
+      const at = floating();
+      scrollNear(at);
+      update();
       ghost.current?.style.setProperty("translate", `${at.x}px ${at.y}px`);
       frame = requestAnimationFrame(step);
     }
 
     function move(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
+      // The button came up somewhere this page couldn't see.
+      if (!touch && event.buttons === 0) return cancel(event);
       [x, y] = [event.clientX, event.clientY];
-      if (!now) {
-        if (Math.hypot(x - clientX, y - clientY) <= SLOP[touch ? "touch" : "mouse"]) return;
-        latest.current.onPick(tile);
-        frame = requestAnimationFrame(step);
-      }
-      update();
+      if (now) return;
+      if (Math.hypot(x - clientX, y - clientY) <= SLOP[touch ? "touch" : "mouse"]) return;
+      latest.current.onStart();
+      step();
     }
 
     function up(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
       stop();
       if (!now) return;
+      [x, y] = [event.clientX, event.clientY];
+      update();
       // Letting go of a tile over where it started would otherwise count as a tap, too.
       const ignore = (click: Event) => click.stopPropagation();
       addEventListener("click", ignore, { capture: true, once: true });
@@ -160,40 +164,48 @@ interface Point {
   y: number;
 }
 
-/** How far a point is from the nearest part of an element. 0 if it's inside. */
-function distance({ x, y }: Point, element: Element): number {
-  const { left, right, top, bottom } = element.getBoundingClientRect();
+type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
+/** How far a point is from the nearest part of a box. 0 if it's inside. */
+function distance({ x, y }: Point, { left, right, top, bottom }: Box): number {
   return Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
 }
 
 /** How many of your other tiles would be on a tile's left here, or null if it isn't over your hand. */
 function placeInHand(hand: HTMLElement, dragged: Element, at: Point): number | null {
-  if (distance(at, hand) > 0) return null;
+  if (distance(at, hand.getBoundingClientRect()) > 0) return null;
   return [...hand.children].filter((tile) => {
     const { left, right, top, bottom } = tile.getBoundingClientRect();
     return tile !== dragged && (bottom < at.y || (top < at.y && (left + right) / 2 < at.x));
   }).length;
 }
 
-/** The line a tile would land on. Anything can be one if it has a `data-line`. */
+/**
+ * The line a tile would land on. Anything can be one if it has a `data-line`. Only the part you can
+ * see counts, because the lines can scroll.
+ */
 function lineNear(at: Point): number | null {
+  const seen = document.querySelector("main")!.getBoundingClientRect();
   const near = [...document.querySelectorAll<HTMLElement>("[data-line]")]
-    .map((element) => ({ line: Number(element.dataset.line), away: distance(at, element) }))
+    .map((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      const box = { left, right, top: Math.max(top, seen.top), bottom: Math.min(bottom, seen.bottom) };
+      const away = box.top < box.bottom ? distance(at, box) : Infinity;
+      return { line: Number(element.dataset.line), away };
+    })
     .filter(({ away }) => away <= NEAR)
     .sort((a, b) => a.away - b.away);
   return near[0]?.line ?? null;
 }
 
-/** Scrolls the lines, or the whole page, if there's more past an edge. Returns whether it did. */
-function scrollNear({ y }: Point): boolean {
-  const page = document.scrollingElement!;
-  return [document.querySelector("main"), page].some((area) => {
-    if (!area) return false;
-    const box = area === page ? { top: 0, bottom: innerHeight } : area.getBoundingClientRect();
-    if (area !== page && (y < box.top || y > box.bottom)) return false;
-    const before = area.scrollTop;
-    if (y < box.top + EDGE) area.scrollTop -= SPEED;
-    else if (y > box.bottom - EDGE) area.scrollTop += SPEED;
-    return area.scrollTop !== before;
-  });
+/** Scrolls the lines and the page, if there's more past an edge. */
+function scrollNear({ y }: Point) {
+  const scroll = (area: Element, top: number, bottom: number) => {
+    if (y < top + EDGE) area.scrollTop -= SPEED;
+    else if (y > bottom - EDGE) area.scrollTop += SPEED;
+  };
+  const lines = document.querySelector("main")!;
+  const { top, bottom } = lines.getBoundingClientRect();
+  if (y > top && y < bottom) scroll(lines, top, bottom);
+  scroll(document.scrollingElement!, 0, innerHeight);
 }

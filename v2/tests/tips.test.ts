@@ -7,8 +7,7 @@ import { ok, play, table } from "./helpers";
 // When each tip shows (docs/design/hand.md §5). Ari is seat 0, and starts on 9.
 
 const others: Tile[] = [[5, 1], [8, 0], [3, 1]];
-const tip = (game: Game, seen: string[] = [], showing: string | null = null) =>
-  tipFor(viewFor(game, 0), seen, showing)?.name ?? null;
+const tip = (game: Game, seen: string[] = []) => tipFor(viewFor(game, 0), seen)?.name ?? null;
 
 const canPlay = () => table({ hands: [[[9, 3], [4, 2]], others], pennies: [1] });
 const stuck = (bones: Tile[]) => table({ hands: [[[4, 2], [5, 4]], others], bones });
@@ -38,14 +37,22 @@ test("each tip shows when it matters", () => {
   expect(new Set([...cases.map(([name]) => name), "openLine", "myPenny"]).size).toBe(tips.length);
 });
 
-test("each tip shows once, and stays while it matters", () => {
-  expect(tip(canPlay(), ["turn"], "turn")).toBe("turn");
+test("you don't see one twice", () => {
   expect(tip(canPlay(), ["turn", "openLine"])).toBe(null);
-  expect(tip(stuck([[1, 0]]), ["draw"], "turn")).toBe(null);
+  expect(tip(stuck([[1, 0]]), ["draw"])).toBe(null);
 });
 
-test("a more important one takes its place", () => {
-  expect(tip(stuck([[1, 0]]), ["arrange"], "arrange")).toBe("draw");
+test("the starting double fits every line, but there's no penny on them", () => {
+  const game = table({ hands: [[[9, 9], [4, 2]], others] });
+  game.started = false;
+  expect(tip(game, ["start", "turn"])).toBe(null);
+});
+
+test("a double from an earlier turn doesn't have to be followed", () => {
+  const hands: Tile[][] = [[[9, 9], [9, 4], [3, 3], [3, 1]], [[8, 0], [7, 0]]];
+  const game = table({ hands, lines: [[[9, 3]]], bones: [], pennies: [0] });
+  game.events = [{ type: "played", seat: 0, tile: [3, 3], line: 0 }, { type: "passed", seat: 1 }];
+  expect(tip(game)).toBe("turn");
 });
 
 test("nothing shows between rounds", () => {

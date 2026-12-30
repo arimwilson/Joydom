@@ -64,8 +64,8 @@ test.describe("on a phone", () => {
     const { send } = await open(page, home, fits);
     const fingers = await Fingers.on(page);
     const last = await middle(tile(page, "4-3"));
-    // Even when the finger is over your hand, the tile above it has to be, too.
-    await fingers.drag(await middle(tile(page, "8-7")), { x: last.x + 14, y: last.y + 40 });
+    // Straight across, so the tile floats above your hand the whole way.
+    await fingers.drag(await middle(tile(page, "8-7")), { x: last.x + 14, y: last.y });
     await expect.poll(() => hand(page)).toEqual(["6-2", "5-1", "4-3", "8-7"]);
     await page.reload();
     await expect.poll(() => hand(page)).toEqual(["6-2", "5-1", "4-3", "8-7"]);
@@ -87,7 +87,7 @@ test.describe("on a phone", () => {
     const { sent } = await open(page, home, myTurn([[[8, 7], []], [[6, 2], []], [[5, 1], []]], { turn: 1 }));
     const fingers = await Fingers.on(page);
     const first = await middle(tile(page, "8-7"));
-    await fingers.drag(await middle(tile(page, "5-1")), { x: first.x - 10, y: first.y + 40 });
+    await fingers.drag(await middle(tile(page, "5-1")), { x: first.x - 10, y: first.y });
     await expect.poll(() => hand(page)).toEqual(["5-1", "8-7", "6-2"]);
     expect(plays(sent)).toEqual([]);
   });
@@ -128,7 +128,7 @@ test.describe("on a phone", () => {
   test("swiping the lines scrolls them, and moves no tile", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 520 });
     const eight = myTurn([[[8, 7], [0]], [[5, 1], []]], {}, 8);
-    await open(page, home, eight);
+    const { sent } = await open(page, home, eight);
     const main = page.locator("main");
     const scrolled = () => main.evaluate((e) => e.scrollTop);
     // It's your turn, so your line is in view.
@@ -146,7 +146,14 @@ test.describe("on a phone", () => {
     await fingers.down(from);
     await fingers.move(from, { x: 160, y: top + 50 });
     await expect.poll(scrolled).toBe(0);
-    await fingers.up();
+    await fingers.interrupt();
+
+    // Your line is scrolled out of sight now, below the title. A tile let go there goes back.
+    const title = await middle(page.locator("footer h1"));
+    const { height } = (await tile(page, "8-7").boundingBox())!;
+    await fingers.drag(from, { x: title.x, y: title.y + height / 2 - 8 });
+    await expect(page.locator(".ghost")).toHaveCount(0);
+    expect(plays(sent)).toEqual([]);
   });
 
   test("on a phone held sideways, dragging to the top scrolls the page", async ({ page }) => {
@@ -164,6 +171,21 @@ test.describe("on a phone", () => {
     await fingers.up();
     await expect.poll(() => plays(sent)).toEqual([{ type: "play", tile: [6, 2], line: 1 }]);
   });
+});
+
+test("if your turn comes in the middle of a drag, the places it fits light up", async ({ page }) => {
+  const waiting = myTurn([[[8, 7], []], [[6, 2], []]], { turn: 1 });
+  const { send } = await open(page, home, waiting);
+  const from = await middle(tile(page, "8-7"));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y - 200, { steps: 4 });
+  send(waiting);
+  await expect(page.locator(".spot")).toHaveCount(0);
+  send(myTurn([[[8, 7], [0, 1]], [[6, 2], []]]));
+  await expect(page.locator(".spot")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".spot")).toHaveCount(0);
 });
 
 test("with a mouse on a desktop", async ({ page }) => {
@@ -222,6 +244,11 @@ test("each tip shows once, and never covers the lines or your hand", async ({ pa
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     };
     await checkClear();
+    // It's still there after you look at the scores, until you close it.
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("button", { name: "Scores" }).click();
+    await page.getByRole("button", { name: "Back to the table" }).click();
+    await expect(tip).toContainText("Tap a tile");
     await page.getByRole("button", { name: "Close this tip" }).click();
     await expect(tip).toHaveCount(0);
 

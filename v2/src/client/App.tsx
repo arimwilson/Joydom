@@ -107,7 +107,7 @@ function GameScreen({ screen, online, send, code, onHome, onCreate, onRead }: Ga
   // The next game at this link starts with a sorted hand.
   const waiting = screen?.type === "waitingRoom";
   useEffect(() => {
-    if (waiting) savedOrder.forget();
+    if (waiting) savedOrder.forget(code);
   }, [waiting]);
 
   const leave = () => {

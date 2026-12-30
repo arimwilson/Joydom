@@ -26,15 +26,8 @@ const same = (a: Tile, b: Tile) => a[0] === b[0] && a[1] === b[1];
 export function Table({ view, code, send, online, menu, onSeeScores }: TableProps) {
   const { width, height } = useWindowSize();
   const [tip, closeTip] = useTip(view);
-  const layout = layoutFor(width, height, view.hand.length, view.players.length, tip !== null);
-  const [tapped, setTapped] = useState<Tile | null>(null);
-  const pick = view.hand.find(({ tile, lines }) => tapped && same(tile, tapped) && lines.length > 0);
-  const picked = pick?.tile ?? null;
-  // So that a tile you take back isn't still picked.
-  useEffect(() => {
-    if (!picked) setTapped(null);
-  }, [view]);
-  const drawn = useDrawn(view, setTapped);
+  const [tipHeight, setTipHeight] = useState(0);
+  const layout = layoutFor(width, height, view.hand.length, view.players.length, tipHeight);
   const { hand, move } = useHand(view, code);
   const handElement = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
@@ -42,11 +35,21 @@ export function Table({ view, code, send, online, menu, onSeeScores }: TableProp
     view,
     hand: handElement,
     ghost,
-    onPick: setTapped,
+    onStart: () => setTapped(null),
     onPlay: (tile, line) => send({ type: "play", tile, line }),
     onMove: move,
   });
   useSliding(handElement);
+  // Dragging a tile shows where it fits, just as tapping it does.
+  const [tapped, setTapped] = useState<Tile | null>(null);
+  const chosen = dragging?.tile ?? tapped;
+  const pick = view.hand.find(({ tile, lines }) => chosen && same(tile, chosen) && lines.length > 0);
+  const picked = pick?.tile ?? null;
+  // So that a tile you take back isn't still picked.
+  useEffect(() => {
+    if (!picked) setTapped(null);
+  }, [view]);
+  const drawn = useDrawn(view, setTapped);
   const sayings = useSayings(view);
   const last = lastPlayed(view.events);
   /** The line whose hidden tiles are showing. */
@@ -58,7 +61,7 @@ export function Table({ view, code, send, online, menu, onSeeScores }: TableProp
   const lines = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     lines.current!.scrollTop = lines.current!.scrollHeight;
-  }, [myTurn, tip !== null]);
+  }, [myTurn, tipHeight]);
   // Your line is at the bottom, and the others are above it in turn order.
   const order = view.players.map((_, i) => (view.seat + 1 + i) % view.players.length);
 
@@ -92,7 +95,7 @@ export function Table({ view, code, send, online, menu, onSeeScores }: TableProp
         ))}
       </main>
       {tip && (
-        <div className="tip" role="status">
+        <div className="tip" role="status" ref={(strip) => setTipHeight(strip?.offsetHeight ?? 0)}>
           <p>
             {tip.rule && <strong>Joyce’s rule: </strong>}
             {tip.text(view)}

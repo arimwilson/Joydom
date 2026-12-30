@@ -42,12 +42,12 @@ export function useWindowSize() {
 /** The order you've put your hand in, for one round of one game. */
 export const savedOrder = {
   get(code: string, round: number): string[] | null {
-    const saved = JSON.parse(localStorage.getItem("hand") ?? "null");
-    return saved?.code === code && saved.round === round ? saved.order : null;
+    const saved = JSON.parse(localStorage.getItem(`hand ${code}`) ?? "null");
+    return saved?.round === round ? saved.order : null;
   },
   set: (code: string, round: number, order: string[]) =>
-    localStorage.setItem("hand", JSON.stringify({ code, round, order })),
-  forget: () => localStorage.removeItem("hand"),
+    localStorage.setItem(`hand ${code}`, JSON.stringify({ round, order })),
+  forget: (code: string) => localStorage.removeItem(`hand ${code}`),
 };
 
 /** The tips you've seen. Each one shows only once. */
