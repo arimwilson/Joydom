@@ -1,11 +1,24 @@
-import { type Page, expect } from "@playwright/test";
+import { createTestServer } from "@cloudflare/test-server";
+import { type Page, test as base, expect } from "@playwright/test";
 import type { Tile } from "../../src/game/game";
 import type { PlayerView, View } from "../../src/game/view";
 import type { Screen, Update } from "../../src/server/messages";
 
 // A pretend server that sends exactly the screen a test needs. The page itself is the real one.
 
-export const code = "abcdefghij";
+const code = "abcdefghij";
+
+/** A test with the address of the real page. */
+export const test = base.extend<object, { home: URL }>({
+  home: [
+    async ({}, use) => {
+      const server = createTestServer({ workers: [{ projectDir: "." }] });
+      await use((await server.listen()).url);
+      await server.close();
+    },
+    { scope: "worker" },
+  ],
+});
 
 /** Opens the page, and returns how to send it a screen, and to drop the connection. */
 export async function open(page: Page, home: URL, first: Screen) {

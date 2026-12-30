@@ -14,15 +14,15 @@ export interface Layout {
 }
 
 /**
- * How big to draw everything (§8). Your hand gets one row if its tiles stay big enough, and two
- * if not. The lines share whatever height is left, less what a tip takes.
+ * How big to draw everything (§8). Your hand gets one row if its tiles stay big enough, and two if
+ * not. The lines share the height that's left for them, `area`. Every number here matches style.css.
  */
 export function layoutFor(
   width: number,
   height: number,
+  area: number,
   tiles: number,
   lines: number,
-  tip: number,
 ): Layout {
   const small = width < 900;
   const medium = width >= 600;
@@ -41,13 +41,8 @@ export function layoutFor(
       ? Math.min(biggest, across(count))
       : Math.min(short ? 36 : biggest, across(Math.ceil(count / 2))),
   );
-  const rows = Math.ceil(count / Math.max(1, Math.floor((handWidth + gap) / (handTile + gap))));
-  const hand = rows * handTile * TALL + (rows - 1) * gap;
 
-  // These heights and widths match style.css.
-  const top = small && !medium ? 46 : 56;
-  const bottom = hand + (small ? 64 + (medium ? 22 : 14) : 44);
-  const each = (height - top - bottom - 9 - tip) / lines - (dense ? 7 : small ? 32 : 13);
+  const each = (area - 9) / lines - (dense ? 7 : small ? 32 : 13);
   const least = small ? 15 : 20;
   const most = small ? (medium ? 44 : 30) : large ? 64 : 50;
   const lineTile = Math.max(least, Math.min(most, Math.floor(each / TALL)));

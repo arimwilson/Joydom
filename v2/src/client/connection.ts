@@ -18,8 +18,8 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
   let key = keys.get(code);
   let failures = 0;
   let stopped = false;
-  /** Sent, and not answered yet. Until then, more taps are ignored. */
-  let asking = false;
+  /** Set while something we sent hasn't been answered. Until then, more taps are ignored. */
+  let onAnswer: (() => void) | null = null;
   let retry: ReturnType<typeof setTimeout>;
   let giveUp: ReturnType<typeof setTimeout>;
 
@@ -40,7 +40,7 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
     const { screen } = update;
     failures = 0;
     key = update.key ?? key;
-    if (update.refused !== undefined) asking = false;
+    if (update.refused !== undefined) answered();
     // Only a key with a seat is worth keeping. Another tab may have saved one that has.
     if (key && (screen.type !== "join" || screen.waitingAs)) keys.set(code, key);
     if (screen.type === "removed") keys.forget(code);
@@ -49,12 +49,17 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
     onUpdate(update);
   }
 
+  function answered() {
+    onAnswer?.();
+    onAnswer = null;
+  }
+
   function drop() {
     if (!socket) return;
     socket.onclose = socket.onmessage = null;
     socket.close();
     socket = null;
-    asking = false;
+    answered();
     clearTimeout(giveUp);
     if (stopped) return;
     onOnline(false);
@@ -98,12 +103,12 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
   open();
 
   return {
-    send(message: Message) {
+    async send(message: Message) {
       if (socket?.readyState !== WebSocket.OPEN) return;
-      if (asking && message.type !== "leave") return;
-      asking = true;
+      if (onAnswer && message.type !== "leave") return;
       if ("name" in message) savedName.set(message.name);
       socket.send(JSON.stringify(message));
+      await new Promise<void>((resolve) => (onAnswer = resolve));
     },
     close() {
       stop();
@@ -112,7 +117,8 @@ function connect(code: string, { onUpdate, onOnline }: Listener) {
   };
 }
 
-export type Send = (message: Message) => void;
+/** It's done once the server has answered, whatever the answer, or once there won't be one. */
+export type Send = (message: Message) => Promise<void>;
 
 /** The game at this code: its latest screen, whether we're connected, and how to act in it. */
 export function useGame(code: string, onRefused: (reason: string) => void) {
@@ -132,6 +138,6 @@ export function useGame(code: string, onRefused: (reason: string) => void) {
     return () => opened.close();
   }, [code]);
 
-  const send: Send = (message) => connection.current?.send(message);
+  const send: Send = async (message) => connection.current?.send(message);
   return { screen, online, send };
 }

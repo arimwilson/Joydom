@@ -1,20 +1,14 @@
-import { createTestServer } from "@cloudflare/test-server";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import type { GameEvent, Tile } from "../../src/game/game";
 import type { SeatInfo } from "../../src/server/messages";
-import { names, open, player, view } from "./pretend";
+import { names, open, player, test, view } from "./pretend";
 
 // Situations that are hard to reach by playing (§8).
-
-const server = createTestServer({ workers: [{ projectDir: "." }] });
-let home: URL;
-test.beforeAll(async () => void (home = (await server.listen()).url));
-test.afterAll(() => server.close());
 
 const played: GameEvent = { type: "played", seat: 2, tile: [1, 2], line: 0 };
 const caught: GameEvent = { type: "calledOut", seat: 0, by: 1, right: true, drew: 2 };
 
-test("when you're caught, the two tiles you drew are raised for 5 seconds", async ({ page }) => {
+test("when you're caught, the two tiles you drew are raised for 5 seconds", async ({ page, home }) => {
   const players = names.slice(0, 3).map((name) => player(name));
   const { send } = await open(page, home, view(players, [[5, 2]]));
   await expect(page.locator(".hand button")).toHaveCount(1);
@@ -25,13 +19,13 @@ test("when you're caught, the two tiles you drew are raised for 5 seconds", asyn
   await expect(page.locator(".hand .raised")).toHaveCount(0, { timeout: 7_000 });
 });
 
-test("your line is at the bottom, and the others are above it in turn order", async ({ page }) => {
+test("your line is at the bottom, and the others are above it in turn order", async ({ page, home }) => {
   const players = names.slice(0, 4).map((name) => player(name));
   await open(page, home, view(players, [[5, 2]], { seat: 2 }));
   await expect(page.locator(".who strong")).toHaveText(["Joe", "Ari", "Reece", "Callie"]);
 });
 
-test("while it's reconnecting, the table can't be tapped", async ({ page }) => {
+test("while it's reconnecting, the table can't be tapped", async ({ page, home }) => {
   const players = names.slice(0, 3).map((name) => player(name, { canCallOut: name === "Reece" }));
   const { sent, drop } = await open(page, home, view(players, [[5, 2]]));
   await expect(page.getByText("Call out")).toBeVisible();
@@ -44,7 +38,7 @@ test("while it's reconnecting, the table can't be tapped", async ({ page }) => {
   expect(sent.some((data) => data.includes("callOut"))).toBe(false);
 });
 
-test("scores are listed lowest first", async ({ page }) => {
+test("scores are listed lowest first", async ({ page, home }) => {
   const players = [player("Ari", { total: 30 }), player("Reece", { total: 12 }), player("Joe", { total: 21 })];
   const over = { turn: null, result: { winners: [1], points: [5, 0, 7] }, nextDouble: 8 };
   await open(page, home, view(players, [[5, 0]], over));
@@ -53,7 +47,7 @@ test("scores are listed lowest first", async ({ page }) => {
   await expect(page.locator(".totals .total")).toHaveText(["12", "21", "30"]);
 });
 
-test("if the host removes you, you go home, and the link still works", async ({ page }) => {
+test("if the host removes you, you go home, and the link still works", async ({ page, home }) => {
   const seats: SeatInfo[] = [{ name: "Ari", host: true, computer: false, offline: false }];
   const { send, sent } = await open(page, home, { type: "waitingRoom", seat: 0, seats, length: "quick" });
   await expect(page.getByText("Start game")).toBeVisible();
@@ -71,7 +65,7 @@ const longLine: Tile[] = [
 ]; // prettier-ignore
 
 for (const count of [2, 4, 5, 6, 8]) {
-  test(`nothing runs off the side of a phone with ${count} players`, async ({ page }) => {
+  test(`nothing runs off the side of a phone with ${count} players`, async ({ page, home }) => {
     const crowded = { tiles: 1, line: longLine, canCallOut: true };
     const players = names.slice(0, count).map((name) => player(name, crowded));
     players[0] = player("Ari", { line: longLine });
@@ -95,7 +89,9 @@ for (const count of [2, 4, 5, 6, 8]) {
       await checkFits();
       // Opening a line shows every tile.
       await page.getByRole("button", { name: /^Show \d+ more/ }).last().click();
-      await expect(page.locator(".line").last().locator(".laid")).toHaveCount(longLine.length);
+      await expect(page.locator(".line").last().locator(".tiles > .domino")).toHaveCount(
+        longLine.length + 1,
+      );
       await checkFits();
       await page.getByRole("button", { name: "Show fewer tiles" }).click();
     }

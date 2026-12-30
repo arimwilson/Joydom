@@ -1,17 +1,11 @@
-import { createTestServer } from "@cloudflare/test-server";
-import { type Page, expect, test } from "@playwright/test";
+import { type Page, expect } from "@playwright/test";
 import type { Tile } from "../../src/game/game";
 import type { View } from "../../src/game/view";
 import type { Screen } from "../../src/server/messages";
-import { names, open, player, view } from "./pretend";
-import { Fingers, middle, under } from "./touch";
+import { names, open, player, test, view } from "./pretend";
+import { Fingers, handOf, middle, under } from "./touch";
 
 // Dragging, arranging your hand, and tips (docs/design/hand.md), with real touches and a mouse.
-
-const server = createTestServer({ workers: [{ projectDir: "." }] });
-let home: URL;
-test.beforeAll(async () => void (home = (await server.listen()).url));
-test.afterAll(() => server.close());
 
 const phone = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true };
 
@@ -25,14 +19,19 @@ const fits = myTurn([[[8, 7], [0]], [[6, 2], [0, 1]], [[5, 1], []], [[4, 3], []]
 
 const line = (page: Page, seat: number) => page.locator(`[data-line="${seat}"]`);
 const tile = (page: Page, name: string) => page.locator(".hand").getByRole("button", { name });
-const hand = (page: Page) =>
-  page.locator(".hand button").evaluateAll((all) => all.map((e) => e.getAttribute("aria-label")!.slice(0, 3)));
+/** Presses the mouse on a tile. */
+async function grab(page: Page, name: string) {
+  const { x, y } = await middle(tile(page, name));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  return { x, y };
+}
 const plays = (sent: string[]) => sent.filter((data) => data.includes('"play"')).map((data) => JSON.parse(data));
 
 test.describe("on a phone", () => {
   test.use(phone);
 
-  test("drag a tile to a line to play it", async ({ page }) => {
+  test("drag a tile to a line to play it", async ({ page, home }) => {
     const { sent } = await open(page, home, fits);
     const fingers = await Fingers.on(page);
     const from = await middle(tile(page, "6-2"));
@@ -48,7 +47,7 @@ test.describe("on a phone", () => {
     await expect.poll(() => plays(sent)).toEqual([{ type: "play", tile: [6, 2], line: 1 }]);
   });
 
-  test("a tile that doesn't fit goes back, and the message says why", async ({ page }) => {
+  test("a tile that doesn't fit goes back, and the message says why", async ({ page, home }) => {
     const { sent, send } = await open(page, home, fits);
     const fingers = await Fingers.on(page);
     await fingers.drag(await middle(tile(page, "5-1")), await under(page, line(page, 2)));
@@ -57,42 +56,42 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("alert")).toContainText("doesn't fit there");
     await expect(page.locator(".ghost")).toHaveCount(0);
     await expect(page.locator(".held")).toHaveCount(0);
-    expect(await hand(page)).toEqual(["8-7", "6-2", "5-1", "4-3"]);
+    expect(await handOf(page)).toEqual(["8-7", "6-2", "5-1", "4-3"]);
   });
 
-  test("your order lasts through a refresh, a draw, and a take-back", async ({ page }) => {
+  test("your order lasts through a refresh, a draw, and a take-back", async ({ page, home }) => {
     const { send } = await open(page, home, fits);
     const fingers = await Fingers.on(page);
     const last = await middle(tile(page, "4-3"));
     // Straight across, so the tile floats above your hand the whole way.
     await fingers.drag(await middle(tile(page, "8-7")), { x: last.x + 14, y: last.y });
-    await expect.poll(() => hand(page)).toEqual(["6-2", "5-1", "4-3", "8-7"]);
+    await expect.poll(() => handOf(page)).toEqual(["6-2", "5-1", "4-3", "8-7"]);
     await page.reload();
-    await expect.poll(() => hand(page)).toEqual(["6-2", "5-1", "4-3", "8-7"]);
+    await expect.poll(() => handOf(page)).toEqual(["6-2", "5-1", "4-3", "8-7"]);
 
     const drew = myTurn([[[9, 9], []], [[8, 7], [0]], [[6, 2], []], [[5, 1], []], [[4, 3], []]]);
     send(drew);
-    await expect.poll(() => hand(page)).toEqual(["6-2", "5-1", "4-3", "8-7", "9-9"]);
+    await expect.poll(() => handOf(page)).toEqual(["6-2", "5-1", "4-3", "8-7", "9-9"]);
     send(myTurn([[[9, 9], []], [[8, 7], [0]], [[6, 2], []], [[4, 3], []]]));
-    await expect.poll(() => hand(page)).toEqual(["6-2", "4-3", "8-7", "9-9"]);
+    await expect.poll(() => handOf(page)).toEqual(["6-2", "4-3", "8-7", "9-9"]);
     send(drew);
-    await expect.poll(() => hand(page)).toEqual(["6-2", "5-1", "4-3", "8-7", "9-9"]);
+    await expect.poll(() => handOf(page)).toEqual(["6-2", "5-1", "4-3", "8-7", "9-9"]);
 
     // A new round is sorted, and so is a new game.
     send(myTurn([[[7, 1], []], [[6, 2], []], [[8, 7], []]], { round: 2 }));
-    await expect.poll(() => hand(page)).toEqual(["7-1", "6-2", "8-7"]);
+    await expect.poll(() => handOf(page)).toEqual(["7-1", "6-2", "8-7"]);
   });
 
-  test("while it isn't your turn, you can still arrange your hand", async ({ page }) => {
+  test("while it isn't your turn, you can still arrange your hand", async ({ page, home }) => {
     const { sent } = await open(page, home, myTurn([[[8, 7], []], [[6, 2], []], [[5, 1], []]], { turn: 1 }));
     const fingers = await Fingers.on(page);
     const first = await middle(tile(page, "8-7"));
     await fingers.drag(await middle(tile(page, "5-1")), { x: first.x - 10, y: first.y });
-    await expect.poll(() => hand(page)).toEqual(["5-1", "8-7", "6-2"]);
+    await expect.poll(() => handOf(page)).toEqual(["5-1", "8-7", "6-2"]);
     expect(plays(sent)).toEqual([]);
   });
 
-  test("tapping a tile and then a spot still works", async ({ page }) => {
+  test("tapping a tile and then a spot still works", async ({ page, home }) => {
     const { sent } = await open(page, home, fits);
     await tile(page, "8-7").tap();
     await expect(tile(page, "8-7")).toHaveAttribute("aria-pressed", "true");
@@ -108,7 +107,7 @@ test.describe("on a phone", () => {
     await expect.poll(() => plays(sent)).toEqual([{ type: "play", tile: [8, 7], line: 0 }]);
   });
 
-  test("a second finger changes nothing, and an interruption puts the tile back", async ({ page }) => {
+  test("a second finger changes nothing, and an interruption puts the tile back", async ({ page, home }) => {
     const { sent } = await open(page, home, fits);
     const fingers = await Fingers.on(page);
     const from = await middle(tile(page, "8-7"));
@@ -121,11 +120,11 @@ test.describe("on a phone", () => {
     await expect(page.locator(".held")).toHaveAttribute("aria-label", /^8-7/);
     await fingers.interrupt();
     await expect(page.locator(".ghost")).toHaveCount(0);
-    expect(await hand(page)).toEqual(["8-7", "6-2", "5-1", "4-3"]);
+    expect(await handOf(page)).toEqual(["8-7", "6-2", "5-1", "4-3"]);
     expect(plays(sent)).toEqual([]);
   });
 
-  test("swiping the lines scrolls them, and moves no tile", async ({ page }) => {
+  test("swiping the lines scrolls them, and moves no tile", async ({ page, home }) => {
     await page.setViewportSize({ width: 320, height: 520 });
     const eight = myTurn([[[8, 7], [0]], [[5, 1], []]], {}, 8);
     const { sent } = await open(page, home, eight);
@@ -156,7 +155,7 @@ test.describe("on a phone", () => {
     expect(plays(sent)).toEqual([]);
   });
 
-  test("on a phone held sideways, dragging to the top scrolls the page", async ({ page }) => {
+  test("on a phone held sideways, dragging to the top scrolls the page", async ({ page, home }) => {
     await page.setViewportSize({ width: 664, height: 390 });
     const { sent } = await open(page, home, fits);
     await expect(page.locator(".hand")).toBeVisible();
@@ -173,12 +172,10 @@ test.describe("on a phone", () => {
   });
 });
 
-test("if your turn comes in the middle of a drag, the places it fits light up", async ({ page }) => {
+test("if your turn comes in the middle of a drag, the places it fits light up", async ({ page, home }) => {
   const waiting = myTurn([[[8, 7], []], [[6, 2], []]], { turn: 1 });
   const { send } = await open(page, home, waiting);
-  const from = await middle(tile(page, "8-7"));
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
+  const from = await grab(page, "8-7");
   await page.mouse.move(from.x, from.y - 200, { steps: 4 });
   send(waiting);
   await expect(page.locator(".spot")).toHaveCount(0);
@@ -188,16 +185,10 @@ test("if your turn comes in the middle of a drag, the places it fits light up", 
   await expect(page.locator(".spot")).toHaveCount(0);
 });
 
-test("with a mouse on a desktop", async ({ page }) => {
+test("with a mouse on a desktop", async ({ page, home }) => {
   const { sent, send } = await open(page, home, fits);
-  const grab = async (name: string) => {
-    const { x, y } = await middle(tile(page, name));
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    return { x, y };
-  };
   // Letting go where it started isn't a click.
-  const { x, y } = await grab("8-7");
+  const { x, y } = await grab(page, "8-7");
   await page.mouse.move(x + 60, y - 40, { steps: 4 });
   await page.mouse.move(x + 1, y + 1, { steps: 4 });
   await page.mouse.up();
@@ -205,20 +196,20 @@ test("with a mouse on a desktop", async ({ page }) => {
   await tile(page, "8-7").click();
   await expect(tile(page, "8-7")).toHaveAttribute("aria-pressed", "true");
 
-  await grab("4-3");
+  await grab(page, "4-3");
   const first = await middle(tile(page, "8-7"));
   await page.mouse.move(first.x - 20, first.y, { steps: 5 });
   await page.mouse.up();
-  await expect.poll(() => hand(page)).toEqual(["4-3", "8-7", "6-2", "5-1"]);
+  await expect.poll(() => handOf(page)).toEqual(["4-3", "8-7", "6-2", "5-1"]);
 
-  await grab("8-7");
+  await grab(page, "8-7");
   await page.mouse.move(300, 300, { steps: 3 });
   await page.keyboard.press("Escape");
   await expect(page.locator(".ghost")).toHaveCount(0);
   await page.mouse.up();
   expect(plays(sent)).toEqual([]);
 
-  await grab("8-7");
+  await grab(page, "8-7");
   const mine = await middle(line(page, 0));
   await page.mouse.move(mine.x, mine.y, { steps: 5 });
   await page.mouse.up();
@@ -229,7 +220,7 @@ test("with a mouse on a desktop", async ({ page }) => {
   await expect(page.locator(".ghost")).toHaveCount(0);
 });
 
-test("each tip shows once, and never covers the lines or your hand", async ({ page }) => {
+test("each tip shows once, and never covers the lines or your hand", async ({ page, home }) => {
   for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 664 });
     await page.evaluate(() => localStorage.clear()).catch(() => {});

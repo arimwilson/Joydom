@@ -2,7 +2,7 @@ import { createTestServer } from "@cloudflare/test-server";
 import { type BrowserContext, type Locator, type Page, expect, test } from "@playwright/test";
 import { bindings } from "cf/config";
 import { times } from "../../src/server/times";
-import { Fingers, middle, under } from "./touch";
+import { Fingers, handOf, middle, under } from "./touch";
 
 // Playing in real browsers, only by tapping and typing (§12, test 4).
 
@@ -36,8 +36,6 @@ const isMyTurn = (page: Page) => page.getByRole("heading", { name: "Your turn" }
 const roundIsOver = (page: Page) => button(page, "See scores").isVisible();
 
 const hand = (page: Page) => page.locator(".hand button");
-const handOf = (page: Page) =>
-  hand(page).evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("aria-label")!.slice(0, 3)));
 
 /** Whatever this turn needs next: a tap or two, or dragging a tile that fits. */
 async function takeTurn(page: Page, drag = false) {

@@ -365,7 +365,8 @@ input {
   display: block;
 }
 .train {
-  --tall: min(23vh, 190px);
+  /* The short side of a tile */
+  --side: min(10.5vh, 87px);
   display: flex;
   flex: 1 0 auto;
   align-items: center;
@@ -374,12 +375,12 @@ input {
 }
 .train svg {
   flex: none;
-  width: auto;
-  height: calc(var(--tall) * 0.5413);
+  width: calc(var(--side) * 2);
+  height: auto;
   overflow: visible;
 }
 .train .upright {
-  height: var(--tall);
+  width: var(--side);
 }
 .choices {
   display: flex;
@@ -798,8 +799,7 @@ main.away,
 .tiles.open {
   flex-wrap: wrap;
 }
-/* The starting double */
-.tiles > .domino .side {
+.start .side {
   fill: var(--mine-edge);
 }
 .empty-start {
@@ -819,9 +819,6 @@ main.away,
   stroke: var(--last);
   stroke-width: 13;
 }
-.last .side {
-  fill: var(--mine);
-}
 .spot {
   display: flex;
   flex: none;
@@ -839,9 +836,6 @@ main.away,
   outline: 2px dashed var(--ink);
   outline-offset: 1.5px;
   background: #fff;
-}
-.spot .side {
-  fill: var(--mine);
 }
 .penny {
   flex: none;
@@ -916,11 +910,7 @@ main.away,
   border-top: 1.5px solid var(--ink);
   background: var(--mine);
   color: var(--ink);
-  font-weight: 500;
   line-height: 1.2;
-}
-.tip strong {
-  font-weight: 700;
 }
 .tip .icon-button {
   flex: none;
@@ -975,9 +965,6 @@ main.away,
   translate: -999px;
   transform: translate(-50%, -50%) rotate(-3deg) scale(1.12);
 }
-.ghost .side {
-  fill: var(--mine);
-}
 .hand .gray {
   cursor: default;
 }
@@ -990,7 +977,8 @@ main.away,
 .raised .front {
   stroke-width: 13;
 }
-.raised .side {
+/* The tiles that matter right now */
+:is(.last, .spot, .ghost, .raised) .side {
   fill: var(--mine);
 }
 .hand .raised {

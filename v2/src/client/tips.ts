@@ -1,9 +1,10 @@
 // Tips for people who are new to the game (docs/design/hand.md §5).
 
-import { useEffect, useRef, useState } from "react";
-import { type GameEvent, isDouble } from "../game/game";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { isDouble } from "../game/game";
 import type { View } from "../game/view";
 import { seenTips } from "./browser";
+import { isMove } from "./sayings";
 
 export interface Tip {
   name: string;
@@ -54,7 +55,7 @@ export const tips: Tip[] = [
   },
   {
     name: "turn",
-    when: (view) => myTurn(view) && view.hand.some(({ lines }) => lines.length > 0),
+    when: (view) => view.hand.some(({ lines }) => lines.length > 0),
     text: () => "Tap a tile to see where it fits, or drag it there.",
   },
   {
@@ -67,7 +68,6 @@ export const tips: Tip[] = [
   {
     name: "openLine",
     when: (view) =>
-      myTurn(view) &&
       view.hand.some(({ lines }) =>
         lines.some((line) => line !== view.seat && view.players[line].penny),
       ),
@@ -81,11 +81,8 @@ export const tips: Tip[] = [
 ];
 
 function justPlayedDouble({ events, seat }: View): boolean {
-  const moves: GameEvent["type"][] = ["started", "played", "drew", "passed", "tookBack"];
-  const last = events.findLast(({ type }) => moves.includes(type));
-  return (
-    (last?.type === "played" || last?.type === "started") && last.seat === seat && isDouble(last.tile)
-  );
+  const last = events.findLast((event) => isMove(event) || event.type === "tookBack");
+  return last !== undefined && "tile" in last && last.seat === seat && isDouble(last.tile);
 }
 
 /** The tip to show: the first that matters now and that you haven't seen. */
@@ -96,7 +93,8 @@ export const tipFor = (view: View, seen: string[]): Tip | null =>
 export function useTip(view: View): [tip: Tip | null, close: () => void] {
   /** So that closing one doesn't bring up the next right away. */
   const [closedAt, setClosedAt] = useState<View | null>(null);
-  const tip = closedAt === view ? null : tipFor(view, seenTips.get());
+  const first = useMemo(() => tipFor(view, seenTips.get()), [view]);
+  const tip = closedAt === view ? null : first;
   const last = useRef(tip);
   useEffect(() => {
     if (last.current && !last.current.when(view)) seenTips.add(last.current.name);

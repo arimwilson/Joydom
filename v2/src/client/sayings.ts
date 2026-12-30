@@ -7,7 +7,7 @@ import { YOU } from "../server/messages";
 export const NOTICE = 5_000;
 
 const moves: GameEvent["type"][] = ["started", "played", "drew", "passed"];
-const isMove = (event: GameEvent) => moves.includes(event.type);
+export const isMove = (event: GameEvent) => moves.includes(event.type);
 
 /** Who said something, and what, or nothing. */
 function saying(event: GameEvent, players: View["players"]): [seat: number, text: string] | null {

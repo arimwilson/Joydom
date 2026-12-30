@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, memo } from "react";
 import { type Tile, isDouble } from "../game/game";
 
 // Every tile is drawn here, and style.css has its colors and outlines, so a theme can restyle
@@ -66,8 +66,12 @@ export function DominoShape({ tile: [a, b], upright }: { tile: Tile; upright: bo
   );
 }
 
-/** How tall a tile is, for each pixel of its short side. The extra is its side, seen from above. */
-export const TALL = 2.18;
+/** The space a tile's drawing takes. The extra height is its side. */
+export const boxOf = (upright: boolean) =>
+  upright ? { width: 100, height: 218 } : { width: 200, height: 118 };
+
+/** How tall an upright tile is, for each pixel of its short side. */
+export const TALL = boxOf(true).height / 100;
 
 interface DominoProps {
   /** The first number is on the left, or at the top if it's upright. */
@@ -76,15 +80,17 @@ interface DominoProps {
   size: number;
   /** On a line, only doubles stand up. */
   upright?: boolean;
-  /** Whether it's the last tile played, which gets a star. */
-  last?: boolean;
+  /** The starting double is a different color, and the last tile played gets a star. */
+  mark?: "start" | "last";
 }
 
-export function Domino({ tile, size, upright = isDouble(tile), last }: DominoProps) {
-  const [width, height] = upright ? [100, 218] : [200, 118];
+/** Only drawn again when it changes, since dragging a tile updates the table often. */
+export const Domino = memo(({ tile, size, upright = isDouble(tile), mark }: DominoProps) => {
+  const { width, height } = boxOf(upright);
+  const last = mark === "last";
   return (
     <svg
-      className={last ? "domino last" : "domino"}
+      className={mark ? `domino ${mark}` : "domino"}
       width={(width * size) / 100}
       height={(height * size) / 100}
       viewBox={`0 0 ${width} ${height}`}
@@ -95,7 +101,7 @@ export function Domino({ tile, size, upright = isDouble(tile), last }: DominoPro
       {last && <path className="star" d={star} transform={`translate(${width + 2} -2)`} />}
     </svg>
   );
-}
+});
 
 const star =
   "M21 0L33 14 15 15 14 33 0 21-14 33-15 15-33 14-21 0-33-14-15-15-14-33 0-21 14-33 15-15 33-14Z";

@@ -37,3 +37,13 @@ export async function under(page: Page, target: Locator): Promise<Point> {
   const { x, y } = await middle(target);
   return { x, y: y + height / 2 };
 }
+
+/** The tiles in your hand, in order, such as "9-7". */
+export const handOf = (page: Page) =>
+  page
+    .locator(".hand button")
+    .evaluateAll((tiles) =>
+      tiles
+        .toSorted((a, b) => Number(getComputedStyle(a).order) - Number(getComputedStyle(b).order))
+        .map((tile) => tile.getAttribute("aria-label")!.slice(0, 3)),
+    );

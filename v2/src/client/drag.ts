@@ -8,10 +8,10 @@ import {
   useState,
 } from "react";
 import type { Tile } from "../game/game";
-import type { View } from "../game/view";
 
 /** How far a touch can wander, in pixels, and still be a tap. A mouse is steadier. */
-const SLOP = { touch: 8, mouse: 4 };
+const TOUCH_SLOP = 8;
+const MOUSE_SLOP = 4;
 /** How near a line a tile has to be, in pixels, to land on it. */
 const NEAR = 40;
 /** How near an edge a tile has to be, in pixels, to scroll what's past it, and how fast. */
@@ -24,43 +24,31 @@ export interface Dragging {
   line: number | null;
   /** If it's over your hand, how many of your other tiles are on its left. */
   to: number | null;
-  /** It's been dropped on a line, and the server hasn't answered yet. */
-  dropped: boolean;
 }
 
 interface Options {
-  view: View;
+  /** The element with every line in it. */
+  lines: RefObject<HTMLElement | null>;
   /** The element with your tiles in it, each of them a button. */
   hand: RefObject<HTMLElement | null>;
-  /** The tile that follows your finger. */
-  ghost: RefObject<HTMLElement | null>;
   /** A drag is starting, so whatever was tapped before doesn't count anymore. */
   onStart: () => void;
-  onPlay: (tile: Tile, line: number) => void;
+  /** Asks the server to play it. The tile stays on the line until there's an answer. */
+  onPlay: (tile: Tile, line: number) => Promise<void>;
   onMove: (tile: Tile, to: number) => void;
 }
 
 /** What's being dragged, if anything, and what each tile's button does when it's touched. */
 export function useDrag(options: Options) {
-  const { view, hand, ghost } = options;
   // The table can change in the middle of a drag.
   const latest = useRef(options);
   latest.current = options;
   const [dragging, setDragging] = useState<Dragging | null>(null);
+  /** The tile that follows your finger. */
+  const ghost = useRef<HTMLDivElement>(null);
   /** Forgets a touch that's still going on. */
   const letGo = useRef(() => {});
   useEffect(() => () => letGo.current(), []);
-
-  // The answer to a dropped tile is a new view. If the tile was refused, it's still in your hand.
-  useEffect(() => {
-    if (dragging?.dropped) end();
-  }, [view]);
-  // If we're offline, there won't be an answer.
-  useEffect(() => {
-    if (!dragging?.dropped) return;
-    const timer = setTimeout(end, 1_000);
-    return () => clearTimeout(timer);
-  }, [dragging?.dropped]);
 
   const end = () => setDragging(null);
 
@@ -75,6 +63,8 @@ export function useDrag(options: Options) {
     let [x, y] = [clientX, clientY];
     let now: Dragging | null = null;
     let frame = 0;
+    const { lines, hand } = options;
+    const listening = new AbortController();
 
     /** Where the middle of the tile would be if it stayed under your finger. */
     const middle = () => ({
@@ -89,16 +79,16 @@ export function useDrag(options: Options) {
 
     function update() {
       const to = placeInHand(hand.current!, button, middle());
-      const line = to === null ? lineNear(floating()) : null;
+      const line = to === null ? lineNear(lines.current!, floating()) : null;
       if (now && now.to === to && now.line === line) return;
-      now = { tile, to, line, dropped: false };
+      now = { tile, to, line };
       setDragging(now);
     }
 
     /** Runs on every frame of a drag, because the lines can move even when your finger is still. */
     function step() {
       const at = floating();
-      scrollNear(at);
+      scrollNear(lines.current!, at);
       update();
       ghost.current?.style.setProperty("translate", `${at.x}px ${at.y}px`);
       frame = requestAnimationFrame(step);
@@ -110,7 +100,7 @@ export function useDrag(options: Options) {
       if (!touch && event.buttons === 0) return cancel(event);
       [x, y] = [event.clientX, event.clientY];
       if (now) return;
-      if (Math.hypot(x - clientX, y - clientY) <= SLOP[touch ? "touch" : "mouse"]) return;
+      if (Math.hypot(x - clientX, y - clientY) <= (touch ? TOUCH_SLOP : MOUSE_SLOP)) return;
       latest.current.onStart();
       step();
     }
@@ -126,10 +116,7 @@ export function useDrag(options: Options) {
       addEventListener("click", ignore, { capture: true, once: true });
       setTimeout(() => removeEventListener("click", ignore, { capture: true }));
 
-      if (now.line !== null) {
-        setDragging({ ...now, dropped: true });
-        return latest.current.onPlay(tile, now.line);
-      }
+      if (now.line !== null) return void latest.current.onPlay(tile, now.line).then(end);
       if (now.to !== null) latest.current.onMove(tile, now.to);
       end();
     }
@@ -143,20 +130,17 @@ export function useDrag(options: Options) {
 
     function stop() {
       cancelAnimationFrame(frame);
-      removeEventListener("pointermove", move);
-      removeEventListener("pointerup", up);
-      for (const type of cancels) removeEventListener(type, cancel);
-      letGo.current = () => {};
+      listening.abort();
     }
 
-    const cancels = ["pointercancel", "keydown", "blur"];
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-    for (const type of cancels) addEventListener(type, cancel);
+    const { signal } = listening;
+    addEventListener("pointermove", move, { signal });
+    addEventListener("pointerup", up, { signal });
+    for (const type of ["pointercancel", "keydown", "blur"]) addEventListener(type, cancel, { signal });
     letGo.current = stop;
   }
 
-  return { dragging, onPointerDown };
+  return { dragging, ghost, onPointerDown };
 }
 
 interface Point {
@@ -184,9 +168,9 @@ function placeInHand(hand: HTMLElement, dragged: Element, at: Point): number | n
  * The line a tile would land on. Anything can be one if it has a `data-line`. Only the part you can
  * see counts, because the lines can scroll.
  */
-function lineNear(at: Point): number | null {
-  const seen = document.querySelector("main")!.getBoundingClientRect();
-  const near = [...document.querySelectorAll<HTMLElement>("[data-line]")]
+function lineNear(lines: HTMLElement, at: Point): number | null {
+  const seen = lines.getBoundingClientRect();
+  const near = [...lines.querySelectorAll<HTMLElement>("[data-line]")]
     .map((element) => {
       const { left, right, top, bottom } = element.getBoundingClientRect();
       const box = { left, right, top: Math.max(top, seen.top), bottom: Math.min(bottom, seen.bottom) };
@@ -199,12 +183,11 @@ function lineNear(at: Point): number | null {
 }
 
 /** Scrolls the lines and the page, if there's more past an edge. */
-function scrollNear({ y }: Point) {
+function scrollNear(lines: HTMLElement, { y }: Point) {
   const scroll = (area: Element, top: number, bottom: number) => {
     if (y < top + EDGE) area.scrollTop -= SPEED;
     else if (y > bottom - EDGE) area.scrollTop += SPEED;
   };
-  const lines = document.querySelector("main")!;
   const { top, bottom } = lines.getBoundingClientRect();
   if (y > top && y < bottom) scroll(lines, top, bottom);
   scroll(document.scrollingElement!, 0, innerHeight);

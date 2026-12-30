@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { type Tile, isDouble } from "../game/game";
-import { DominoShape } from "./Domino";
+import { DominoShape, boxOf } from "./Domino";
 import { Logo } from "./Logo";
 import type { Reading } from "./Reading";
 
@@ -23,10 +23,11 @@ export function Home({ onCreate, onPlayComputer, onRead }: HomeProps) {
       <div className="train">
         {train.map((tile, i) => {
           const upright = isDouble(tile);
+          const { width, height } = boxOf(upright);
           return (
             <svg
               key={i}
-              viewBox={upright ? "0 0 100 218" : "0 0 200 118"}
+              viewBox={`0 0 ${width} ${height}`}
               className={upright ? "upright" : ""}
               style={{ "--order": i } as CSSProperties}
               aria-hidden="true"
