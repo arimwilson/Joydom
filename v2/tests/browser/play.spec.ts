@@ -2,6 +2,7 @@ import { createTestServer } from "@cloudflare/test-server";
 import { type BrowserContext, type Locator, type Page, expect, test } from "@playwright/test";
 import { bindings } from "cf/config";
 import { times } from "../../src/server/times";
+import { Fingers, handOf, middle, under } from "./touch";
 
 // Playing in real browsers, only by tapping and typing (§12, test 4).
 
@@ -35,11 +36,9 @@ const isMyTurn = (page: Page) => page.getByRole("heading", { name: "Your turn" }
 const roundIsOver = (page: Page) => button(page, "See scores").isVisible();
 
 const hand = (page: Page) => page.locator(".hand button");
-const handOf = (page: Page) =>
-  hand(page).evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute("aria-label")!.slice(0, 3)));
 
-/** One tap or two, whatever this turn needs next. */
-async function takeTurn(page: Page) {
+/** Whatever this turn needs next: a tap or two, or dragging a tile that fits. */
+async function takeTurn(page: Page, drag = false) {
   for (const name of ["Draw", "Pass"]) {
     if (await button(page, name).isVisible()) {
       const before = (await handOf(page)).length;
@@ -50,6 +49,20 @@ async function takeTurn(page: Page) {
     }
   }
   const before = (await handOf(page)).length;
+  if (drag) {
+    const tile = page.locator(".hand button:not(.gray)").first();
+    // Tiles slide to make room for one you've just drawn.
+    const moving = () => page.locator(".hand").evaluate((e) => e.getAnimations({ subtree: true }).length);
+    await expect.poll(moving).toBe(0);
+    // Its spots light up while it's over the lines.
+    const fingers = await Fingers.on(page);
+    const [from, above] = [await middle(tile), await middle(page.locator(".line").last())];
+    await fingers.down(from);
+    await fingers.move(from, above);
+    await fingers.move(above, await under(page, page.locator(".line:has(.spot)").first()));
+    await fingers.up();
+    return expect(hand(page)).toHaveCount(before - 1);
+  }
   const picked = page.locator('.hand button[aria-pressed="true"]');
   // A tile you just drew is already picked.
   if (!(await picked.isVisible())) await tap(page.locator(".hand button:not(.gray)").first());
@@ -72,10 +85,10 @@ async function playAndTakeBack(pages: Page[]) {
   await expect(ari.locator('.hand button[aria-pressed="true"]')).toHaveCount(0);
 }
 
-async function playRound(pages: Page[]) {
+async function playRound(pages: Page[], drag = false) {
   while (!(await roundIsOver(pages[0]))) {
     for (const page of pages) {
-      if ((await isMyTurn(page)) && !(await roundIsOver(page))) await takeTurn(page);
+      if ((await isMyTurn(page)) && !(await roundIsOver(page))) await takeTurn(page, drag);
     }
   }
 }
@@ -152,13 +165,13 @@ test("four people play a round on two phones, a tablet, and a desktop", async ({
   expect(errors).toEqual([]);
 });
 
-test("a whole one-tap game, and then another", async ({ browser }) => {
+test("a whole one-tap game, with a round played by dragging, and then another", async ({ browser }) => {
   const page = await (await browser.newContext(phone)).newPage();
   await page.goto(home);
-  await tap(button(page, "Play the computer"));
+  await tap(button(page, "Quick game"));
   for (let round = 1; round <= 3; round++) {
     await expect(page.getByText(`Round ${round} of 3`)).toBeVisible();
-    await playRound([page]);
+    await playRound([page], round === 2);
     await tap(button(page, "See scores"));
     if (round < 3) await tap(button(page, `Start round ${round + 1}`));
   }

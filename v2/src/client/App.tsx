@@ -6,10 +6,12 @@ import { Home } from "./Home";
 import { Arrival, Join } from "./Join";
 import { Menu, type MenuItem } from "./Menu";
 import { type Reading, ReadingPage } from "./Reading";
-import { NOTICE } from "./sayings";
 import { FinalScores, MenuScores, RoundScores } from "./Scores";
 import { Table } from "./Table";
 import { WaitingRoom } from "./WaitingRoom";
+
+/** How long an error stays, in milliseconds. */
+const NOTICE = 5_000;
 
 export function App() {
   const [path, go] = usePath();
@@ -82,7 +84,7 @@ function GamePage({ code, onHome, onCreate, onRead, onProblem }: GamePageProps) 
   const { screen, online, send } = useGame(code, onProblem);
   return (
     <>
-      <GameScreen {...{ screen, online, send, onHome, onCreate, onRead }} />
+      <GameScreen {...{ screen, online, send, code, onHome, onCreate, onRead }} />
       <div role="status">
         {!online && (
           <div className="notice">
@@ -97,9 +99,9 @@ function GamePage({ code, onHome, onCreate, onRead, onProblem }: GamePageProps) 
   );
 }
 
-type GameScreenProps = Omit<GamePageProps, "code" | "onProblem"> & ReturnType<typeof useGame>;
+type GameScreenProps = Omit<GamePageProps, "onProblem"> & ReturnType<typeof useGame>;
 
-function GameScreen({ screen, online, send, onHome, onCreate, onRead }: GameScreenProps) {
+function GameScreen({ screen, online, send, code, onHome, onCreate, onRead }: GameScreenProps) {
   const removed = screen?.type === "removed";
   useEffect(() => {
     if (removed) onHome();
@@ -120,7 +122,7 @@ function GameScreen({ screen, online, send, onHome, onCreate, onRead }: GameScre
       return (
         <Arrival headline="No game here">
           <p>{screen.oldVersion ? "This game is from an older version." : "The link is wrong."}</p>
-          <button type="button" className="gold big" onClick={onCreate}>
+          <button type="button" className="go big" onClick={onCreate}>
             Create a game
           </button>
         </Arrival>
@@ -130,7 +132,7 @@ function GameScreen({ screen, online, send, onHome, onCreate, onRead }: GameScre
     case "waitingRoom":
       return <WaitingRoom screen={screen} send={send} menu={<Menu items={menu} />} />;
     case "table":
-      return <AtTable view={screen.view} {...{ online, send, menu }} />;
+      return <AtTable view={screen.view} {...{ online, send, code, menu }} />;
     default:
       return null;
   }
@@ -138,16 +140,24 @@ function GameScreen({ screen, online, send, onHome, onCreate, onRead }: GameScre
 
 interface AtTableProps {
   view: View;
+  code: string;
   online: boolean;
   send: Send;
   menu: MenuItem[];
 }
 
 /** The table, or the scores if you've asked to see them. */
-function AtTable({ view, online, send, menu }: AtTableProps) {
+function AtTable({ view, code, online, send, menu }: AtTableProps) {
   // When a round starts or ends, everyone goes back to the table.
   const now = `${view.round} ${view.result ? "over" : "playing"}`;
   const [scoresAt, setScoresAt] = useState("");
+  const myTurn = view.turn === view.seat;
+  // So that you can see it from another tab.
+  useEffect(() => {
+    const { title } = document;
+    if (myTurn) document.title = `Your turn · ${title}`;
+    return () => void (document.title = title);
+  }, [myTurn]);
   if (scoresAt === now) {
     if (view.winners) return <FinalScores view={view} send={send} />;
     if (view.result) return <RoundScores view={view} send={send} />;
@@ -158,6 +168,7 @@ function AtTable({ view, online, send, menu }: AtTableProps) {
     <Table
       key={view.round}
       view={view}
+      code={code}
       send={send}
       online={online}
       menu={<Menu items={[["Scores", seeScores], ...menu]} />}

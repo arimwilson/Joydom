@@ -3,6 +3,7 @@ import {
   type GameEvent,
   type RoundResult,
   type Tile,
+  aimedDouble,
   canCallOut,
   canDraw,
   canPass,
@@ -43,6 +44,8 @@ export interface View {
   rounds: number;
   /** Null until it's played, since it's still in someone's hand. */
   startingDouble: number | null;
+  /** The double this round aimed for. If nobody had it, a lower one starts (R2). */
+  aimedDouble: number;
   /** The seat whose turn it is, or null between rounds. */
   turn: number | null;
   bones: number;
@@ -73,6 +76,7 @@ export function viewFor(game: Game, seat: number, sitters: Sitter[] = []): View 
     round: game.startingDoubles.length,
     rounds: game.rounds,
     startingDouble: game.started ? game.startingDoubles.at(-1)! : null,
+    aimedDouble: aimedDouble(game),
     turn: game.result ? null : game.turn.seat,
     bones: game.bones.length,
     players: game.players.map((player, other) => {

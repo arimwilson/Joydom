@@ -14,7 +14,7 @@ phones, tablets, and desktops.
 
 **Included**
 
-- Home page: play the computer in one tap, or create a game and share its link.
+- Home page: start a quick game in one tap, or create a game and share its link.
 - Waiting room, with all of the host's controls except the theme.
 - Quick and Full games, all of Joyce's rules, "Walking", and take-backs.
 - Dropping out, coming back, and a computer filling in.
@@ -26,7 +26,6 @@ phones, tablets, and desktops.
 **Left out for now** (all in [todo.md](../process/todo.md))
 
 - Reactions, avatars, computer personalities, and computers calling people out.
-- Dragging tiles, arranging your hand, and first-game tips.
 - Themes, music, sound effects, and the pinwheel layout.
 
 ## 2. Decisions
@@ -79,7 +78,7 @@ rows are proposals in this doc.
 
 A move, start to finish:
 
-1. You tap a tile, then a spot. The browser sends `play 5-3 on Reece's line`.
+1. You tap a tile, then a line. The browser sends `play 5-3 on Reece's line`.
 2. The game checks that it's you, that it's your turn, and that the tile fits.
 3. It saves the new state and sends each person their own view (§5).
 4. If the move isn't allowed, nothing changes, and only you are told why, in the
@@ -263,8 +262,8 @@ show.
   which says nothing that the player can't already see.
 - **What everyone gets:** names, lines, pennies, tile counts, the number of bones
   left, whose turn it is, scores, who is connected, and recent events. An event
-  names a tile only if it was played. A draw is just "Reece drew". Which double
-  starts the round is hidden until it's played.
+  names a tile only if it was played. A draw is just "Reece drew". Everyone knows which
+  double the round aimed for, but which one starts it is hidden until it's played.
 - **What only you get:** your tiles, which lines each of them fits, and whether
   you're walking.
 - **What nobody gets:** other hands, the order of the bone pile, and whether
@@ -294,8 +293,8 @@ home page, and the link still works if you open it again. If all 8 seats are tak
 you type a name and wait, and sit down as soon as there's a seat. If you close the
 page while you wait, your name is free for you to use somewhere else.
 
-**One-tap game.** It creates a Quick game with you and three computers and starts
-right away. You're "You" until you've typed a name, so the scores say "You win". If
+**One-tap game.** "Quick game" on the home page creates a game of the Quick length with
+you and three computers, and starts right away. You're "You" until you've typed a name, so the scores say "You win". If
 you play again and tap "Share link", you type your name first, so that the people
 you invite know who's inviting. Until then, anyone else who opens the address sees you
 as "Player 1". Nobody can pick "You" or "Player 1" as their name.
@@ -344,8 +343,8 @@ the length, and then starts.
 
 ## 8. Screens
 
-The [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) decide how these
-look, including colors, type, and spacing. They cover the table, the waiting room,
+The [mockups](https://claude.ai/artifact/3NqdP57uyZEHVrdykp4axo) decide where things go,
+and [style.md](style.md) decides how they look. The mockups cover the table, the waiting room,
 the scores between rounds, and the final scores, on a phone and on a desktop.
 The rest is drawn too: Home, Join, Rules, Joyce's story, errors, and what happens
 when someone drops out. The bar is easy to use, high design quality, a tight
@@ -353,7 +352,7 @@ interface, and no extra text.
 
 | Screen | What it has to do |
 | --- | --- |
-| Home | Create a game, play the computer, the rules, Joyce's story |
+| Home | Create a game, "Quick game" (§6), the rules, Joyce's story |
 | Join | Before the game starts: "Ari saved you a seat", who's here, and a box for your name. The first person there sees "Pull up a chair". After: tap your name to come back, or type a name and take over a computer's seat. With no free seat: "Join the next game", and once you've typed a name, "You're in the next game". With no such game: "No game here" |
 | Waiting room | Who's here and who's offline, share the link, the host's controls. Everyone else sees the length and "Waiting for Ari to start" |
 | Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, and "14 bones left" or "No bones left" |
@@ -369,15 +368,14 @@ round, Scores shows the totals without that round, and "Back to the table".
 
 - Your line is at the bottom, and the others are above it in turn order. Every
   line shows its player's name, including yours.
-- The name of whoever's turn it is has a gold tag.
-- The last tile played has a solid gold outline. It hides while a picked tile is
+- The name of whoever's turn it is has a dark tag, and their line has a bold outline.
+- The last tile played has a bold outline and a star. They hide while a picked tile is
   showing where it fits.
 - A line that's too long shows the starting double, then "+4" for the hidden tiles,
   then the latest ones. Tapping "+4" shows them all, smaller, and on more than one row
   if they need it.
 - What the table is told appears on that player's line, in the words below. It stays
-  until the next player moves, and for at least 5 seconds, or until that player moves
-  again.
+  until that player moves again. Nothing about it depends on time.
 - "Call out" appears on the line of anyone else who has one tile left and no penny, and
   hasn't said "Walking", between their turns, until you've used your call. It shows beside
   whatever that line says. If that's too much for a phone, that line's tiles shrink,
@@ -387,7 +385,8 @@ round, Scores shows the totals without that round, and "Back to the table".
   it. Once someone taps it, the computer mark replaces "offline".
 - With more than four players on a phone, names move beside the lines and tiles get
   smaller, so all eight lines fit on most phones. The smallest phones scroll a
-  little.
+  little. Names also move beside the lines on a tablet without much height for its
+  players, such as an open folding phone.
 
 | What happened | Their line says |
 | --- | --- |
@@ -404,7 +403,8 @@ round, Scores shows the totals without that round, and "Back to the table".
 | Someone let the computer play for them | "Computer playing" |
 
 Coming back on the same browser says nothing. Neither does everyone drawing because
-nobody holds a double to start with (R2).
+nobody holds a double to start with (R2). The strip above your hand explains that instead
+([hand.md](hand.md) §5).
 
 **Starting and ending a round**
 
@@ -418,18 +418,24 @@ nobody holds a double to start with (R2).
 
 **Your hand**
 
+- When it's your turn, the title turns yellow, the tiles you can play stand up, and the
+  browser tab's title starts with "Your turn".
+- Your tiles are only a little bigger than the ones on the lines: at most 35 pixels wide on a
+  phone, 44 on a tablet, and 52 on a computer (64 on a very wide screen). They go on two rows
+  if one row would make them smaller than 34.
 - During a round, the title above your hand says "Your turn" or "Waiting for Reece",
   and nothing else.
 - Tiles are sorted by their bigger number, then their smaller one.
 - On your turn, tiles you can't play are gray and can't be picked. After a double
   you have to follow, only the tiles that match it can be.
-- Tap a tile to light up where it fits, and tap a spot to play it. Lines where it
-  doesn't fit dim.
+- Tap a tile to light up the lines it fits, and tap anywhere on one of them to play it.
+  Lines where it doesn't fit dim. You can also drag tiles, to a line or to change their order. That,
+  and the tips for your first game, are in [hand.md](hand.md).
 - When nothing fits, Draw becomes the main button, or Pass if there are no bones
   left. Otherwise neither is offered.
-- The tile you draw is raised, with a solid gold outline. If it fits, it's already
-  picked, so the spots where it fits light up too. If it doesn't, your turn is over,
-  and it stays raised and outlined for 5 seconds. So do the two tiles you draw when
+- The tile you draw is raised, with a yellow side. If it fits, it's already
+  picked, so the lines it fits light up too. If it doesn't, your turn is over,
+  and it stays raised and outlined until your next turn. So do the two tiles you draw when
   you're caught. Only you see which tiles they are. After a refresh, they aren't
   raised, because the view doesn't say which tiles are new.
 - The Walking button appears only when you're walking (R10), and goes away once
@@ -439,8 +445,8 @@ nobody holds a double to start with (R2).
 **Everywhere**
 
 - The one button that moves the game along (Draw, Pass, See scores, Start game, Let
-  the computer play, Start round 3, Play again) is filled gold. Optional ones, such as
-  Walking and Take back, are outlined.
+  the computer play, Start round 3, Play again) is in the theme's brightest color. Optional
+  ones, such as Walking and Take back, are plainer.
 - Nothing depends on color alone.
 - **Errors** all go in one place: a message across the top of the screen, with a red
   "!", for 5 seconds or until you tap it. It covers the top bar and never the lines
@@ -466,7 +472,6 @@ None of this is built now. The design only has to avoid blocking it.
 | Themes | Colors in CSS variables, and one component that draws every tile |
 | Sound | Each kind of event gets a sound |
 | Pinwheel | A view lists each line's tiles in order and says nothing about position |
-| Dragging, hand order, and tips | Only the browser changes |
 
 ## 10. Hosting
 
@@ -526,7 +531,7 @@ None of this is built now. The design only has to avoid blocking it.
 | Nobody can be caught for not saying "Walking" | R11 |
 | The next round starts right away, before the scores are shown | The host starts it |
 | A tie has one winner | R15 |
-| Playing a tile without dragging means typing a line number | Tap the tile, then tap the spot |
+| Playing a tile without dragging means typing a line number | Tap the tile, then tap the line |
 
 ## 12. Testing
 

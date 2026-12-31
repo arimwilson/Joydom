@@ -38,3 +38,18 @@ export function useWindowSize() {
   }, []);
   return size;
 }
+
+/** The order you last put your hand in, in each game. It can be from an earlier round. */
+export const savedOrder = {
+  get: (code: string): string[] | null =>
+    JSON.parse(localStorage.getItem(`hand ${code}`) ?? "null"),
+  set: (code: string, order: string[]) =>
+    localStorage.setItem(`hand ${code}`, JSON.stringify(order)),
+};
+
+/** The tips you've seen. Each one shows only once. */
+export const seenTips = {
+  get: (): string[] => JSON.parse(localStorage.getItem("tips") ?? "[]"),
+  add: (name: string) =>
+    localStorage.setItem("tips", JSON.stringify([...new Set([...seenTips.get(), name])])),
+};

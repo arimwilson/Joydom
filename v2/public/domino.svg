@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-55 0 210 209">
-  <rect width="100" height="209" rx="17" fill="#c3b793" />
-  <rect width="100" height="200" rx="17" fill="#fffdf6" />
-  <path d="M16 100H84" stroke="#cfc6ad" stroke-width="6" />
-  <g fill="#6a3da3">
-    <circle cx="26" cy="26" r="11" /><circle cx="50" cy="26" r="11" /><circle cx="74" cy="26" r="11" />
-    <circle cx="26" cy="50" r="11" /><circle cx="50" cy="50" r="11" /><circle cx="74" cy="50" r="11" />
-    <circle cx="26" cy="74" r="11" /><circle cx="50" cy="74" r="11" /><circle cx="74" cy="74" r="11" />
-    <circle cx="26" cy="126" r="11" /><circle cx="50" cy="126" r="11" /><circle cx="74" cy="126" r="11" />
-    <circle cx="26" cy="150" r="11" /><circle cx="50" cy="150" r="11" /><circle cx="74" cy="150" r="11" />
-    <circle cx="26" cy="174" r="11" /><circle cx="50" cy="174" r="11" /><circle cx="74" cy="174" r="11" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 0 218 218">
+  <path fill="#b9a8e6" stroke="#1b1033" stroke-width="8" paint-order="stroke" d="M17 4H83a13 13 0 0 1 10.5 5.4l13 18a13 13 0 0 1 2.5 7.6V201a13 13 0 0 1-13 13H30a13 13 0 0 1-10.5-5.4l-13-18a13 13 0 0 1-2.5-7.6V17a13 13 0 0 1 13-13Z" />
+  <rect x="4.5" y="4.5" width="91" height="191" rx="13" fill="#fffdf5" stroke="#1b1033" stroke-width="9" />
+  <path d="M18 100H82" stroke="#1b1033" stroke-width="6" stroke-linecap="round" />
+  <g fill="#1d2fb0">
+    <circle cx="26" cy="26" r="10.5" /> <circle cx="50" cy="26" r="10.5" /> <circle cx="74" cy="26" r="10.5" />
+    <circle cx="26" cy="50" r="10.5" /> <circle cx="50" cy="50" r="10.5" /> <circle cx="74" cy="50" r="10.5" />
+    <circle cx="26" cy="74" r="10.5" /> <circle cx="50" cy="74" r="10.5" /> <circle cx="74" cy="74" r="10.5" />
+    <circle cx="26" cy="126" r="10.5" /> <circle cx="50" cy="126" r="10.5" /> <circle cx="74" cy="126" r="10.5" />
+    <circle cx="26" cy="150" r="10.5" /> <circle cx="50" cy="150" r="10.5" /> <circle cx="74" cy="150" r="10.5" />
+    <circle cx="26" cy="174" r="10.5" /> <circle cx="50" cy="174" r="10.5" /> <circle cx="74" cy="174" r="10.5" />
   </g>
 </svg>

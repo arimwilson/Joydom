@@ -12,8 +12,8 @@
   "devDependencies": {
     "@cloudflare/test-server": "^0.3.2",
     "@cloudflare/vite-plugin": "^2.2.3",
-    "@fontsource-variable/gabarito": "^6.0.0",
-    "@fontsource/caprasimo": "^6.0.0",
+    "@fontsource-variable/fredoka": "^6.0.0",
+    "@fontsource/chango": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

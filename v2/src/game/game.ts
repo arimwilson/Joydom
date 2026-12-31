@@ -145,6 +145,10 @@ export const isGameOver = (game: Game) =>
 export const unplayedDoubles = (game: Game) =>
   [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].filter((n) => !game.startingDoubles.includes(n));
 
+/** The double this round aimed for, whether or not anyone had it (R2). */
+export const aimedDouble = ({ startingDoubles, ...game }: Game) =>
+  unplayedDoubles({ ...game, startingDoubles: startingDoubles.slice(0, -1) })[0];
+
 /** The lines this player can put this tile on right now (R3, R4, R5). */
 export function linesFor(game: Game, seat: number, tile: Tile): number[] {
   if (game.result || game.turn.seat !== seat) return [];

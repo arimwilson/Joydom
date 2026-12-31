@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Tile } from "../game/game";
 import type { View } from "../game/view";
 import { YOU } from "../server/messages";
@@ -22,8 +23,8 @@ export function MenuScores({ view, onClose }: { view: View; onClose: () => void 
         <Heading round={`Round ${view.round} of ${view.rounds}`} title="Scores" />
         <Totals view={view} />
       </div>
-      <div className="next">
-        <button type="button" className="gold big" onClick={onClose}>
+      <div className="next tray beside">
+        <button type="button" className="go big" onClick={onClose}>
           Back to the table
         </button>
       </div>
@@ -42,7 +43,7 @@ export function RoundScores({ view, send }: { view: View; send: Send }) {
         />
         <Totals view={view} points="This round" />
       </div>
-      <div className="next">
+      <div className="next tray beside">
         <div className="next-double">
           <Domino tile={[double, double]} size={62} />
           <h2>
@@ -52,7 +53,7 @@ export function RoundScores({ view, send }: { view: View; send: Send }) {
           </h2>
         </div>
         {isHost(view) ? (
-          <button type="button" className="gold big" onClick={() => send({ type: "nextRound" })}>
+          <button type="button" className="go big" onClick={() => send({ type: "nextRound" })}>
             Start round {view.round + 1}
           </button>
         ) : (
@@ -74,9 +75,9 @@ export function FinalScores({ view, send }: { view: View; send: Send }) {
       </div>
       <div className="results">
         <Totals view={view} points="Last round" />
-        <div className="again">
+        <div className="again tray">
           {isHost(view) ? (
-            <button type="button" className="gold big" onClick={() => send({ type: "playAgain" })}>
+            <button type="button" className="go big" onClick={() => send({ type: "playAgain" })}>
               Play again
             </button>
           ) : (
@@ -88,12 +89,18 @@ export function FinalScores({ view, send }: { view: View; send: Send }) {
   );
 }
 
-const Heading = ({ round, title }: { round: string; title: string }) => (
-  <div className="heading">
-    <span>{round}</span>
-    <h1>{title}</h1>
-  </div>
-);
+/** The longest word decides how big the title is, so that it fits on one line. */
+const Heading = ({ round, title }: { round: string; title: string }) => {
+  const longest = Math.max(...title.split(" ").map((word) => word.length));
+  return (
+    <div className="heading">
+      <span>{round}</span>
+      <h1 className="toy" style={{ "--longest": longest } as CSSProperties}>
+        {title}
+      </h1>
+    </div>
+  );
+};
 
 /** Everyone's total, lowest first, and what the last round added if there's a heading for it. */
 function Totals({ view, points }: { view: View; points?: string }) {
@@ -118,7 +125,7 @@ function Totals({ view, points }: { view: View; points?: string }) {
                 {computer && <ComputerMark />}
               </span>
             </th>
-            {points && <td className="quiet">+{added}</td>}
+            {points && <td>+{added}</td>}
             <td className="total">{total}</td>
           </tr>
         ))}

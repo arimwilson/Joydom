@@ -1,99 +1,38 @@
-import { createTestServer } from "@cloudflare/test-server";
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, expect } from "@playwright/test";
 import type { GameEvent, Tile } from "../../src/game/game";
-import type { PlayerView, View } from "../../src/game/view";
-import type { Screen, SeatInfo } from "../../src/server/messages";
+import type { SeatInfo } from "../../src/server/messages";
+import { hideTips, names, open, player, test, view } from "./pretend";
 
-// Situations that are hard to reach by playing (§8). A pretend server sends exactly the screen each
-// test needs. The page itself is the real one.
-
-const server = createTestServer({ workers: [{ projectDir: "." }] });
-let home: URL;
-test.beforeAll(async () => void (home = (await server.listen()).url));
-test.afterAll(() => server.close());
-
-const code = "abcdefghij";
-
-/** Opens the page, and returns how to send it a screen, and to drop the connection. */
-async function open(page: Page, first: Screen) {
-  let socket: { send(data: string): void; close(): void };
-  const sent: string[] = [];
-  await page.routeWebSocket(/api\/games/, (ws) => {
-    socket = ws;
-    ws.onMessage((data) => {
-      sent.push(String(data));
-      if (String(data).includes("hello")) send(first);
-    });
-  });
-  const send = (screen: Screen) => socket.send(JSON.stringify({ screen, key: "my key" }));
-  await page.goto(new URL(`/g/${code}`, home).href);
-  return { send, sent, drop: () => socket.close() };
-}
-
-const player = (name: string, more: Partial<PlayerView> = {}): PlayerView => ({
-  name,
-  tiles: 5,
-  line: [[9, 6], [6, 2]],
-  penny: false,
-  total: 0,
-  saidWalking: false,
-  canCallOut: false,
-  computer: false,
-  offline: false,
-  host: name === "Ari",
-  canCover: false,
-  ...more,
-});
-
-const names = ["Ari", "Reece", "Callie", "Joe", "Ana", "Sam", "Morgan", "Jules"];
-
-/** Ari's view of the table. It's Reece's turn. */
-const view = (players: PlayerView[], hand: Tile[], more: Partial<View> = {}): Screen => ({
-  type: "table",
-  view: {
-    seat: 0,
-    round: 1,
-    rounds: 3,
-    startingDouble: 9,
-    turn: 1,
-    bones: 9,
-    players,
-    hand: hand.map((tile) => ({ tile, lines: [] })),
-    canDraw: false,
-    canPass: false,
-    canTakeBack: false,
-    canSayWalking: false,
-    events: [],
-    result: null,
-    nextDouble: null,
-    winners: null,
-    ...more,
-  },
-});
+// Situations that are hard to reach by playing (§8).
 
 const played: GameEvent = { type: "played", seat: 2, tile: [1, 2], line: 0 };
 const caught: GameEvent = { type: "calledOut", seat: 0, by: 1, right: true, drew: 2 };
 
-test("when you're caught, the two tiles you drew are raised for 5 seconds", async ({ page }) => {
+test("when you're caught, the two tiles you drew are raised until your next turn", async ({ page, home }) => {
   const players = names.slice(0, 3).map((name) => player(name));
-  const { send } = await open(page, view(players, [[5, 2]]));
+  const { send } = await open(page, home, view(players, [[5, 2]]));
   await expect(page.locator(".hand button")).toHaveCount(1);
   send(view(players, [[8, 1], [5, 2], [4, 0]], { events: [caught] }));
   await expect(page.locator(".hand .raised")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "8-1, the tile you drew" })).toBeVisible();
   await expect(page.getByRole("button", { name: "5-2", exact: true })).not.toHaveClass(/raised/);
-  await expect(page.locator(".hand .raised")).toHaveCount(0, { timeout: 7_000 });
+  // Neither time nor someone else's turn changes that.
+  send(view(players, [[8, 1], [5, 2], [4, 0]], { events: [caught, played], turn: 2 }));
+  await page.waitForTimeout(5_500);
+  await expect(page.locator(".hand .raised")).toHaveCount(2);
+  send(view(players, [[8, 1], [5, 2], [4, 0]], { events: [caught, played], turn: 0 }));
+  await expect(page.locator(".hand .raised")).toHaveCount(0);
 });
 
-test("your line is at the bottom, and the others are above it in turn order", async ({ page }) => {
+test("your line is at the bottom, and the others are above it in turn order", async ({ page, home }) => {
   const players = names.slice(0, 4).map((name) => player(name));
-  await open(page, view(players, [[5, 2]], { seat: 2 }));
+  await open(page, home, view(players, [[5, 2]], { seat: 2 }));
   await expect(page.locator(".who strong")).toHaveText(["Joe", "Ari", "Reece", "Callie"]);
 });
 
-test("while it's reconnecting, the table can't be tapped", async ({ page }) => {
+test("while it's reconnecting, the table can't be tapped", async ({ page, home }) => {
   const players = names.slice(0, 3).map((name) => player(name, { canCallOut: name === "Reece" }));
-  const { sent, drop } = await open(page, view(players, [[5, 2]]));
+  const { sent, drop } = await open(page, home, view(players, [[5, 2]]));
   await expect(page.getByText("Call out")).toBeVisible();
   await page.routeWebSocket(/api\/games/, () => {});
   drop();
@@ -104,18 +43,18 @@ test("while it's reconnecting, the table can't be tapped", async ({ page }) => {
   expect(sent.some((data) => data.includes("callOut"))).toBe(false);
 });
 
-test("scores are listed lowest first", async ({ page }) => {
+test("scores are listed lowest first", async ({ page, home }) => {
   const players = [player("Ari", { total: 30 }), player("Reece", { total: 12 }), player("Joe", { total: 21 })];
   const over = { turn: null, result: { winners: [1], points: [5, 0, 7] }, nextDouble: 8 };
-  await open(page, view(players, [[5, 0]], over));
+  await open(page, home, view(players, [[5, 0]], over));
   await page.getByText("See scores").click();
   await expect(page.locator(".totals tbody th")).toHaveText(["Reece", "Joe", "Ari"]);
   await expect(page.locator(".totals .total")).toHaveText(["12", "21", "30"]);
 });
 
-test("if the host removes you, you go home, and the link still works", async ({ page }) => {
+test("if the host removes you, you go home, and the link still works", async ({ page, home }) => {
   const seats: SeatInfo[] = [{ name: "Ari", host: true, computer: false, offline: false }];
-  const { send, sent } = await open(page, { type: "waitingRoom", seat: 0, seats, length: "quick" });
+  const { send, sent } = await open(page, home, { type: "waitingRoom", seat: 0, seats, length: "quick" });
   await expect(page.getByText("Start game")).toBeVisible();
   send({ type: "removed" });
   await expect(page.getByText("Create a game")).toBeVisible();
@@ -131,7 +70,7 @@ const longLine: Tile[] = [
 ]; // prettier-ignore
 
 for (const count of [2, 4, 5, 6, 8]) {
-  test(`nothing runs off the side of a phone with ${count} players`, async ({ page }) => {
+  test(`nothing runs off the side of a phone with ${count} players`, async ({ page, home }) => {
     const crowded = { tiles: 1, line: longLine, canCallOut: true };
     const players = names.slice(0, count).map((name) => player(name, crowded));
     players[0] = player("Ari", { line: longLine });
@@ -140,7 +79,7 @@ for (const count of [2, 4, 5, 6, 8]) {
     const talking = names.slice(1, count).map((_, i): GameEvent => ({
       type: "playedElsewhere", seat: i + 1, couldPlayOwn: true,
     }));
-    const { send } = await open(page, view(players, [[5, 2]]));
+    const { send } = await open(page, home, view(players, [[5, 2]]));
     for (const width of [320, 360, 375, 390, 412]) {
       await page.setViewportSize({ width, height: 664 });
       send(view(players, [[5, 2]], { events: [played, ...talking] }));
@@ -155,9 +94,36 @@ for (const count of [2, 4, 5, 6, 8]) {
       await checkFits();
       // Opening a line shows every tile.
       await page.getByRole("button", { name: /^Show \d+ more/ }).last().click();
-      await expect(page.locator(".line").last().locator(".laid")).toHaveCount(longLine.length);
+      await expect(page.locator(".line").last().locator(".tiles > .domino")).toHaveCount(
+        longLine.length + 1,
+      );
       await checkFits();
       await page.getByRole("button", { name: "Show fewer tiles" }).click();
     }
+  });
+}
+
+/** The short side of a tile. */
+const width = (tile: Locator) =>
+  tile.evaluate((e) => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height));
+
+// A folding phone, folded and open, and a laptop.
+for (const [screen, size, hand, least] of [
+  ["a phone", { width: 411, height: 850 }, 35, 28],
+  ["a small tablet", { width: 750, height: 688 }, 44, 19],
+  ["a laptop", { width: 1280, height: 800 }, 52, 24],
+] as const) {
+  test(`on ${screen}, 8 lines fit, and your tiles aren't much bigger than theirs`, async ({ page, home }) => {
+    await page.setViewportSize(size);
+    await hideTips(page);
+    const players = names.map((name) => player(name));
+    await open(page, home, view(players, longLine.slice(0, 9)));
+    const main = page.locator("main");
+    expect(await main.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    expect(await width(page.locator(".hand .domino").first())).toBeCloseTo(hand, 0);
+    expect(await width(main.locator(".domino").first())).toBeGreaterThanOrEqual(least);
+    // All nine are on one row.
+    const tops = await page.locator(".hand button").evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
   });
 }
