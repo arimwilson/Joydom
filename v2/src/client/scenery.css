@@ -1,0 +1,322 @@
+/* The boxes that Scenery.tsx draws in, and how things move. */
+
+.sc-backdrop,
+.sc-top,
+.sc-celebration {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sc-backdrop {
+  container-type: size;
+  /* The scale of every piece, and the height of the floor or the beach, where buttons go. A page
+     that needs more room for them sets --floor. */
+  --u: min(0.19cqw, 0.112cqh);
+  --ground: max(clamp(60px, 23cqh, 215px), var(--floor, 0px));
+}
+.sc-backdrop > * {
+  --horizon: calc(var(--ground) + 100 * var(--u));
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+}
+.sc-backdrop > .sc-piece {
+  top: var(--top, auto);
+  right: var(--right, auto);
+  bottom: calc(var(--ground) - var(--down, 0px));
+  left: var(--left, auto);
+  width: calc(var(--width) * var(--u) * var(--size, 1));
+  overflow: visible;
+}
+.sc-wide,
+.sc-roomy {
+  display: none;
+}
+
+.sc-wall {
+  height: 100%;
+  background: #4d22b3;
+}
+.sc-string {
+  top: 0;
+  height: 52px;
+}
+.sc-backdrop > .sc-panels {
+  bottom: var(--ground);
+  height: 90px;
+}
+.sc-floor {
+  height: var(--ground);
+}
+.sc-backdrop > .sc-track {
+  bottom: calc(var(--ground) - 57 * var(--u) - 9px);
+  height: 12px;
+}
+.sc-backdrop > .sc-window {
+  bottom: calc(var(--ground) + 115px);
+  left: calc(100cqw - 380 * var(--u));
+}
+.sc-backdrop > .sc-sky {
+  bottom: var(--horizon);
+  height: calc(100% - var(--horizon));
+  background: #5a23a8;
+  overflow: hidden;
+}
+.sc-band {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.sc-sea {
+  height: var(--horizon);
+  border-top: 2.6px solid #1b1033;
+  background: #0fa3b8;
+}
+.sc-wave {
+  position: absolute;
+  top: calc(20 * var(--u));
+  left: -40px;
+  width: calc(100% + 80px);
+  height: 14px;
+}
+.sc-middle {
+  top: calc(44 * var(--u));
+}
+.sc-front {
+  top: calc(70 * var(--u));
+}
+.sc-foam,
+.sc-beach {
+  height: calc(var(--ground) + 18px);
+}
+
+/* A tall phone has room for the window above the mantel. */
+@container (max-aspect-ratio: 0.48) {
+  .sc-backdrop > .sc-window {
+    bottom: calc(var(--ground) + 300 * var(--u));
+    left: calc(22 * var(--u));
+  }
+}
+/* Anything wider than a phone has room for more presents. */
+@container (min-width: 600px) {
+  .sc-roomy {
+    display: block;
+  }
+}
+@container (min-aspect-ratio: 1) {
+  .sc-backdrop > * {
+    --u: 0.135cqh;
+  }
+  .sc-backdrop > .sc-piece {
+    top: var(--wide-top, var(--top, auto));
+    right: var(--wide-right, var(--right, auto));
+    bottom: calc(var(--ground) - var(--wide-down, var(--down, 0px)));
+    left: var(--wide-left, var(--left, auto));
+    width: calc(var(--width) * var(--u) * var(--wide-size, var(--size, 1)));
+  }
+  .sc-wide {
+    display: block;
+  }
+  .sc-tall {
+    display: none;
+  }
+  .sc-backdrop > .sc-window {
+    bottom: calc(var(--ground) + 165 * var(--u));
+    left: calc(100cqw - 490 * var(--u));
+  }
+}
+
+.sc-top svg {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 960px);
+  width: 1920px;
+  height: 64px;
+}
+.sc-top.sc-christmas {
+  background: #2b178a;
+}
+.sc-top.sc-july {
+  background: #4a1c94;
+}
+.sc-trim {
+  display: block;
+  width: 100%;
+  height: 14px;
+}
+
+.sc-celebration {
+  position: fixed;
+  z-index: 5;
+  --u: min(0.35vmin, 2.5px);
+}
+.sc-confetti,
+.sc-firework,
+.sc-firework > .sc-piece {
+  position: absolute;
+}
+.sc-firework > .sc-piece {
+  width: calc(var(--width) * var(--u));
+  overflow: visible;
+  translate: -50% -50%;
+}
+
+/* Motion. Without it, every bulb is lit, the fireworks are open, and nothing falls. */
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-celebration {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sc-blink {
+    animation: sc-dim 1.2s steps(2, jump-none) infinite;
+  }
+  .sc-glow {
+    animation: sc-dim 2.2s ease-in-out infinite alternate;
+  }
+  .sc-turn-1 {
+    animation-delay: -0.6s;
+  }
+  .sc-glow.sc-turn-1 {
+    animation-delay: -2.2s;
+  }
+  .sc-flame,
+  .sc-flag,
+  .sc-twinkle {
+    transform-box: fill-box;
+    transform-origin: 20% 100%;
+    animation: sc-flicker 0.9s ease-in-out infinite alternate;
+  }
+  .sc-twinkle {
+    transform-origin: center;
+    animation: sc-sway 1.8s ease-in-out infinite alternate;
+    --sway: 9deg;
+  }
+  .sc-sway {
+    transform-origin: 130px 120px;
+    animation: sc-sway 3.6s ease-in-out infinite alternate;
+  }
+  .sc-wag {
+    transform-origin: 92px 116px;
+    animation: sc-sway 0.7s ease-in-out infinite alternate;
+    --sway: 7deg;
+  }
+  .sc-train {
+    animation: sc-chug 32s linear infinite;
+  }
+  .sc-wave {
+    animation: sc-drift 3.4s ease-in-out infinite alternate;
+  }
+  .sc-middle {
+    animation-direction: alternate-reverse;
+  }
+  .sc-foam {
+    animation: sc-wash 3.4s ease-in-out infinite alternate;
+  }
+  .sc-burst {
+    animation: sc-burst 6s calc(var(--order) * -1.25s) ease-out infinite;
+  }
+
+  .sc-confetti {
+    animation: sc-tumble 3.4s calc(var(--order) * 0.26s) linear both;
+  }
+  .sc-firework {
+    --start: calc(var(--order) * 0.4s);
+  }
+  .sc-firework > .sc-rocket {
+    animation: sc-rise 0.5s var(--start) ease-out both;
+  }
+  .sc-firework > .sc-burst {
+    animation: sc-burst 2s calc(var(--start) + 0.45s) ease-out both;
+  }
+  .sc-firework > .sc-embers {
+    animation: sc-burst 2s calc(var(--start) + 0.6s) ease-out both;
+  }
+}
+
+@keyframes sc-dim {
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes sc-flicker {
+  to {
+    transform: scale(0.94, 1.1) skewX(-3deg);
+  }
+}
+@keyframes sc-sway {
+  from {
+    transform: rotate(calc(var(--sway, 2deg) * -1));
+  }
+  to {
+    transform: rotate(var(--sway, 2deg));
+  }
+}
+/* Around the room: out on the right, and back in from the left. */
+@keyframes sc-chug {
+  10% {
+    transform: none;
+  }
+  50% {
+    transform: translateX(100cqw);
+  }
+  50.01% {
+    transform: translateX(-100cqw);
+  }
+  95% {
+    transform: none;
+  }
+}
+@keyframes sc-drift {
+  to {
+    transform: translateX(26px);
+  }
+}
+@keyframes sc-wash {
+  to {
+    transform: translateY(7px);
+  }
+}
+@keyframes sc-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  4% {
+    opacity: 1;
+  }
+  15%,
+  65% {
+    opacity: 1;
+    transform: none;
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translateY(6%) scale(1.08);
+  }
+}
+@keyframes sc-tumble {
+  from {
+    transform: translateY(-115vh) rotate(-160deg);
+  }
+  to {
+    transform: translateY(115vh) rotate(200deg);
+  }
+}
+@keyframes sc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(60vh);
+  }
+  10%,
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: none;
+  }
+}

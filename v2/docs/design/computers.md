@@ -80,9 +80,9 @@ All of it comes from the view: the lines, its own tiles, and what's happened thi
   change it. Everyone else sees which it is.
 - A computer you add gets a personality that isn't there yet, if there is one.
 - A one-tap game has three different ones.
-- At the table, the personality is beside the computer mark, where there's room. With 5
-  or more players on a phone, or 7 or more on a laptop, there isn't, so the menu's Scores
-  page shows it too.
+- At the table, the personality is beside the computer mark, where there's room. There isn't
+  with 5 or more players on a phone, while the computer is saying something on a phone, or where
+  names in the pinwheel have to be small. So the menu's Scores page shows it too.
 - A computer filling in for someone has the mark and no personality.
 
 ## 6. Testing

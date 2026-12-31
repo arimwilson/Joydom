@@ -22,12 +22,12 @@ Everything else is quieter, so the tiles stand out and there's more room to play
 | Avatars and reactions | Dark, 3 on a 100-unit drawing | None |
 | Title letters | Dark, thinner than a tile's | A 4px side |
 | Buttons, bubbles, and panels | 1.5px, dark | 2.5px straight down, in a darker shade |
-| Player rows | 1.5px, in a darker shade of the row | None |
+| Player rows, and paths and plates in the pinwheel | 1.5px, in a darker shade of the row | None |
 
 ## 2. Colors
 
 Every color is a CSS variable in `style.css`. A theme sets the first group and shares the
-second.
+second. Each also has its own confetti, which is the pattern on the table.
 
 | Variable | What it's for | Christmas | 4th of July |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ second.
 | `--row-1` to `--row-3` | Everyone else's lines, in turn | pink, teal, lime | coral, white, sky blue |
 | `--row-1-edge` to `--row-3-edge` | Their outlines | darker shades | darker shades |
 | `--hand` | Your hand, and side panels | `#c9163f` | `#2340c9` |
-| `--bar` | The strip along the top | `#d92b20` | `#1a2f9e` |
+| `--bar` | The top of the rules, and the phone's own bar | `#d92b20` | `#1a2f9e` |
 | `--go`, `--go-side` | The one button that moves the game along | lime | hot pink |
 
 | Variable | What it's for | Both |

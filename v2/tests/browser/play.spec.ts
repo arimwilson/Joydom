@@ -56,10 +56,10 @@ async function takeTurn(page: Page, drag = false) {
     await expect.poll(moving).toBe(0);
     // Its spots light up while it's over the lines.
     const fingers = await Fingers.on(page);
-    const [from, above] = [await middle(tile), await middle(page.locator(".line").last())];
+    const [from, above] = [await middle(tile), await middle(page.locator("main"))];
     await fingers.down(from);
     await fingers.move(from, above);
-    await fingers.move(above, await under(page, page.locator(".line:has(.spot)").first()));
+    await fingers.move(above, await under(page, page.locator(".spot").first()));
     await fingers.up();
     return expect(hand(page)).toHaveCount(before - 1);
   }
@@ -107,6 +107,7 @@ test("four people play a round on two phones, a tablet, and a desktop", async ({
   for (const device of [desktop, phone, smallPhone, tablet]) {
     contexts.push(await browser.newContext(device));
   }
+  // The desktop and the tablet have the pinwheel, and the phones have lines.
   const pages = await Promise.all(contexts.map((context) => context.newPage()));
   const [ari, reece] = pages;
   const errors: string[] = [];
@@ -132,6 +133,7 @@ test("four people play a round on two phones, a tablet, and a desktop", async ({
   }
   await tap(button(ari, "Start game"));
   for (const page of pages) await expect(page.getByText("Round 1 of 3")).toBeVisible();
+  for (const i of [0, 3]) await expect(pages[i].locator(".pinwheel")).toBeVisible();
 
   // One goes offline and back.
   await contexts[3].setOffline(true);
@@ -165,13 +167,18 @@ test("four people play a round on two phones, a tablet, and a desktop", async ({
   expect(errors).toEqual([]);
 });
 
-test("a whole one-tap game, with a round played by dragging, and then another", async ({ browser }) => {
+test("a whole one-tap game, by tapping, by dragging, and in the pinwheel, and then another", async ({ browser }) => {
   const page = await (await browser.newContext(phone)).newPage();
   await page.goto(home);
   await tap(button(page, "Quick game"));
   for (let round = 1; round <= 3; round++) {
     await expect(page.getByText(`Round ${round} of 3`)).toBeVisible();
-    await playRound([page], round === 2);
+    if (round === 3) {
+      await tap(button(page, "Menu"));
+      await tap(button(page, "Pinwheel"));
+      await expect(page.locator(".pinwheel")).toBeVisible();
+    }
+    await playRound([page], round > 1);
     await tap(button(page, "See scores"));
     if (round < 3) await tap(button(page, `Start round ${round + 1}`));
   }

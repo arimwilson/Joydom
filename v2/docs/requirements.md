@@ -155,8 +155,9 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 
 ## Two themes
 
-- **Christmas:** inside a cozy historic house on a snowy night, with Christmas toys
-  and lights. Soft music.
+- **Christmas:** inside a cozy historic house on a mild California night, with Christmas
+  toys and lights. Palm trees outside, no snow, and a dark-colored chihuahua in the
+  armchair. Soft music.
 - **4th of July at the beach:** a stylized Oceanside, where the family played every
   year. Sunset, the pier, the beach, and fireworks, with music of its own.
 - The look is set per game. Everyone should have a common experience.

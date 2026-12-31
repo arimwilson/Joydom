@@ -5,19 +5,20 @@ import { AvatarPicker } from "./AvatarPicker";
 import { savedAvatar, savedName } from "./browser";
 import type { Send } from "./connection";
 import { ComputerMark } from "./Domino";
-import { Logo } from "./Logo";
+import { Logo, Title } from "./Logo";
 import { Face } from "./Reactions";
+import { Scene, Tray } from "./theme";
 
 /** A headline on one side, and what to do on the other. */
 export function Arrival({ headline, children }: { headline: string; children: ReactNode }) {
   return (
     <div className="arrival">
-      <div className="headline">
+      <Scene className="headline">
         <Logo />
         {/* So that "Player 1" never splits in two */}
-        <h1>{headline.replace(/ (?=\d)/g, "\u00a0")}</h1>
-      </div>
-      <div className="panel tray beside">{children}</div>
+        <Title>{headline.replace(/ (?=\d)/g, "\u00a0")}</Title>
+      </Scene>
+      <Tray className="panel beside">{children}</Tray>
     </div>
   );
 }

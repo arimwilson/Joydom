@@ -24,9 +24,7 @@ What each item has to do for players is in [requirements.md](../requirements.md)
    answer is whether it's fun.
    - Watch whether anyone is confused about what to do. If so, bring back a line of
      help under "Your turn", such as "Nothing fits".
-1. Both themes in full, with music and sound effects, and the pinwheel layout,
-   where doubles sit crosswise to the tiles around them. The goal is for the game
-   to be visually impressive.
+1. Music and sound effects.
 1. Play a game with extended family at a time chosen in advance.
 1. Get the game into the app store. This comes once it follows all the rules, is
    fun in a real family round, and is visually impressive.
@@ -46,3 +44,5 @@ What each item has to do for players is in [requirements.md](../requirements.md)
 - Avatars and reactions. Design: [reactions.md](../design/reactions.md).
 - Computer personalities: kind, sneaky, forgetful, and difficult. Design:
   [computers.md](../design/computers.md).
+- Both themes in full, with scenery for each, and the pinwheel layout. Design:
+  [themes.md](../design/themes.md).

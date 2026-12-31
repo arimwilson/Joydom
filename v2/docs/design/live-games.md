@@ -15,7 +15,7 @@ phones, tablets, and desktops.
 **Included**
 
 - Home page: start a quick game in one tap, or create a game and share its link.
-- Waiting room, with all of the host's controls except the theme.
+- Waiting room, with all of the host's controls.
 - Quick and Full games, all of Joyce's rules, "Walking", and take-backs.
 - Dropping out, coming back, and a computer filling in.
 - Late arrivals taking over a computer's seat.
@@ -23,10 +23,11 @@ phones, tablets, and desktops.
 - One plain computer player. Now it only fills in for people, and the others have
   personalities ([computers.md](computers.md)).
 - The rules and Joyce's story.
+- Two themes, and two layouts for the table ([themes.md](themes.md)).
 
 **Left out for now** (all in [todo.md](../process/todo.md))
 
-- Themes, music, sound effects, and the pinwheel layout.
+- Music and sound effects.
 
 ## 2. Decisions
 
@@ -50,7 +51,8 @@ rows are proposals in this doc.
 | Passing | You tap Pass, even though it's the only thing you can do | owner | It works like Draw, and nobody wonders why they were skipped |
 | Calling out | "Call out" shows beside whatever the line says | owner | Otherwise "Could play on my own" would hide it until it's too late |
 | Calling out someone with a penny | You can't | owner | Everyone can see that they aren't walking |
-| Layout | Lines on every screen | owner | Pinwheel comes with the themes |
+| Layout | Pinwheel on big screens and Lines on phones, and each person can switch | owner | Phones don't have room for big tiles in the pinwheel |
+| Theme | The host picks it, in the waiting room | owner | Everyone should have a common experience |
 | Where rules run | Only on the server. The browser is told what fits | design | One copy of the rules, and nothing to trust in the browser |
 | Updates | The server sends the whole table after every change, not just the change | design | Reconnecting is then the same as any other update. A table is a few kilobytes |
 
@@ -359,15 +361,34 @@ interface, and no extra text.
 | --- | --- |
 | Home | Create a game, "Quick game" (§6), the rules, Joyce's story |
 | Join | Before the game starts: "Ari saved you a seat", who's here, and a box for your name. The first person there sees "Pull up a chair". After: tap your name to come back, or type a name and take over a computer's seat. With no free seat: "Join the next game", and once you've typed a name, "You're in the next game". With no such game: "No game here" |
-| Waiting room | Who's here and who's offline, share the link, the host's controls. Everyone else sees the length and "Waiting for Ari to start" |
+| Waiting room | Who's here and who's offline, share the link, the host's controls. Everyone else sees the length, the theme, and "Waiting for Ari to start" |
 | Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, and "14 bones left" or "No bones left" |
 | Between rounds | Opens when you tap "See scores". Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
 | Final scores | Opens from "See scores" after the last round, in place of Between rounds. The winner or winners, points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
 | Rules | The rules page and Joyce's story |
 
-**The menu**, at the upper right of the table and the waiting room, holds Scores,
-Rules, Joyce's story, and Leave game. The waiting room leaves out Scores. During a
-round, Scores shows the totals without that round, and "Back to the table".
+**The menu**, at the upper right of the table and the waiting room, holds Scores, the
+layout you aren't looking at, Rules, Joyce's story, and Leave game. The waiting room leaves
+out Scores and the layout. During a round, Scores shows the totals without that round, and
+"Back to the table".
+
+**Two layouts.** The table can be drawn as Lines or as the pinwheel, and everything below
+works the same in both. Screens at least 600 pixels both ways start with the pinwheel, unless
+its tiles would be tiny, and the rest start with Lines. The browser remembers it if you
+switch. If the pinwheel doesn't fit at all, you see Lines. `pieces.tsx` has what they share,
+and `Lines.tsx` and `PinwheelTable.tsx` draw them.
+
+**The pinwheel**
+
+- The starting double is in the middle. Your line leaves it downward, and the others go
+  around clockwise in turn order. [themes.md](themes.md) §4 has the rest of the shape.
+- Each line lies on a path in its player's color, which leads from the middle to a plate with
+  their avatar, name, and tiles left. So you can tell whose line it is before it has a tile.
+- What someone says is a bubble beside their plate, and so are "Call out" and "Let the
+  computer play". They go where they cover the least. Nothing covers a button, or a place
+  to play.
+- A tap on "+4" shows that whole line in a panel over the table, until you tap anywhere.
+- Before the round starts, there's an empty place in the middle for the starting double.
 
 **Lines**
 
@@ -416,6 +437,8 @@ nobody holds a double to start with (R2). The strip above your hand explains tha
 - Every line starts empty, and the starting double is the only tile its player can
   pick. Once picked, it lights up at the head of every line, and a tap on any of them
   plays it. Everyone else sees "Waiting for Reece".
+- When anyone plays a tile, it lands with a little pop. Nothing moves when the page opens, or
+  with the reduced motion setting on.
 - When a round ends, the table stays up, with the last tile outlined. The title says
   why: "Reece went out", "You went out", or "Nobody can play".
 - "See scores" is each person's own button, so they can look for as long as they
@@ -472,9 +495,7 @@ None of this is built now. The design only has to avoid blocking it.
 
 | Later | What makes it possible |
 | --- | --- |
-| Themes | Colors in CSS variables, and one component that draws every tile |
 | Sound | Each kind of event gets a sound |
-| Pinwheel | A view lists each line's tiles in order and says nothing about position |
 
 ## 10. Hosting
 
@@ -590,7 +611,8 @@ one desktop. They create a game, join by link, and play a full round by tapping.
 One takes back a play, one goes offline and back, and one closes and reopens. A
 second test plays the whole one-tap game. The rest show the page situations that are
 hard to reach by playing, such as being caught, and check that nothing runs off the
-side of any phone. It uses the Chrome that's already on the laptop.
+side of any phone. The desktop and the tablet play in the pinwheel and the phones in Lines, and
+the one-tap game has a round in each. It uses the Chrome that's already on the laptop.
 
 **5. By hand, before the family round.** The owner plays one Quick game on a real
 phone and a tablet or desktop.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { View } from "../game/view";
-import { keys, savedAvatar, savedName, usePath } from "./browser";
+import { keys, savedAvatar, savedName, savedTheme, usePath } from "./browser";
 import { type Send, useGame } from "./connection";
 import { Home } from "./Home";
 import { Arrival, Join } from "./Join";
@@ -9,6 +9,7 @@ import { Flights, ReactionsProvider, useReactionBar } from "./Reactions";
 import { type Reading, ReadingPage } from "./Reading";
 import { FinalScores, MenuScores, RoundScores } from "./Scores";
 import { Table } from "./Table";
+import { Themed } from "./theme";
 import { WaitingRoom } from "./WaitingRoom";
 
 /** How long an error stays, in milliseconds. */
@@ -29,7 +30,8 @@ export function App() {
 
   async function create(url: string, you?: Record<string, string>) {
     try {
-      const response = await fetch(url, { method: "POST", body: new URLSearchParams(you) });
+      const body = new URLSearchParams({ ...you, theme: savedTheme.get() });
+      const response = await fetch(url, { method: "POST", body });
       const made = (await response.json()) as { code: string; key: string };
       if (you) keys.set(made.code, made.key);
       go(`/g/${made.code}`);
@@ -53,11 +55,9 @@ export function App() {
           onProblem={(text) => setProblem({ text })}
         />
       ) : (
-        <Home
-          onCreate={createGame}
-          onPlayComputer={playComputer}
-          onRead={setReading}
-        />
+        <Themed theme={savedTheme.get()}>
+          <Home onCreate={createGame} onPlayComputer={playComputer} onRead={setReading} />
+        </Themed>
       )}
       {reading && <ReadingPage page={reading} onClose={() => setReading(null)} />}
       <div role="alert">
@@ -85,21 +85,28 @@ interface GamePageProps {
 
 function GamePage({ code, onHome, onCreate, onRead, onProblem }: GamePageProps) {
   const { screen, reactions, online, send } = useGame(code, onProblem);
+  const theme = screen && "theme" in screen ? screen.theme : savedTheme.get();
+  const seated = screen?.type === "waitingRoom" || screen?.type === "table";
+  useEffect(() => {
+    if (seated) savedTheme.set(theme);
+  }, [seated, theme]);
   return (
-    <ReactionsProvider value={reactions}>
-      <GameScreen {...{ screen, online, send, code, onHome, onCreate, onRead }} />
-      <Flights />
-      <div role="status">
-        {!online && (
-          <div className="notice">
-            <svg className="spin" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-              <path d="M13 3a10 10 0 1 1-10 10" />
-            </svg>
-            <span>Reconnecting</span>
-          </div>
-        )}
-      </div>
-    </ReactionsProvider>
+    <Themed theme={theme}>
+      <ReactionsProvider value={reactions}>
+        <GameScreen {...{ screen, online, send, code, onHome, onCreate, onRead }} />
+        <Flights />
+        <div role="status">
+          {!online && (
+            <div className="notice">
+              <svg className="spin" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+                <path d="M13 3a10 10 0 1 1-10 10" />
+              </svg>
+              <span>Reconnecting</span>
+            </div>
+          )}
+        </div>
+      </ReactionsProvider>
+    </Themed>
   );
 }
 
@@ -176,7 +183,7 @@ function AtTable({ view, code, online, send, menu }: AtTableProps) {
       code={code}
       send={send}
       online={online}
-      menu={<Menu items={[["Scores", seeScores], ...menu]} />}
+      menu={menu}
       reactions={showing && reactions}
       smiley={smiley}
       onSeeScores={seeScores}

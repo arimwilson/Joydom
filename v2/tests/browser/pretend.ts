@@ -43,6 +43,10 @@ export async function open(page: Page, home: URL, first: Screen) {
 export const hideTips = (page: Page) =>
   page.addInitScript(() => localStorage.setItem("tips", '["goal","arrange","turn","myPenny","openLine","callOut"]'));
 
+/** Picks a layout before the page opens, whatever the size of the screen. */
+export const chooseLayout = (page: Page, layout: "pinwheel" | "lines") =>
+  page.addInitScript((layout) => localStorage.setItem("layout", layout), layout);
+
 export const player = (name: string, more: Partial<PlayerView> = {}): PlayerView => ({
   name,
   avatar: AVATARS[names.indexOf(name)],
@@ -60,11 +64,18 @@ export const player = (name: string, more: Partial<PlayerView> = {}): PlayerView
   ...more,
 });
 
+/** The kind of line that doesn't fit on a phone. */
+export const longLine: Tile[] = [
+  [9, 8], [8, 8], [8, 3], [3, 6], [6, 5], [5, 5], [5, 7], [7, 2], [2, 2], [2, 0], [0, 4], [4, 4],
+  [4, 1], [1, 6], [6, 6], [6, 2], [2, 5],
+]; // prettier-ignore
+
 export const names = ["Ari", "Reece", "Callie", "Joe", "Ana", "Sam", "Morgan", "Jules"];
 
 /** Ari's view of the table. It's Reece's turn. */
 export const view = (players: PlayerView[], hand: Tile[], more: Partial<View> = {}): Screen => ({
   type: "table",
+  theme: "christmas",
   view: {
     seat: 0,
     round: 1,
@@ -87,3 +98,18 @@ export const view = (players: PlayerView[], hand: Tile[], more: Partial<View> = 
     ...more,
   },
 });
+
+/** It's Ari's turn, and each of these tiles fits these lines. */
+export function myTurn(hand: [Tile, lines: number[]][], more: Partial<View> = {}, count = 4): Screen {
+  const players = names.slice(0, count).map((name) => player(name, { penny: name === "Reece" }));
+  const lines = hand.map(([tile, lines]) => ({ tile, lines }));
+  return view(players, [], { turn: 0, hand: lines, ...more });
+}
+
+/** A tile in your hand. */
+export const tile = (page: Page, name: string) =>
+  page.locator(".hand").getByRole("button", { name });
+
+/** Every play that the page has asked for. */
+export const plays = (sent: string[]) =>
+  sent.filter((data) => data.includes('"play"')).map((data) => JSON.parse(data));

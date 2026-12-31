@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Tile } from "../game/game";
 import type { View } from "../game/view";
-import { savedOrder } from "./browser";
+import { prefersStill, savedOrder } from "./browser";
 import { tileName } from "./Domino";
 
 type Hand = View["hand"];
@@ -72,7 +72,7 @@ export function useHand(view: View, code: string) {
 export function useSliding(hand: RefObject<HTMLElement | null>) {
   const places = useRef(new WeakMap<Element, { x: number; y: number }>()).current;
   useLayoutEffect(() => {
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = prefersStill();
     for (const tile of hand.current!.children as Iterable<HTMLElement>) {
       const place = { x: tile.offsetLeft, y: tile.offsetTop };
       const last = places.get(tile);

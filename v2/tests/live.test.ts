@@ -398,11 +398,12 @@ test("someone who's waiting can still take a seat that turns up", async () => {
 test("a one-tap game starts right away", async () => {
   const response = await fetch(new URL("/api/one-tap-games", url), {
     method: "POST",
-    body: new URLSearchParams({ name: "", avatar: "crab" }),
+    body: new URLSearchParams({ name: "", avatar: "crab", theme: "july" }),
   });
   const { code, key } = (await response.json()) as { code: string; key: string };
   const you = await open(code, "You", key);
   expect(you.view.players[0].avatar).toBe("crab");
+  expect(you.screen).toMatchObject({ theme: "july" });
   expect(you.view.players.map(({ name, computer, host }) => [name, computer, host])).toEqual([
     ["You", false, true],
     ["Computer 1", true, false],

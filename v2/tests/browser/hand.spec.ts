@@ -1,24 +1,15 @@
 import { type Locator, type Page, expect } from "@playwright/test";
-import type { GameEvent, Tile } from "../../src/game/game";
-import type { View } from "../../src/game/view";
-import type { Screen } from "../../src/server/messages";
-import { names, open, player, test, view } from "./pretend";
+import type { GameEvent } from "../../src/game/game";
+import { chooseLayout, myTurn, open, plays, test, tile } from "./pretend";
 import { Fingers, handOf, middle, under } from "./touch";
 
 // Dragging, arranging your hand, and tips (docs/design/hand.md), with real touches and a mouse.
 
 const phone = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true };
 
-/** It's Ari's turn, and each of these tiles fits these lines. */
-function myTurn(hand: [Tile, lines: number[]][], more: Partial<View> = {}, count = 4): Screen {
-  const players = names.slice(0, count).map((name) => player(name, { penny: name === "Reece" }));
-  const lines = hand.map(([tile, lines]) => ({ tile, lines }));
-  return view(players, [], { turn: 0, hand: lines, ...more });
-}
 const fits = myTurn([[[8, 7], [0]], [[6, 2], [0, 1]], [[5, 1], []], [[4, 3], []]]);
 
 const line = (page: Page, seat: number) => page.locator(`[data-line="${seat}"]`);
-const tile = (page: Page, name: string) => page.locator(".hand").getByRole("button", { name });
 /** Presses the mouse on a tile. */
 async function grab(page: Page, name: string) {
   const { x, y } = await middle(tile(page, name));
@@ -26,7 +17,6 @@ async function grab(page: Page, name: string) {
   await page.mouse.down();
   return { x, y };
 }
-const plays = (sent: string[]) => sent.filter((data) => data.includes('"play"')).map((data) => JSON.parse(data));
 
 test.describe("on a phone", () => {
   test.use(phone);
@@ -207,6 +197,7 @@ test("if your turn comes in the middle of a drag, the places it fits light up", 
 });
 
 test("with a mouse on a desktop", async ({ page, home }) => {
+  await chooseLayout(page, "lines");
   const { sent, send } = await open(page, home, fits);
   // Letting go where it started isn't a click.
   const { x, y } = await grab(page, "8-7");

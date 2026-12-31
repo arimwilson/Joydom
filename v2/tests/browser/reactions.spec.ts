@@ -3,7 +3,7 @@ import type { GameEvent, Tile } from "../../src/game/game";
 import type { Offer } from "../../src/game/reactions";
 import { AVATARS, type Avatar, type View } from "../../src/game/view";
 import type { Screen, SeatInfo } from "../../src/server/messages";
-import { hideTips, names, open, player, test, view } from "./pretend";
+import { chooseLayout, hideTips, names, open, player, test, view } from "./pretend";
 
 // Avatars and reactions (docs/design/reactions.md).
 
@@ -11,7 +11,7 @@ const seat = (name: string, avatar: Avatar): SeatInfo => ({
   name, avatar, host: name === "Ari", computer: false, personality: null, offline: false,
 }); // prettier-ignore
 const door = (...seats: SeatInfo[]): Screen => ({
-  type: "join", started: false, seats, waitingAs: null,
+  type: "join", theme: "christmas", started: false, seats, waitingAs: null,
 }); // prettier-ignore
 const players = names.slice(0, 4).map((name) => player(name));
 const table = (offer: Offer | null = null, round = 1) => view(players, [[5, 2]], { offer, round });
@@ -356,27 +356,30 @@ test("an offer from before the page opened is old news", async ({ page, home }) 
   await expect(bar(page).getByRole("button")).toHaveCount(8, { timeout: 1_000 });
 });
 
-test("every avatar stays inside its player's box", async ({ page, home }) => {
-  await hideTips(page);
-  const { send } = await open(page, home, table());
-  for (const [width, height] of [[320, 568], [411, 850], [750, 688], [768, 1024], [1024, 698], [1280, 800]]) {
-    await page.setViewportSize({ width, height });
-    for (const [count, first] of [[4, 0], [4, 4], [4, 8], [8, 0], [8, 4]]) {
-      const avatars = names.slice(0, count).map((_, i) => AVATARS[first + i]);
-      send(view(avatars.map((avatar, i) => player(names[i], { avatar })), [[5, 2]]));
-      await expect(page.locator("main .face")).toHaveCount(count);
-      const outside = await page.locator("main .face").evaluateAll((faces) =>
-        faces.flatMap((face, i) => {
-          const box = face.closest(".line, .plate")!.getBoundingClientRect();
-          return [...face.querySelectorAll("path, circle, ellipse, rect")]
-            .map((part) => part.getBoundingClientRect())
-            .filter((part) => part.width > 0)
-            .filter((part) =>
-              Math.min(part.left - box.left, part.top - box.top, box.right - part.right, box.bottom - part.bottom) < 0)
-            .map(() => i);
-        }),
-      );
-      expect([...new Set(outside)].map((i) => avatars[i]), `${width}x${height}, ${count} players`).toEqual([]);
+for (const layout of ["lines", "pinwheel"] as const) {
+  test(`every avatar stays inside its player's box in ${layout}`, async ({ page, home }) => {
+    await hideTips(page);
+    await chooseLayout(page, layout);
+    const { send } = await open(page, home, table());
+    for (const [width, height] of [[320, 568], [411, 850], [750, 688], [768, 1024], [1024, 698], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      for (const [count, first] of [[4, 0], [4, 4], [4, 8], [8, 0], [8, 4]]) {
+        const avatars = names.slice(0, count).map((_, i) => AVATARS[first + i]);
+        send(view(avatars.map((avatar, i) => player(names[i], { avatar })), [[5, 2]]));
+        await expect(page.locator("main .face")).toHaveCount(count);
+        const outside = await page.locator("main .face").evaluateAll((faces) =>
+          faces.flatMap((face, i) => {
+            const box = face.closest(".line, .plate")!.getBoundingClientRect();
+            return [...face.querySelectorAll("path, circle, ellipse, rect")]
+              .map((part) => part.getBoundingClientRect())
+              .filter((part) => part.width > 0)
+              .filter((part) =>
+                Math.min(part.left - box.left, part.top - box.top, box.right - part.right, box.bottom - part.bottom) < 0)
+              .map(() => i);
+          }),
+        );
+        expect([...new Set(outside)].map((i) => avatars[i]), `${width}x${height}, ${count} players`).toEqual([]);
+      }
     }
-  }
-});
+  });
+}
