@@ -13,6 +13,7 @@ import { BIG_PLATE, PinwheelTable, SMALL_PLATE } from "./PinwheelTable";
 import { type Size, tileSize } from "./pinwheel";
 import { TopScene } from "./Scenery";
 import { lastPlayed, sayingsOf } from "./sayings";
+import { playEffect } from "./sound";
 import { Tray, useTheme } from "./theme";
 import { useStrip } from "./tips";
 
@@ -61,7 +62,10 @@ export function Table(props: TableProps) {
   const { dragging, ghost, onPointerDown } = useDrag({
     lines,
     hand: handElement,
-    onStart: () => setTapped(null),
+    onStart: () => {
+      setTapped(null);
+      playEffect("pickUp");
+    },
     onPlay: (tile, line) => send({ type: "play", tile, line }),
     onMove: move,
   });
@@ -157,7 +161,12 @@ export function Table(props: TableProps) {
                   aria-pressed={isPicked}
                   aria-label={tileName(tile) + note}
                   onPointerDown={(event) => onPointerDown(event, tile)}
-                  onClick={() => lines.length > 0 && setTapped(isPicked ? null : tile)}
+                  onClick={() => {
+                    if (cannotPlay) playEffect("wontFit");
+                    if (lines.length === 0) return;
+                    setTapped(isPicked ? null : tile);
+                    playEffect("pickUp");
+                  }}
                 >
                   <Domino tile={tile} size={layout.handTile} upright />
                 </button>

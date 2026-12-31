@@ -8,6 +8,8 @@ import { Menu, type MenuItem } from "./Menu";
 import { Flights, ReactionsProvider, useReactionBar } from "./Reactions";
 import { type Reading, ReadingPage } from "./Reading";
 import { FinalScores, MenuScores, RoundScores } from "./Scores";
+import { playEffect } from "./sound";
+import { useMuteItems, useSound, useTaps } from "./sound/useSound";
 import { Table } from "./Table";
 import { Themed } from "./theme";
 import { WaitingRoom } from "./WaitingRoom";
@@ -20,6 +22,7 @@ export function App() {
   const [reading, setReading] = useState<Reading | null>(null);
   const [problem, setProblem] = useState<{ text: string } | null>(null);
   const code = path.match(/^\/g\/(\w+)/)?.[1];
+  useTaps();
 
   // Errors go away by themselves, or when you tap them.
   useEffect(() => {
@@ -84,7 +87,11 @@ interface GamePageProps {
 }
 
 function GamePage({ code, onHome, onCreate, onRead, onProblem }: GamePageProps) {
-  const { screen, reactions, online, send } = useGame(code, onProblem);
+  const { screen, reactions, online, send } = useGame(code, (reason) => {
+    onProblem(reason);
+    playEffect("wontFit");
+  });
+  useSound(screen);
   const theme = screen && "theme" in screen ? screen.theme : savedTheme.get();
   const seated = screen?.type === "waitingRoom" || screen?.type === "table";
   useEffect(() => {
@@ -126,6 +133,7 @@ function GameScreen({ screen, online, send, code, onHome, onCreate, onRead }: Ga
   const menu: MenuItem[] = [
     ["Rules", () => onRead("rules")],
     ["Joyce’s story", () => onRead("story")],
+    ...useMuteItems(),
     ["Leave game", leave],
   ];
 
@@ -172,8 +180,17 @@ function AtTable({ view, code, online, send, menu }: AtTableProps) {
     return () => void (document.title = title);
   }, [myTurn]);
   if (scoresAt === now) {
-    if (view.winners) return <FinalScores {...{ view, send, reactions }} />;
-    if (view.result) return <RoundScores {...{ view, send, reactions }} />;
+    if (view.result) {
+      const Scores = view.winners ? FinalScores : RoundScores;
+      return (
+        <>
+          <Scores {...{ view, send, reactions }} />
+          <div className="corner">
+            <Menu items={menu} />
+          </div>
+        </>
+      );
+    }
     return <MenuScores {...{ view, reactions }} onClose={() => setScoresAt("")} />;
   }
   const seeScores = () => setScoresAt(now);

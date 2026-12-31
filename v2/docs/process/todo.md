@@ -20,11 +20,12 @@ What each item has to do for players is in [requirements.md](../requirements.md)
 
 ## Next
 
+1. When a round ends, show the tiles everyone was left holding, on the scores. That's
+   where the points come from, and there's more room there than at the table.
 1. Play a round with immediate family over the Christmas break. The question to
    answer is whether it's fun.
    - Watch whether anyone is confused about what to do. If so, bring back a line of
      help under "Your turn", such as "Nothing fits".
-1. Music and sound effects.
 1. Play a game with extended family at a time chosen in advance.
 1. Get the game into the app store. This comes once it follows all the rules, is
    fun in a real family round, and is visually impressive.
@@ -46,3 +47,4 @@ What each item has to do for players is in [requirements.md](../requirements.md)
   [computers.md](../design/computers.md).
 - Both themes in full, with scenery for each, and the pinwheel layout. Design:
   [themes.md](../design/themes.md).
+- Music and sound effects, all made in code. Design: [sound.md](../design/sound.md).

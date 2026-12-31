@@ -397,8 +397,21 @@ h1.toy {
 
 .menu {
   position: relative;
+  display: flex;
   z-index: 6;
   flex: none;
+}
+/* On the scores, which have no bar for it */
+.corner {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  color: #fff;
+}
+/* So that its icons show against the scene */
+:is(.corner, .about) .menu {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
 }
 .menu-backdrop {
   position: fixed;
@@ -636,7 +649,8 @@ h1.toy {
   color: #fff;
 }
 .waiting-room header h1 {
-  font-size: min(6.8vw, 32px);
+  font-size: min(5.7vw, 32px);
+  white-space: nowrap;
 }
 .waiting-room ol {
   display: flex;
@@ -1616,6 +1630,10 @@ main.away,
 
 /* The smallest phones, where "Take back" leaves little room for the title */
 @media (max-width: 359px) {
+  .small header {
+    gap: 8px;
+    font-size: 15px;
+  }
   .small footer h1,
   .small footer h1.long {
     font-size: 17px;
