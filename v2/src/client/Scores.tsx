@@ -137,7 +137,7 @@ function Totals({ view, points }: { view: View; points?: string }) {
           {points && (
             <>
               <th scope="col" className="held">
-                Left holding
+                Tiles left
               </th>
               <th scope="col">{points}</th>
             </>

@@ -69,7 +69,7 @@ test("the scores show the tiles everyone was left holding, but the menu's don't"
     send(view(players, [], over));
     if (await page.getByText("See scores").isVisible()) await page.getByText("See scores").click();
     await expect(table.getByRole("columnheader")).toHaveText([
-      "Lowest total wins", "Left holding", "This round", "Total",
+      "Lowest total wins", "Tiles left", "This round", "Total",
     ]); // prettier-ignore
     const tiles = row("Ari").locator(".domino");
     await expect(tiles).toHaveCount(3);
