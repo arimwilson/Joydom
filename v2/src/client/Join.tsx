@@ -1,9 +1,12 @@
 import { type FormEvent, type ReactNode, useState } from "react";
+import { AVATARS, type Avatar } from "../game/view";
 import { type JoinScreen, MAX_NAME, MAX_SEATS, type SeatInfo } from "../server/messages";
-import { savedName } from "./browser";
+import { AvatarPicker } from "./AvatarPicker";
+import { savedAvatar, savedName } from "./browser";
 import type { Send } from "./connection";
-import { ComputerMark, SeatPips } from "./Domino";
+import { ComputerMark } from "./Domino";
 import { Logo } from "./Logo";
+import { Face } from "./Reactions";
 
 /** A headline on one side, and what to do on the other. */
 export function Arrival({ headline, children }: { headline: string; children: ReactNode }) {
@@ -22,12 +25,13 @@ export function Arrival({ headline, children }: { headline: string; children: Re
 /** What you see at a game's link until you have a seat. */
 export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
   const { started, seats, waitingAs } = screen;
-  const [name, setName] = useState(savedName.get);
+  const taken = seats.map((seat) => seat.avatar);
+  const [you, setYou] = useState(() => ({ name: savedName.get(), avatar: firstPick(taken) }));
   const host = seats.find((seat) => seat.host)?.name;
   const computers = seats.filter((seat) => seat.computer);
   const offline = seats.filter((seat) => seat.offline);
   const full = started ? computers.length === 0 : seats.length >= MAX_SEATS;
-  const sitDown = () => send({ type: "join", name });
+  const sitDown = () => send({ type: "join", ...you });
 
   const comingBack = started && offline.length > 0 && (
     <>
@@ -36,7 +40,6 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
         <SeatButton
           key={seat.name}
           seat={seat}
-          number={seats.indexOf(seat)}
           action="That’s me"
           onClick={() => send({ type: "comeBack", seat: seat.name })}
         />
@@ -63,7 +66,7 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
   const saveSeat = (
     <>
       <p>Every seat is taken right now.</p>
-      <NameForm name={name} onName={setName} button="Save me a seat" onSubmit={sitDown} />
+      <NameForm {...{ you, taken }} onChange={setYou} button="Save me a seat" onSubmit={sitDown} />
     </>
   );
   if (full && !comingBack) {
@@ -73,19 +76,12 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
   if (!started) {
     return (
       <Arrival headline={host ? `${host} saved you a seat` : "Pull up a chair"}>
-        {seats.map((seat, i) => (
+        {seats.map((seat) => (
           <div key={seat.name} className="row">
-            <SeatPips seat={i} />
             <SeatName seat={seat} />
           </div>
         ))}
-        <NameForm
-          name={name}
-          onName={setName}
-          seat={seats.length}
-          button="Sit down"
-          onSubmit={sitDown}
-        />
+        <NameForm {...{ you, taken }} onChange={setYou} button="Sit down" onSubmit={sitDown} />
       </Arrival>
     );
   }
@@ -98,14 +94,13 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
         saveSeat
       ) : (
         <>
-          <NameBox name={name} onName={setName} />
+          <NameBox {...{ you, taken }} onChange={setYou} />
           {computers.map((seat) => (
             <SeatButton
               key={seat.name}
               seat={seat}
-              number={seats.indexOf(seat)}
               action="Take over"
-              onClick={() => send({ type: "takeOver", seat: seat.name, name })}
+              onClick={() => send({ type: "takeOver", seat: seat.name, ...you })}
             />
           ))}
         </>
@@ -116,6 +111,7 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
 
 export const SeatName = ({ seat }: { seat: SeatInfo }) => (
   <>
+    <Face avatar={seat.avatar} size={42} />
     <strong>{seat.name}</strong>
     {seat.computer && <ComputerMark />}
     {seat.host && <span className="note">host</span>}
@@ -124,40 +120,56 @@ export const SeatName = ({ seat }: { seat: SeatInfo }) => (
 
 interface SeatButtonProps {
   seat: SeatInfo;
-  number: number;
   action: string;
   onClick: () => void;
 }
 
-const SeatButton = ({ seat, number, action, onClick }: SeatButtonProps) => (
+const SeatButton = ({ seat, action, onClick }: SeatButtonProps) => (
   <button type="button" className="row" onClick={onClick}>
-    <SeatPips seat={number} />
-    <strong>{seat.name}</strong>
-    {seat.computer && <ComputerMark />}
+    <SeatName seat={seat} />
     <span className="action">{action}</span>
   </button>
 );
 
-interface NameBoxProps {
+interface You {
   name: string;
-  onName: (name: string) => void;
-  /** The seat you'd get, if you'd get one now. */
-  seat?: number;
+  avatar: Avatar;
 }
 
-const NameBox = ({ name, onName, seat }: NameBoxProps) => (
-  <label className="row">
-    {seat !== undefined && <SeatPips seat={seat} />}
-    <input
-      type="text"
-      value={name}
-      onChange={(event) => onName(event.target.value)}
-      maxLength={MAX_NAME}
-      autoComplete="off"
-      aria-label="Your name"
-      placeholder="Your name"
+/** Your last avatar if nobody has it, or one of the others. */
+function firstPick(taken: Avatar[]): Avatar {
+  const free = AVATARS.filter((avatar) => !taken.includes(avatar));
+  const last = savedAvatar.get();
+  return last && free.includes(last) ? last : free[Math.floor(Math.random() * free.length)];
+}
+
+interface NameBoxProps {
+  you: You;
+  taken: Avatar[];
+  onChange: (you: You) => void;
+}
+
+/** Your name, and the avatars to choose from. */
+const NameBox = ({ you, taken, onChange }: NameBoxProps) => (
+  <>
+    <label className="row">
+      <Face avatar={you.avatar} size={42} />
+      <input
+        type="text"
+        value={you.name}
+        onChange={(event) => onChange({ ...you, name: event.target.value })}
+        maxLength={MAX_NAME}
+        autoComplete="off"
+        aria-label="Your name"
+        placeholder="Your name"
+      />
+    </label>
+    <AvatarPicker
+      picked={you.avatar}
+      taken={taken}
+      onPick={(avatar) => onChange({ ...you, avatar })}
     />
-  </label>
+  </>
 );
 
 interface NameFormProps extends NameBoxProps {

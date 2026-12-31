@@ -1,9 +1,10 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Tile } from "../game/game";
 import type { View } from "../game/view";
 import { YOU } from "../server/messages";
 import type { Send } from "./connection";
 import { ComputerMark, Domino, DominoShape } from "./Domino";
+import { Face } from "./Reactions";
 
 /** "Reece wins", "Reece and Ari win", or "You win". */
 function winLine(view: View, seats: number[]): string {
@@ -15,8 +16,18 @@ function winLine(view: View, seats: number[]): string {
 const hostOf = (view: View) => view.players.find(({ host }) => host)?.name;
 const isHost = (view: View) => view.players[view.seat].host;
 
+interface ScoresProps {
+  view: View;
+  send: Send;
+  reactions: ReactNode;
+}
+
+interface MenuScoresProps extends Omit<ScoresProps, "send"> {
+  onClose: () => void;
+}
+
 /** From the menu, during a round: the totals so far, without this round. */
-export function MenuScores({ view, onClose }: { view: View; onClose: () => void }) {
+export function MenuScores({ view, reactions, onClose }: MenuScoresProps) {
   return (
     <div className="scores">
       <div className="standings">
@@ -27,12 +38,13 @@ export function MenuScores({ view, onClose }: { view: View; onClose: () => void 
         <button type="button" className="go big" onClick={onClose}>
           Back to the table
         </button>
+        {reactions}
       </div>
     </div>
   );
 }
 
-export function RoundScores({ view, send }: { view: View; send: Send }) {
+export function RoundScores({ view, send, reactions }: ScoresProps) {
   const double = view.nextDouble!;
   return (
     <div className="scores">
@@ -61,12 +73,13 @@ export function RoundScores({ view, send }: { view: View; send: Send }) {
             Waiting for {hostOf(view)} to start round {view.round + 1}
           </strong>
         )}
+        {reactions}
       </div>
     </div>
   );
 }
 
-export function FinalScores({ view, send }: { view: View; send: Send }) {
+export function FinalScores({ view, send, reactions }: ScoresProps) {
   return (
     <div className="final">
       <div className="winner">
@@ -83,6 +96,7 @@ export function FinalScores({ view, send }: { view: View; send: Send }) {
           ) : (
             <strong role="status">Waiting for {hostOf(view)}</strong>
           )}
+          {reactions}
         </div>
       </div>
     </div>
@@ -105,7 +119,7 @@ const Heading = ({ round, title }: { round: string; title: string }) => {
 /** Everyone's total, lowest first, and what the last round added if there's a heading for it. */
 function Totals({ view, points }: { view: View; points?: string }) {
   const rows = view.players
-    .map((player, seat) => ({ ...player, added: view.result?.points[seat] }))
+    .map((player, seat) => ({ ...player, seat, added: view.result?.points[seat] }))
     .sort((a, b) => a.total - b.total);
   return (
     <table className="totals">
@@ -117,10 +131,11 @@ function Totals({ view, points }: { view: View; points?: string }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ name, computer, added, total }) => (
+        {rows.map(({ seat, name, avatar, computer, added, total }) => (
           <tr key={name}>
             <th scope="row">
               <span>
+                <Face avatar={avatar} size={38} seat={seat} />
                 {name}
                 {computer && <ComputerMark />}
               </span>

@@ -1,8 +1,8 @@
 import { createTestServer } from "@cloudflare/test-server";
 import { type Page, test as base, expect } from "@playwright/test";
 import type { Tile } from "../../src/game/game";
-import type { PlayerView, View } from "../../src/game/view";
-import type { Screen, Update } from "../../src/server/messages";
+import { AVATARS, type PlayerView, type View } from "../../src/game/view";
+import type { Reacted, Screen, Update } from "../../src/server/messages";
 
 // A pretend server that sends exactly the screen a test needs. The page itself is the real one.
 
@@ -20,7 +20,7 @@ export const test = base.extend<object, { home: URL }>({
   ],
 });
 
-/** Opens the page, and returns how to send it a screen, and to drop the connection. */
+/** Opens the page, and returns how to send it a screen or a reaction, and to drop the connection. */
 export async function open(page: Page, home: URL, first: Screen) {
   let socket: { send(data: string): void; close(): void };
   const sent: string[] = [];
@@ -33,9 +33,10 @@ export async function open(page: Page, home: URL, first: Screen) {
   });
   const send = (screen: Screen, more: Partial<Update> = {}) =>
     socket.send(JSON.stringify({ screen, key: "my key", ...more }));
+  const react = (reacted: Reacted) => socket.send(JSON.stringify(reacted));
   await page.goto(new URL(`/g/${code}`, home).href);
   await expect.poll(() => sent.length).toBeGreaterThan(0);
-  return { send, sent, drop: () => socket.close() };
+  return { send, react, sent, drop: () => socket.close() };
 }
 
 /** So that there's as much room for the lines as there ever is. */
@@ -44,6 +45,7 @@ export const hideTips = (page: Page) =>
 
 export const player = (name: string, more: Partial<PlayerView> = {}): PlayerView => ({
   name,
+  avatar: AVATARS[names.indexOf(name)],
   tiles: 5,
   line: [[9, 6], [6, 2]],
   penny: false,
@@ -77,6 +79,7 @@ export const view = (players: PlayerView[], hand: Tile[], more: Partial<View> = 
     canTakeBack: false,
     canSayWalking: false,
     events: [],
+    offer: null,
     result: null,
     nextDouble: null,
     winners: null,

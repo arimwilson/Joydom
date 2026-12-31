@@ -1,6 +1,8 @@
 // What this browser remembers, and how it gets around.
 
 import { useEffect, useState } from "react";
+import type { Avatar } from "../game/view";
+import { isAvatar } from "../server/messages";
 
 /** This browser's key for each game, which proves which seat is yours (§5). */
 export const keys = {
@@ -12,6 +14,23 @@ export const keys = {
 export const savedName = {
   get: () => localStorage.getItem("name") ?? "",
   set: (name: string) => localStorage.setItem("name", name.trim()),
+};
+
+export const savedAvatar = {
+  get(): Avatar | null {
+    const saved = localStorage.getItem("avatar");
+    return isAvatar(saved) ? saved : null;
+  },
+  set: (avatar: Avatar) => localStorage.setItem("avatar", avatar),
+};
+
+/** Whether you left the reactions open. They start open on computers, and closed on the rest. */
+export const savedReactions = {
+  get(): boolean {
+    const saved = localStorage.getItem("reactions");
+    return saved ? saved === "open" : innerWidth >= 900;
+  },
+  set: (open: boolean) => localStorage.setItem("reactions", open ? "open" : "closed"),
 };
 
 /** There are only two addresses: `/`, and `/g/` and a game's code. */

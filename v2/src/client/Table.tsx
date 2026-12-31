@@ -7,6 +7,7 @@ import { BackIcon, CloseIcon, ComputerMark, Domino, TALL, tileName } from "./Dom
 import { useDrag } from "./drag";
 import { useHand, useSliding } from "./hand";
 import { type Layout, fitLine, layoutFor } from "./layout";
+import { Face } from "./Reactions";
 import { lastPlayed, sayingsOf } from "./sayings";
 import { useStrip } from "./tips";
 
@@ -17,13 +18,16 @@ interface TableProps {
   send: Send;
   online: boolean;
   menu: ReactNode;
+  /** Nothing if they're closed. The smiley opens them. */
+  reactions: ReactNode;
+  smiley: ReactNode;
   onSeeScores: () => void;
 }
 
 const same = (a: Tile, b: Tile) => a[0] === b[0] && a[1] === b[1];
 
-/** It keeps nothing from one round to the next, so give it a new key every round. */
-export function Table({ view, code, send, online, menu, onSeeScores }: TableProps) {
+export function Table(props: TableProps) {
+  const { view, code, send, online, menu, reactions, smiley, onSeeScores } = props;
   const { width, height } = useWindowSize();
   const [tip, closeTip] = useStrip(view);
   const lines = useRef<HTMLElement>(null);
@@ -108,68 +112,73 @@ export function Table({ view, code, send, online, menu, onSeeScores }: TableProp
           </button>
         </div>
       )}
-      <footer className={`tray ${myTurn ? "my-turn" : ""} ${online ? "" : "away"}`}>
-        <h1 aria-live="polite" className={/\S{10}/.test(title) ? "long" : ""}>
-          {title}
-        </h1>
-        <div className="hand" ref={handElement}>
-          {hand.map((each) => {
-            const { tile, lines } = each;
-            const isHeld = dragging !== null && same(tile, dragging.tile);
-            const isPicked = tile === picked;
-            const isDrawn = drawn.some((other) => same(tile, other));
-            const cannotPlay = myTurn && lines.length === 0;
-            const note = isDrawn ? ", the tile you drew" : cannotPlay ? ", doesn’t fit" : "";
-            return (
+      <div className={online ? "tray" : "tray away"}>
+        {reactions}
+        <footer className={`${myTurn ? "my-turn" : ""} ${view.canSayWalking ? "one-left" : ""}`}>
+          <h1 aria-live="polite" className={/\S{10}/.test(title) ? "long" : ""}>
+            {title}
+          </h1>
+          {/* Once you've gone out it's empty, but nothing around it moves. */}
+          <div className="hand" ref={handElement} style={{ minHeight: layout.handTile * TALL }}>
+            {hand.map((each) => {
+              const { tile, lines } = each;
+              const isHeld = dragging !== null && same(tile, dragging.tile);
+              const isPicked = tile === picked;
+              const isDrawn = drawn.some((other) => same(tile, other));
+              const cannotPlay = myTurn && lines.length === 0;
+              const note = isDrawn ? ", the tile you drew" : cannotPlay ? ", doesn’t fit" : "";
+              return (
+                <button
+                  key={tileName(tile)}
+                  type="button"
+                  className={`${isHeld ? "held" : isPicked || isDrawn ? "raised" : ""} ${cannotPlay ? "gray" : ""}`}
+                  // The one you're touching has to stay where it is on the page, or the drag ends.
+                  style={{ order: shown.indexOf(each) }}
+                  aria-pressed={isPicked}
+                  aria-label={tileName(tile) + note}
+                  onPointerDown={(event) => onPointerDown(event, tile)}
+                  onClick={() => lines.length > 0 && setTapped(isPicked ? null : tile)}
+                >
+                  <Domino tile={tile} size={layout.handTile} upright />
+                </button>
+              );
+            })}
+          </div>
+          <div className="actions">
+            {view.canSayWalking && (
               <button
-                key={tileName(tile)}
                 type="button"
-                className={`${isHeld ? "held" : isPicked || isDrawn ? "raised" : ""} ${cannotPlay ? "gray" : ""}`}
-                // The one you're touching has to stay where it is on the page, or the drag ends.
-                style={{ order: shown.indexOf(each) }}
-                aria-pressed={isPicked}
-                aria-label={tileName(tile) + note}
-                onPointerDown={(event) => onPointerDown(event, tile)}
-                onClick={() => lines.length > 0 && setTapped(isPicked ? null : tile)}
+                className="plain walking"
+                onClick={() => send({ type: "sayWalking" })}
               >
-                <Domino tile={tile} size={layout.handTile} upright />
+                Walking
               </button>
-            );
-          })}
-        </div>
-        <div className="actions">
-          {view.canSayWalking && (
-            <button
-              type="button"
-              className="plain walking"
-              onClick={() => send({ type: "sayWalking" })}
-            >
-              Walking
-            </button>
-          )}
-          {view.canTakeBack && (
-            <button type="button" className="plain" onClick={() => send({ type: "takeBack" })}>
-              <BackIcon />
-              Take back
-            </button>
-          )}
-          {view.canDraw && (
-            <button type="button" className="go" onClick={() => send({ type: "draw" })}>
-              Draw
-            </button>
-          )}
-          {view.canPass && (
-            <button type="button" className="go" onClick={() => send({ type: "pass" })}>
-              Pass
-            </button>
-          )}
-          {view.result && (
-            <button type="button" className="go" onClick={onSeeScores}>
-              See scores
-            </button>
-          )}
-        </div>
-      </footer>
+            )}
+            {view.canTakeBack && (
+              <button type="button" className="plain" onClick={() => send({ type: "takeBack" })}>
+                <BackIcon />
+                Take back
+              </button>
+            )}
+            {view.canDraw && (
+              <button type="button" className="go" onClick={() => send({ type: "draw" })}>
+                Draw
+              </button>
+            )}
+            {view.canPass && (
+              <button type="button" className="go" onClick={() => send({ type: "pass" })}>
+                Pass
+              </button>
+            )}
+            {view.result && (
+              <button type="button" className="go" onClick={onSeeScores}>
+                See scores
+              </button>
+            )}
+          </div>
+          {smiley}
+        </footer>
+      </div>
       {dragging && (
         <div className="ghost" ref={ghost} aria-hidden="true">
           <Domino tile={dragging.tile} size={layout.handTile} upright />
@@ -259,6 +268,7 @@ function Line(props: LineProps) {
   const { size, hidden } = fitLine(player.line, layout.room, lineTile, extra, open);
   const shown = player.line.slice(hidden);
   const height = lineTile * TALL;
+  const face = layout.dense ? 22 : layout.low ? 34 : layout.small ? 30 : 50;
   const tapHeight = Math.max(44, height);
 
   return (
@@ -272,6 +282,7 @@ function Line(props: LineProps) {
       }}
     >
       <div className="who">
+        <Face avatar={player.avatar} size={Math.min(face, height)} seat={seat} />
         <strong>
           <span>{player.name}</span>
         </strong>

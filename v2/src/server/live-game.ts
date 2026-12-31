@@ -1,7 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Random } from "../game/game";
-import { type Update, parseMessage } from "./messages";
+import type { Reaction } from "../game/reactions";
+import { type Reacted, type Update, parseMessage } from "./messages";
 import {
+  type Newcomer,
   type Room,
   VERSION,
   deletedAt,
@@ -32,6 +34,8 @@ export class Game extends DurableObject<Env> {
   private room: Room | null;
   /** The room as it was last saved. */
   private saved: string;
+  /** When each person last reacted, by their key. It's fine to forget this while the game sleeps. */
+  private reactedAt = new Map<string, number>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -41,12 +45,12 @@ export class Game extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
-  /** Creates this game. With a name, it's a one-tap game, and returns the key to that seat. */
-  create(name?: string): string {
+  /** Creates this game. With someone to play it, it's a one-tap game, and returns their key. */
+  create(you?: Newcomer): string {
     if (this.room) throw new Error("This code is already used");
     const key = crypto.randomUUID();
     const now = Date.now();
-    this.room = name === undefined ? newRoom(now) : oneTapRoom(name, key, now, random);
+    this.room = you ? oneTapRoom(you, key, now, random) : newRoom(now);
     this.update();
     return key;
   }
@@ -76,6 +80,7 @@ export class Game extends DurableObject<Env> {
 
     const { key } = connection(socket);
     if (!message || !key) return socket.close(1008, "That isn't a message this game knows");
+    if (message.type === "react") return this.react(room, key, message.reaction);
 
     const now = Date.now();
     const next = structuredClone(room);
@@ -89,6 +94,25 @@ export class Game extends DurableObject<Env> {
       socket.close(1000);
     }
     this.update(socket, { refused: null });
+  }
+
+  /**
+   * Passes a reaction to everyone at the table. The room doesn't change, so nothing is saved, and
+   * nobody's turn waits.
+   */
+  private react(room: Room, key: string, reaction: Reaction) {
+    const seat = room.seats.findIndex((each) => each.key === key);
+    if (!room.game || seat < 0) return;
+    const now = Date.now();
+    if (now - (this.reactedAt.get(key) ?? 0) < this.env.TIMES.betweenReactions) return;
+    this.reactedAt.set(key, now);
+
+    const seated = new Set(room.seats.map((each) => each.key));
+    for (const each of this.ctx.getWebSockets()) {
+      const { key } = connection(each);
+      const listening = each.readyState === WebSocket.OPEN && key && seated.has(key);
+      if (listening) each.send(JSON.stringify({ seat, reaction } satisfies Reacted));
+    }
   }
 
   webSocketClose() {

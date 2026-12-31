@@ -53,7 +53,9 @@ test("scores are listed lowest first", async ({ page, home }) => {
 });
 
 test("if the host removes you, you go home, and the link still works", async ({ page, home }) => {
-  const seats: SeatInfo[] = [{ name: "Ari", host: true, computer: false, offline: false }];
+  const seats: SeatInfo[] = [
+    { name: "Ari", avatar: "can", host: true, computer: false, offline: false },
+  ];
   const { send, sent } = await open(page, home, { type: "waitingRoom", seat: 0, seats, length: "quick" });
   await expect(page.getByText("Start game")).toBeVisible();
   send({ type: "removed" });
@@ -119,7 +121,12 @@ for (const [screen, size, hand, least] of [
     const players = names.map((name) => player(name));
     await open(page, home, view(players, longLine.slice(0, 9)));
     const main = page.locator("main");
-    expect(await main.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
+    const hidden = () => main.evaluate((e) => e.scrollHeight - e.clientHeight);
+    expect(await hidden()).toBeLessThanOrEqual(0);
+    // They still fit when the reactions are open, or closed.
+    await page.locator(".smiley").click();
+    expect(await hidden()).toBeLessThanOrEqual(0);
+    await page.locator(".smiley").click();
     expect(await width(page.locator(".hand .domino").first())).toBeCloseTo(hand, 0);
     expect(await width(main.locator(".domino").first())).toBeGreaterThanOrEqual(least);
     // All nine are on one row.

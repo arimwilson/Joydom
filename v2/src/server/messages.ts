@@ -1,7 +1,8 @@
 // What the browser and the server say to each other (§3).
 
 import type { Action, Tile } from "../game/game";
-import type { View } from "../game/view";
+import { REACTIONS, type Reaction } from "../game/reactions";
+import { AVATARS, type Avatar, type View } from "../game/view";
 
 export type Length = "quick" | "full";
 
@@ -14,12 +15,13 @@ export const YOU = "You";
 export type Message =
   /** The first message on every connection. The key is this browser's, if it has one. */
   | { type: "hello"; key: string | null }
-  // Without a seat. If there's no room, joining saves you a seat in the next game.
-  | { type: "join"; name: string }
+  // Without a seat. If there's no room, joining saves you a seat in the next game. If you don't
+  // pick an avatar, you get one that's free.
+  | { type: "join"; name: string; avatar?: Avatar }
   | { type: "comeBack"; seat: string }
-  | { type: "takeOver"; seat: string; name: string }
+  | { type: "takeOver"; seat: string; name: string; avatar?: Avatar }
   // In the waiting room. Only `setName` can come from someone who isn't the host.
-  | { type: "setName"; name: string }
+  | { type: "setName"; name: string; avatar?: Avatar }
   | { type: "addComputer" }
   | { type: "remove"; seat: string }
   | { type: "moveSeat"; seat: string; by: 1 | -1 }
@@ -29,7 +31,9 @@ export type Message =
   | Action
   | { type: "letComputerPlay"; seat: number }
   | { type: "playAgain" }
-  | { type: "leave" };
+  | { type: "leave" }
+  /** It goes to everyone at the table, and changes nothing. */
+  | { type: "react"; reaction: Reaction };
 
 /** What the server sends after every change: the screen to show, all of it, every time. */
 export interface Update {
@@ -38,6 +42,12 @@ export interface Update {
   refused?: string | null;
   /** This browser's key, in reply to hello. It's what proves which seat is yours. */
   key?: string;
+}
+
+/** Someone at your table reacted. It isn't saved, so it comes only once. */
+export interface Reacted {
+  seat: number;
+  reaction: Reaction;
 }
 
 export type Screen =
@@ -50,6 +60,7 @@ export type Screen =
 
 export interface SeatInfo {
   name: string;
+  avatar: Avatar;
   host: boolean;
   computer: boolean;
   offline: boolean;
@@ -80,18 +91,19 @@ export function parseMessage(data: unknown): Message | null {
   } catch {
     return null;
   }
-  const { type, key, name, seat, by, length, tile, line } = message;
+  const { type, key, name, avatar, seat, by, length, tile, line, reaction } = message;
+  if (avatar !== undefined && !isAvatar(avatar)) return null;
   switch (type) {
     case "hello":
       return key === null || isText(key) ? { type, key } : null;
     case "join":
     case "setName":
-      return isText(name) ? { type, name: tidy(name) } : null;
+      return isText(name) ? { type, name: tidy(name), avatar } : null;
     case "comeBack":
     case "remove":
       return isText(seat) ? { type, seat } : null;
     case "takeOver":
-      return isText(seat) && isText(name) ? { type, seat, name: tidy(name) } : null;
+      return isText(seat) && isText(name) ? { type, seat, name: tidy(name), avatar } : null;
     case "moveSeat":
       return isText(seat) && (by === 1 || by === -1) ? { type, seat, by } : null;
     case "setLength":
@@ -101,6 +113,8 @@ export function parseMessage(data: unknown): Message | null {
     case "callOut":
     case "letComputerPlay":
       return isSeat(seat) ? { type, seat } : null;
+    case "react":
+      return isReaction(reaction) ? { type, reaction } : null;
     case "addComputer":
     case "start":
     case "draw":
@@ -117,6 +131,10 @@ export function parseMessage(data: unknown): Message | null {
 }
 
 const isText = (value: unknown): value is string => typeof value === "string";
+
+export const isAvatar = (value: unknown): value is Avatar => AVATARS.includes(value as Avatar);
+
+const isReaction = (value: unknown): value is Reaction => REACTIONS.includes(value as Reaction);
 
 const isWhole = (value: unknown, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
