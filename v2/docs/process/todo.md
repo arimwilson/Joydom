@@ -24,7 +24,6 @@ What each item has to do for players is in [requirements.md](../requirements.md)
    answer is whether it's fun.
    - Watch whether anyone is confused about what to do. If so, bring back a line of
      help under "Your turn", such as "Nothing fits".
-1. Computer personalities.
 1. Both themes in full, with music and sound effects, and the pinwheel layout,
    where doubles sit crosswise to the tiles around them. The goal is for the game
    to be visually impressive.
@@ -45,3 +44,5 @@ What each item has to do for players is in [requirements.md](../requirements.md)
   [hand.md](../design/hand.md). Also the new look for every screen, in one theme for now.
   Design: [style.md](../design/style.md).
 - Avatars and reactions. Design: [reactions.md](../design/reactions.md).
+- Computer personalities: kind, sneaky, forgetful, and difficult. Design:
+  [computers.md](../design/computers.md).

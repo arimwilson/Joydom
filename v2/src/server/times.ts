@@ -5,6 +5,10 @@ const minute = 60 * second;
 export const times = {
   /** After a person's play, this is also their time to take it back. */
   computerMoves: 2 * second,
+  /** After someone might have forgotten to say "Walking". It's also their time to say it late. */
+  computerCallsOut: 4 * second,
+  /** At least this long after something happens, and up to three times as long. */
+  computerReacts: 1 * second,
   /** How often the browser says "still here". */
   stillHere: 10 * second,
   /** A silent browser counts as disconnected. */

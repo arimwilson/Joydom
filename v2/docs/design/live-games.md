@@ -20,12 +20,12 @@ phones, tablets, and desktops.
 - Dropping out, coming back, and a computer filling in.
 - Late arrivals taking over a computer's seat.
 - Scores between rounds, final scores, and "Play again".
-- One plain computer player.
+- One plain computer player. Now it only fills in for people, and the others have
+  personalities ([computers.md](computers.md)).
 - The rules and Joyce's story.
 
 **Left out for now** (all in [todo.md](../process/todo.md))
 
-- Computer personalities, and computers calling people out.
 - Themes, music, sound effects, and the pinwheel layout.
 
 ## 2. Decisions
@@ -118,7 +118,7 @@ text, for tests and debugging. It shows every hand, so it's never sent to a play
 ### Messages
 
 - **From the browser:** hello, join, come back (as a disconnected player), take over
-  (a computer), set name, add computer, remove, move seat, set length, start, play,
+  (a computer), set name, add computer, set personality, remove, move seat, set length, start, play,
   draw, pass, take back, walking, call out, let the computer play, next round,
   play again, leave, react. A message that isn't one of these, or has the wrong shape,
   closes the connection.
@@ -136,6 +136,7 @@ everything that's due. The times are in one file and are shortened in tests.
 | What | Time |
 | --- | --- |
 | A computer moves. After a person's play, this is also their time to take it back | 2 seconds |
+| A computer calls someone out | 4 seconds after that person's turn ends |
 | The browser says "still here" | every 10 seconds |
 | A silent browser counts as disconnected | 25 seconds |
 | "Let the computer play" appears | 1 minute after a disconnected player's turn starts, or after they disconnect during it |
@@ -335,13 +336,15 @@ the length, and then starts.
 
 ## 7. The plain computer player
 
+It fills in for people who dropped out. The computers you add have personalities, which are
+in [computers.md](computers.md).
+
 - Goes out if it can.
 - Otherwise prefers its own line, then a double it can follow, and then its highest
   tile.
 - Always says "Walking", as soon as its turn ends, so nobody can catch it. Never
   calls anyone out.
-- Is named "Computer 1", "Computer 2", and so on, and is always marked as a
-  computer. A computer filling in keeps the player's name and adds the same mark.
+- Keeps the player's name, and adds the mark that every computer has.
 
 ## 8. Screens
 
@@ -469,8 +472,6 @@ None of this is built now. The design only has to avoid blocking it.
 
 | Later | What makes it possible |
 | --- | --- |
-| Personalities | The computer is one function from a view to a move. Each personality is another one |
-| Computers calling out | The same call-out action, on a timer |
 | Themes | Colors in CSS variables, and one component that draws every tile |
 | Sound | Each kind of event gets a sound |
 | Pinwheel | A view lists each line's tiles in order and says nothing about position |

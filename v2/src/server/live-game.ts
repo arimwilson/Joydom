@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Random } from "../game/game";
 import type { Reaction } from "../game/reactions";
+import { Feelings } from "./feelings";
 import { type Reacted, type Update, parseMessage } from "./messages";
 import {
   type Newcomer,
@@ -10,7 +11,7 @@ import {
   newRoom,
   nextDue,
   oneTapRoom,
-  playComputer,
+  playComputers,
   receive,
   screenFor,
   settle,
@@ -36,11 +37,13 @@ export class Game extends DurableObject<Env> {
   private saved: string;
   /** When each person last reacted, by their key. It's fine to forget this while the game sleeps. */
   private reactedAt = new Map<string, number>();
+  private feelings: Feelings;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.room = ctx.storage.kv.get<Room>("room") ?? null;
     this.saved = JSON.stringify(this.room);
+    this.feelings = new Feelings(this.room, env.TIMES, random, (reacted) => this.show(reacted));
     // Answering "still here" doesn't wake the game.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
@@ -106,12 +109,16 @@ export class Game extends DurableObject<Env> {
     const now = Date.now();
     if (now - (this.reactedAt.get(key) ?? 0) < this.env.TIMES.betweenReactions) return;
     this.reactedAt.set(key, now);
+    this.show({ seat, reaction });
+  }
 
-    const seated = new Set(room.seats.map((each) => each.key));
-    for (const each of this.ctx.getWebSockets()) {
-      const { key } = connection(each);
-      const listening = each.readyState === WebSocket.OPEN && key && seated.has(key);
-      if (listening) each.send(JSON.stringify({ seat, reaction } satisfies Reacted));
+  /** Sends a reaction to everyone with a seat at the table. */
+  private show(reacted: Reacted) {
+    const seated = new Set(this.room?.game ? this.room.seats.map((each) => each.key) : []);
+    for (const socket of this.ctx.getWebSockets()) {
+      const { key } = connection(socket);
+      const listening = socket.readyState === WebSocket.OPEN && key && seated.has(key);
+      if (listening) socket.send(JSON.stringify(reacted));
     }
   }
 
@@ -136,7 +143,7 @@ export class Game extends DurableObject<Env> {
       return this.ctx.storage.deleteAll();
     }
     if (room.version !== VERSION) return this.ctx.storage.setAlarm(deletedAt(room, this.env.TIMES));
-    playComputer(room, now, this.env.TIMES, random);
+    playComputers(room, now, this.env.TIMES, random);
     this.update();
   }
 
@@ -158,6 +165,7 @@ export class Game extends DurableObject<Env> {
     });
     const keys = sockets.flatMap((socket) => connection(socket).key ?? []);
     settle(room, new Set(keys), now, times, random);
+    this.feelings.notice(room);
 
     const state = JSON.stringify(room);
     const changed = state !== this.saved;

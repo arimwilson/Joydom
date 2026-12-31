@@ -1,8 +1,15 @@
 import { type ReactNode, useState } from "react";
-import { MAX_SEATS, type Message, type WaitingRoomScreen, YOU } from "../server/messages";
+import { PERSONALITIES, type Personality } from "../game/view";
+import {
+  MAX_SEATS,
+  type Message,
+  type SeatInfo,
+  type WaitingRoomScreen,
+  YOU,
+} from "../server/messages";
 import { useWindowSize } from "./browser";
 import type { Send } from "./connection";
-import { CloseIcon, DownIcon, PlusIcon, UpIcon } from "./Domino";
+import { CloseIcon, DownIcon, PlusIcon, UpIcon, personalityLabel } from "./Domino";
 import { Arrival, NameForm, SeatName } from "./Join";
 import { Logo } from "./Logo";
 
@@ -65,6 +72,21 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
       {icon}
     </button>
   );
+  const personalityMenu = ({ name, personality }: SeatInfo) => (
+    <select
+      aria-label={`${name}’s personality`}
+      value={personality!}
+      onChange={({ target }) =>
+        send({ type: "setPersonality", seat: name, personality: target.value as Personality })
+      }
+    >
+      {PERSONALITIES.map((each) => (
+        <option key={each} value={each}>
+          {personalityLabel[each]}
+        </option>
+      ))}
+    </select>
+  );
   const list = (
     <ol>
       {seats.map((each, i) => {
@@ -72,7 +94,7 @@ export function WaitingRoom({ screen, send, menu }: WaitingRoomProps) {
         const isLast = i === seats.length - 1;
         return (
           <li key={name} className="row">
-            <SeatName seat={each} />
+            <SeatName seat={each} menu={isHost && each.personality && personalityMenu(each)} />
             {i === seat && !isHost && <span className="note">you</span>}
             {each.offline && <span className="note">offline</span>}
             {isHost && (

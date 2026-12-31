@@ -157,6 +157,13 @@ input {
 }
 .computer-mark {
   display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.computer-mark span {
+  display: flex;
 }
 
 /* Dominoes, which are the only things with a thick outline and a deep side */
@@ -279,6 +286,34 @@ input {
 }
 .row .face {
   margin-left: 9px;
+}
+/* A computer in a list of seats: its name, with its personality below */
+.computer {
+  display: grid;
+  grid-template: 24px 24px / auto auto 1fr;
+  align-items: center;
+  min-width: 0;
+  font-size: 18px;
+}
+.computer .face {
+  grid-row: span 2;
+}
+.computer strong {
+  grid-column: span 2;
+}
+.computer .computer-mark {
+  margin-left: 14px;
+}
+.computer select {
+  justify-self: start;
+  /* You can tap a little above and below what shows. */
+  height: 44px;
+  margin: -10px 0 -10px 6px;
+  padding: 10px 0;
+  border: 0;
+  background: var(--mine) content-box;
+  color: inherit;
+  font: 500 15px/1 var(--text);
 }
 
 /* Someone's avatar. The drawing can poke out of this square a little, so leave some room. */
@@ -575,6 +610,14 @@ input {
   flex: none;
   margin-left: auto;
   padding-right: 4px;
+}
+@media (max-width: 359px) {
+  .controls {
+    padding-right: 0;
+  }
+  .controls .icon-button {
+    width: 38px;
+  }
 }
 .controls button:disabled {
   opacity: 0.25;
@@ -1389,6 +1432,10 @@ main.away,
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.totals .named {
+  flex-wrap: wrap;
+  gap: 0 8px;
 }
 .totals .total {
   width: 23%;

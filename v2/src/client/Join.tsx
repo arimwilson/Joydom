@@ -109,14 +109,27 @@ export function Join({ screen, send }: { screen: JoinScreen; send: Send }) {
   );
 }
 
-export const SeatName = ({ seat }: { seat: SeatInfo }) => (
-  <>
-    <Face avatar={seat.avatar} size={42} />
-    <strong>{seat.name}</strong>
-    {seat.computer && <ComputerMark />}
-    {seat.host && <span className="note">host</span>}
-  </>
-);
+interface SeatNameProps {
+  seat: SeatInfo;
+  /** What the host sees in place of a computer's personality. */
+  menu?: ReactNode;
+}
+
+export const SeatName = ({ seat, menu }: SeatNameProps) =>
+  seat.computer ? (
+    <span className="computer">
+      <Face avatar={seat.avatar} size={42} />
+      <strong>{seat.name}</strong>
+      <ComputerMark personality={menu ? null : seat.personality} />
+      {menu}
+    </span>
+  ) : (
+    <>
+      <Face avatar={seat.avatar} size={42} />
+      <strong>{seat.name}</strong>
+      {seat.host && <span className="note">host</span>}
+    </>
+  );
 
 interface SeatButtonProps {
   seat: SeatInfo;
