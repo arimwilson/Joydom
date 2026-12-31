@@ -1735,6 +1735,61 @@ main.away,
   min-width: 0;
   padding: clamp(20px, 4vw, 56px);
 }
+/* What everyone was left holding, beside the points it cost them */
+.standings > div {
+  container-type: inline-size;
+}
+.totals .held {
+  text-align: left;
+}
+.held div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  padding: 6px 0;
+}
+@container (min-width: 560px) {
+  .totals tr:has(.held) > :first-child {
+    width: 36%;
+  }
+  .totals .held {
+    width: 40%;
+  }
+  .totals .held ~ .total {
+    width: 13%;
+  }
+}
+/* Without room for a column, it's under their name. */
+@container (max-width: 559px) {
+  .totals tr:has(.held) {
+    display: grid;
+    grid-template-columns: 1fr 48px 58px;
+    align-items: center;
+  }
+  .totals tbody tr:has(.held) {
+    grid-template-rows: minmax(54px, auto);
+    border-top: 1.5px solid var(--tile-side);
+  }
+  .totals tr:has(.held) > * {
+    width: auto;
+    height: auto;
+    border: 0;
+  }
+  .totals thead .held {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .totals td.held {
+    grid-area: 2 / 1 / auto / -1;
+    padding: 0 0 0 46px;
+  }
+  .held div {
+    padding: 0 0 11px;
+  }
+  .held div:empty {
+    display: none;
+  }
+}
 /* However long the scores are, the next step stays in view. */
 @media (min-width: 860px) {
   .scores {

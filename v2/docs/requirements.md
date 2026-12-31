@@ -145,6 +145,7 @@ sneaky and playing to their instincts. Joyce's rules are the rules.
 
 - When a round ends, the table stays up and says why, until you ask to see the scores.
 - Start with who won, what additional score everyone picked up, and the totals.
+- Show the tiles everyone was left holding, since that's where the points come from.
 - End with which double is next.
 - The host starts the next round, so there's time to talk it over.
 

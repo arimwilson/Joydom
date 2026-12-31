@@ -73,13 +73,17 @@ function checkTurn(game: Game, views: View[]) {
   }
 }
 
-/** Every tile in a view is in that player's hand, on a line, or in an event about a played tile. */
+/**
+ * Every tile in a view is in that player's hand, on a line, or in an event about a played tile.
+ * Once the round is over, everyone sees every hand.
+ */
 function checkTilesSeen(game: Game, view: View, seat: number, checkedEvents: number) {
   const events = view.events.slice(checkedEvents);
   const known = new Set(
     [
       ...startingTile(game),
       ...game.players[seat].hand,
+      ...(game.result ? game.players.flatMap(({ hand }) => hand) : []),
       ...game.players.flatMap(({ line }) => line),
       ...events.flatMap((e) => (e.type === "played" ? [e.tile] : [])),
     ].map(id),
@@ -92,12 +96,13 @@ function checkTilesSeen(game: Game, view: View, seat: number, checkedEvents: num
 /** Nothing else in a view hints at hidden tiles. Shuffling them doesn't change a thing in it. */
 function checkNoHints(game: Game, view: View, random: Random) {
   const { seat } = view;
+  const seen = (i: number) => i === seat || game.result !== null;
   const hidden = [
     ...game.bones,
-    ...game.players.flatMap(({ hand }, i) => (i === seat ? [] : hand)),
+    ...game.players.flatMap(({ hand }, i) => (seen(i) ? [] : hand)),
   ].sort(() => random() - 0.5);
   const players = game.players.map((player, i) =>
-    i === seat ? player : { ...player, hand: hidden.splice(0, player.hand.length) },
+    seen(i) ? player : { ...player, hand: hidden.splice(0, player.hand.length) },
   );
   const redealt = viewFor({ ...game, players, bones: hidden }, seat);
   if (JSON.stringify(redealt) !== JSON.stringify(view)) {

@@ -636,6 +636,18 @@ describe("R14. Scoring", () => {
     expect(game.players.map((p) => p.total)).toEqual([10, 10, 30]);
   });
 
+  test("everyone sees what everyone was left holding, but only once the round is over", () => {
+    const before = table({ hands: [[[9, 1]], [[0, 0]], [[2, 1], [9, 8], [9, 9]]] });
+    const held = (game: Game, seat: number) => viewFor(game, seat).players.map((p) => p.held);
+    const over = ok(before, 0, play(9, 1, 0));
+    const next = ok(over, 0, { type: "nextRound" });
+    for (const seat of [0, 1, 2]) {
+      expect(held(before, seat)).toEqual([[], [], []]);
+      expect(held(over, seat)).toEqual([[], [[0, 0]], [[9, 9], [9, 8], [2, 1]]]);
+      expect(held(next, seat)).toEqual([[], [], []]);
+    }
+  });
+
   test("a blocked round is won by whoever has the fewest pips in it, and a tie is shared", () => {
     let game = table({
       hands: [[[9, 1], [5, 4]], [[6, 3]], [[6, 4]]],

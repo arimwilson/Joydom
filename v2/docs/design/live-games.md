@@ -266,9 +266,12 @@ show.
   left, whose turn it is, scores, who is connected, and recent events. An event
   names a tile only if it was played. A draw is just "Reece drew". Everyone knows which
   double the round aimed for, but which one starts it is hidden until it's played.
+- **What everyone gets once a round is over:** the tiles each player was left holding. By
+  then nobody can take anything back, so they can't change what happens. The next round's
+  tiles are as hidden as ever.
 - **What only you get:** your tiles, which lines each of them fits, whether you're
   walking, and an offer to react when someone opens or blocks your line.
-- **What nobody gets:** other hands, the order of the bone pile, and whether
+- **What nobody gets:** other hands during a round, the order of the bone pile, and whether
   someone else forgot to say "Walking".
 - **People without a seat** get the names and which seats are free. They don't
   get the table, because watching isn't in 2.0.
@@ -361,14 +364,20 @@ interface, and no extra text.
 | Join | Before the game starts: "Ari saved you a seat", who's here, and a box for your name. The first person there sees "Pull up a chair". After: tap your name to come back, or type a name and take over a computer's seat. With no free seat: "Join the next game", and once you've typed a name, "You're in the next game". With no such game: "No game here" |
 | Waiting room | Who's here and who's offline, share the link, the host's controls. Everyone else sees the length, the theme, and "Waiting for Ari to start" |
 | Table | Every line with its penny, how many tiles each player has left, your hand, whose turn it is, and "14 bones left" or "No bones left" |
-| Between rounds | Opens when you tap "See scores". Who won, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
-| Final scores | Opens from "See scores" after the last round, in place of Between rounds. The winner or winners, points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
+| Between rounds | Opens when you tap "See scores". Who won, the tiles everyone was left holding, points added, totals, and then the next double. The host gets "Start round 3", and everyone else sees "Waiting for Ari to start round 3" |
+| Final scores | Opens from "See scores" after the last round, in place of Between rounds. The winner or winners, the tiles and points from the last round, totals. The host gets "Play again", and everyone else sees "Waiting for Ari" |
 | Rules | The rules page and Joyce's story |
 
 **The menu**, at the upper right of the table and the waiting room, holds Scores, the
 layout you aren't looking at, Rules, Joyce's story, and Leave game. The waiting room leaves
 out Scores and the layout. During a round, Scores shows the totals without that round, and
 "Back to the table".
+
+**Tiles on the scores** lie on their side, biggest first, with a short side of 28 pixels.
+They're in a column beside the points if the list is at least 560 pixels wide, and under each
+player's name if it isn't. Whoever went out has none. In simulated games, the median was 2
+tiles with eight players and 5 with two, and the most was 18, so they take as many rows as
+they need.
 
 **Two layouts.** The table can be drawn as Lines or as the pinwheel, and everything below
 works the same in both. Screens at least 600 pixels both ways start with the pinwheel, unless
@@ -575,7 +584,7 @@ allowed moves, take-backs, and calls. After every action:
 - The player whose turn it is can play, draw, or pass, and only one of those.
 - Every round ends.
 - For every seat, every tile in its view is in its own hand, on a line, or in an
-  event about a played tile.
+  event about a played tile. Once the round is over, it can be in anyone's hand.
 - Nothing else in a view hints at a hidden tile. Shuffling the tiles a player can't
   see leaves their view exactly the same.
 

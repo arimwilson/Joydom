@@ -97,6 +97,21 @@ async function playRound(pages: Page[], drag = false) {
 const standings = (page: Page) =>
   page.locator(".totals tbody tr").evaluateAll((rows) => rows.map((row) => row.textContent));
 
+/** Checks that everyone's tiles on the scores add up to the points beside them. */
+async function checkPoints(page: Page) {
+  const rows = await page.locator(".totals tbody tr").evaluateAll((rows) =>
+    rows.map((row) => ({
+      points: Number(row.querySelector(".held + td")!.textContent),
+      tiles: [...row.querySelectorAll(".domino")].map((tile) => tile.ariaLabel!),
+    })),
+  );
+  const pips = (tile: string) => tile.split("-").reduce((sum, n) => sum + Number(n), 0);
+  for (const { points, tiles } of rows) {
+    expect(tiles.reduce((sum, tile) => sum + pips(tile), 0), `${tiles}`).toBe(points);
+  }
+  expect(rows.some(({ tiles }) => tiles.length > 0)).toBe(true);
+}
+
 async function sitDown(page: Page, name: string) {
   await page.getByLabel("Your name").fill(name);
   await tap(button(page, "Sit down"));
@@ -159,7 +174,10 @@ test("four people play a round on two phones, a tablet, and a desktop", async ({
   }
   const scores = await standings(ari);
   expect(scores.length).toBe(4);
-  for (const page of pages) expect(await standings(page)).toEqual(scores);
+  for (const page of pages) {
+    expect(await standings(page)).toEqual(scores);
+    await checkPoints(page);
+  }
   await expect(pages[1].getByText("Waiting for Ari to start round 2")).toBeVisible();
 
   await tap(button(ari, "Start round 2"));
