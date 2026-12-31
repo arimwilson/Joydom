@@ -61,6 +61,8 @@ const someone: Sitter = {
 export interface PlayerView extends Sitter {
   name: string;
   tiles: number;
+  /** What they were left holding, biggest first. Empty until the round is over. */
+  held: Tile[];
   line: Tile[];
   penny: boolean;
   total: number;
@@ -98,6 +100,8 @@ export interface View {
   winners: number[] | null;
 }
 
+const biggestFirst = (tiles: Tile[]) => tiles.toSorted((a, b) => b[0] - a[0] || b[1] - a[1]);
+
 /**
  * What one seat may see (§5). Apart from the reason a move was refused, this is the only way
  * anything leaves the server, so add a field here only if that seat may know it.
@@ -118,6 +122,7 @@ export function viewFor(game: Game, seat: number, sitters: Sitter[] = []): View 
         name: player.name,
         avatar,
         tiles: player.hand.length,
+        held: game.result ? biggestFirst(player.hand) : [],
         line: player.line,
         penny: player.penny,
         total: player.total,
@@ -130,9 +135,10 @@ export function viewFor(game: Game, seat: number, sitters: Sitter[] = []): View 
         canCover,
       };
     }),
-    hand: game.players[seat].hand
-      .toSorted((a, b) => b[0] - a[0] || b[1] - a[1])
-      .map((tile) => ({ tile, lines: linesFor(game, seat, tile) })),
+    hand: biggestFirst(game.players[seat].hand).map((tile) => ({
+      tile,
+      lines: linesFor(game, seat, tile),
+    })),
     canDraw: canDraw(game, seat),
     canPass: canPass(game, seat),
     canTakeBack: canTakeBack(game, seat),

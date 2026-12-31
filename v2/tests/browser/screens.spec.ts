@@ -1,5 +1,5 @@
 import { type Locator, expect } from "@playwright/test";
-import type { GameEvent } from "../../src/game/game";
+import type { GameEvent, Tile } from "../../src/game/game";
 import type { Screen, SeatInfo } from "../../src/server/messages";
 import { chooseLayout, hideTips, longLine, names, open, player, test, view } from "./pretend";
 
@@ -54,6 +54,64 @@ test("scores are listed lowest first", async ({ page, home }) => {
   await page.getByText("See scores").click();
   await expect(page.locator(".totals tbody th")).toHaveText(["Reece", "Joe", "Ari"]);
   await expect(page.locator(".totals .total")).toHaveText(["12", "21", "30"]);
+});
+
+test("the scores show the tiles everyone was left holding, but the menu's don't", async ({ page, home }) => {
+  const held: Tile[][] = [[[9, 7], [5, 5], [1, 0]], [], [[0, 0]]];
+  const players = names.slice(0, 3).map((name, i) => player(name, { held: held[i], total: 40 - i }));
+  const points = [27, 0, 0];
+  const over = { turn: null, result: { winners: [1], points }, nextDouble: 8 };
+  const { send } = await open(page, home, view(players, [[9, 7], [5, 5], [1, 0]], over));
+  const row = (name: string) => page.locator(".totals").getByRole("row", { name });
+  const table = page.locator(".totals");
+  for (const [width, beside] of [[320, false], [411, false], [750, true], [1280, true]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    send(view(players, [], over));
+    if (await page.getByText("See scores").isVisible()) await page.getByText("See scores").click();
+    await expect(table.getByRole("columnheader")).toHaveText([
+      "Lowest total wins", "Tiles left", "This round", "Total",
+    ]); // prettier-ignore
+    const tiles = row("Ari").locator(".domino");
+    await expect(tiles).toHaveCount(3);
+    expect(await tiles.evaluateAll((all) => all.map((e) => e.ariaLabel))).toEqual(["9-7", "5-5", "1-0"]);
+    await expect(row("Callie").getByRole("img", { name: "0-0" })).toBeVisible();
+    await expect(row("Reece").locator(".domino")).toHaveCount(0);
+    // They're beside the name if there's room, and under it if there isn't.
+    const name = (await row("Ari").getByText("Ari").boundingBox())!;
+    const tile = (await tiles.first().boundingBox())!;
+    expect(tile.y > name.y + name.height, `${width} wide`).toBe(!beside);
+  }
+  send(view(players.map((p) => ({ ...p, held: [] })), [[5, 2]], { round: 2 }));
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Scores" }).click();
+  await expect(table.getByRole("columnheader")).toHaveText(["Lowest total wins", "Total"]);
+  await expect(table.locator(".domino")).toHaveCount(0);
+});
+
+test("however many tiles they were left holding, nothing runs off the side", async ({ page, home }) => {
+  // 18 is the most anyone had in 1,500 rounds between two computers.
+  const held = [...longLine, [9, 9]] as Tile[];
+  const players = names.map((name) => ({
+    ...player(name, { held, total: 188, computer: true, personality: "forgetful" }),
+    name: `Grandma ${name} Wilson`,
+  }));
+  const points = names.map(() => 144);
+  const over = { round: 3, turn: null, result: { winners: [0], points }, winners: [0] };
+  await open(page, home, view(players, [], over));
+  await page.getByText("See scores").click();
+  for (const width of [320, 360, 411, 750, 860, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    const outside = await page.locator(".totals").evaluate((table) => {
+      const { left, right } = table.getBoundingClientRect();
+      const parts = [...table.querySelectorAll("th, td, .domino, .named")];
+      return parts.filter((e) => {
+        const box = e.getBoundingClientRect();
+        return box.left < left || box.right > right;
+      }).length;
+    });
+    expect(outside, `${width} wide`).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
 });
 
 test("if the host removes you, you go home, and the link still works", async ({ page, home }) => {

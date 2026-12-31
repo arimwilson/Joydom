@@ -51,6 +51,7 @@ export const player = (name: string, more: Partial<PlayerView> = {}): PlayerView
   name,
   avatar: AVATARS[names.indexOf(name)],
   tiles: 5,
+  held: [],
   line: [[9, 6], [6, 2]],
   penny: false,
   total: 0,

@@ -153,7 +153,10 @@ export class Player {
   }
 }
 
-/** Every tile sent to anyone is in their own hand, on a line, or in an event about a played tile. */
+/**
+ * Every tile sent to anyone is in their own hand, on a line, or in an event about a played tile.
+ * Once the round is over, it can also be one that someone was left holding.
+ */
 function checkNothingHidden(update: Update) {
   const { screen } = update;
   if (screen.type !== "table") {
@@ -165,7 +168,7 @@ function checkNothingHidden(update: Update) {
   const known = new Set(
     [
       ...view.hand.map(({ tile }) => tile),
-      ...view.players.flatMap(({ line }) => line),
+      ...view.players.flatMap(({ line, held }) => (view.result ? [...line, ...held] : line)),
       ...view.events.flatMap((e) => (e.type === "played" || e.type === "started" ? [e.tile] : [])),
     ].map(id),
   );

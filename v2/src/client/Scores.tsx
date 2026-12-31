@@ -3,7 +3,7 @@ import type { Tile } from "../game/game";
 import type { View } from "../game/view";
 import { YOU } from "../server/messages";
 import type { Send } from "./connection";
-import { ComputerMark, Domino, DominoShape } from "./Domino";
+import { ComputerMark, Domino, DominoShape, tileName } from "./Domino";
 import { Title } from "./Logo";
 import { Face } from "./Reactions";
 import { Celebration } from "./Scenery";
@@ -121,7 +121,10 @@ const ScoresPage = ({ view, heading, title, points, fan, children, reactions }: 
   </div>
 );
 
-/** Everyone's total, lowest first, and what the last round added if there's a heading for it. */
+/**
+ * Everyone's total, lowest first. If there's a heading for the last round's points, it shows them
+ * too, and the tiles they came from.
+ */
 function Totals({ view, points }: { view: View; points?: string }) {
   const rows = view.players
     .map((player, seat) => ({ ...player, seat, added: view.result?.points[seat] }))
@@ -131,12 +134,19 @@ function Totals({ view, points }: { view: View; points?: string }) {
       <thead>
         <tr>
           <th scope="col">Lowest total wins</th>
-          {points && <th scope="col">{points}</th>}
+          {points && (
+            <>
+              <th scope="col" className="held">
+                Tiles left
+              </th>
+              <th scope="col">{points}</th>
+            </>
+          )}
           <th scope="col">Total</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ seat, name, avatar, computer, personality, added, total }) => (
+        {rows.map(({ seat, name, avatar, computer, personality, held, added, total }) => (
           <tr key={name}>
             <th scope="row">
               <span>
@@ -147,7 +157,18 @@ function Totals({ view, points }: { view: View; points?: string }) {
                 </span>
               </span>
             </th>
-            {points && <td>+{added}</td>}
+            {points && (
+              <>
+                <td className="held">
+                  <div>
+                    {held.map((tile) => (
+                      <Domino key={tileName(tile)} tile={tile} size={28} upright={false} />
+                    ))}
+                  </div>
+                </td>
+                <td>+{added}</td>
+              </>
+            )}
             <td className="total">{total}</td>
           </tr>
         ))}
