@@ -58,7 +58,8 @@ export interface Reacted {
 export type Screen =
   | JoinScreen
   | WaitingRoomScreen
-  | { type: "table"; view: View; theme: Theme }
+  /** `game` tells a rematch at the same link from the game before it. */
+  | { type: "table"; game: number; view: View; theme: Theme }
   /** The host removed you. */
   | { type: "removed" }
   | { type: "noGame"; oldVersion: boolean };

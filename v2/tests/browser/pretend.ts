@@ -76,6 +76,7 @@ export const names = ["Ari", "Reece", "Callie", "Joe", "Ana", "Sam", "Morgan", "
 /** Ari's view of the table. It's Reece's turn. */
 export const view = (players: PlayerView[], hand: Tile[], more: Partial<View> = {}): Screen => ({
   type: "table",
+  game: 1,
   theme: "christmas",
   view: {
     seat: 0,

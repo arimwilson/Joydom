@@ -1,7 +1,8 @@
-import { type Locator, expect } from "@playwright/test";
+import { type Locator, type Page, expect } from "@playwright/test";
 import type { GameEvent, Tile } from "../../src/game/game";
+import type { Offer } from "../../src/game/reactions";
 import type { Screen, SeatInfo } from "../../src/server/messages";
-import { chooseLayout, hideTips, longLine, names, open, player, test, view } from "./pretend";
+import { chooseLayout, hideTips, longLine, myTurn, names, open, player, test, view } from "./pretend";
 
 // Situations that are hard to reach by playing (§8).
 
@@ -22,6 +23,63 @@ test("when you're caught, the two tiles you drew are raised until your next turn
   await expect(page.locator(".hand .raised")).toHaveCount(2);
   send(view(players, [[8, 1], [5, 2], [4, 0]], { events: [caught, played], turn: 0 }));
   await expect(page.locator(".hand .raised")).toHaveCount(0);
+});
+
+const openScores = async (page: Page) => {
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: "Scores", exact: true }).click();
+};
+
+test("looking at the scores doesn't change which tiles are raised", async ({ page, home }) => {
+  const players = names.slice(0, 3).map((name) => player(name));
+  const raised = page.locator(".hand .raised");
+  const { send } = await open(page, home, view(players, [[5, 2]]));
+  await expect(page.locator(".hand button")).toHaveCount(1);
+  send(view(players, [[8, 1], [5, 2], [4, 0]], { events: [caught] }));
+  await expect(raised).toHaveCount(2);
+  await openScores(page);
+  await page.getByText("Back to the table").click();
+  await expect(raised).toHaveCount(2);
+
+  // It's the same if you're caught while you're looking at them.
+  await openScores(page);
+  const again = { events: [caught, played, caught] };
+  send(view(players, [[8, 1], [7, 3], [6, 0], [5, 2], [4, 0]], again));
+  await page.getByText("Back to the table").click();
+  await expect(raised).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "7-3, the tile you drew" })).toBeVisible();
+
+  // On your turn, a tile you drew that fits is picked for you, and stays picked.
+  const drew: GameEvent = { type: "drew", seat: 0 };
+  const hand: [Tile, number[]][] = [[[9, 2], [0]], [[5, 2], []]];
+  send(myTurn(hand, { events: [...again.events, drew] }));
+  await expect(page.locator('.hand [aria-pressed="true"]')).toHaveAccessibleName("9-2");
+  await openScores(page);
+  await page.getByText("Back to the table").click();
+  await expect(page.locator('.hand [aria-pressed="true"]')).toHaveAccessibleName("9-2");
+});
+
+// You can miss all of it, if your phone is locked from round 1 until round 1 of the next game.
+test("a rematch with fewer players starts over, whatever you left open", async ({ page, home }) => {
+  const errors: string[] = [];
+  page.on("pageerror", ({ message }) => errors.push(message));
+  await hideTips(page);
+  await chooseLayout(page, "pinwheel");
+  await page.setViewportSize({ width: 1000, height: 800 });
+  const four = names.slice(0, 4).map((name) => player(name, name === "Joe" ? { line: longLine } : {}));
+  const offer: Offer = { about: "shed", seat: 3, event: 0, reactions: ["shock", "applause", "sympathy"] };
+  const joePlayed: GameEvent = { type: "played", seat: 3, tile: [2, 5], line: 3 };
+  const { send } = await open(page, home, view(four, [[5, 2]]));
+  send(view(four, [[5, 2]], { offer, events: [joePlayed] }));
+  await expect(page.getByText("dumped a lot of points!")).toBeVisible();
+  await page.getByRole("button", { name: /^Show \d+ more tiles$/ }).click();
+  await expect(page.getByRole("dialog", { name: "Joe’s line" })).toBeVisible();
+
+  send({ ...view(four.slice(0, 2), [[6, 1]]), game: 2 } as Screen);
+  await expect(page.getByRole("button", { name: "6-1", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("dumped a lot of points!")).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
 
 test("your line is at the bottom, and the others are above it in turn order", async ({ page, home }) => {

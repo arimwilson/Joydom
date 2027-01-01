@@ -10,6 +10,7 @@ import { ok, play, table } from "./helpers";
 const spare: Tile[] = [[1, 0], [2, 0]];
 const at = (game: Game, sitters?: Sitter[]): Screen => ({
   type: "table",
+  game: 1,
   theme: "july",
   view: viewFor(game, 0, sitters),
 });

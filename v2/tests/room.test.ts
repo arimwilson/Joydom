@@ -226,6 +226,37 @@ test("waiting for the next game", () => {
   expect(t.names).toEqual(["Ari", "Reece", "Sam", "Ana"]);
 });
 
+test("a rematch is a different game, and a new round isn't", () => {
+  const t = new Table("Ari", "Reece", "Ana", "Joe");
+  const reeceSees = () => screenFor(t.room, "reece");
+  const finish = () => {
+    t.room.game!.startingDoubles = [9, 8, 7];
+    t.room.game!.result = { winners: [0], points: [0, 0, 0, 0] };
+  };
+  t.send("ari", { type: "start" });
+  expect(reeceSees()).toMatchObject({ type: "table", game: 1, view: { round: 1 } });
+  t.room.game!.result = { winners: [0], points: [0, 0, 0, 0] };
+  t.send("ari", { type: "nextRound" });
+  expect(reeceSees()).toMatchObject({ type: "table", game: 1, view: { round: 2 } });
+
+  // Reece's phone is locked through all of this, and comes back to round 1 with fewer people.
+  t.leavePage("reece");
+  finish();
+  t.send("ari", { type: "playAgain" });
+  for (const seat of ["Ana", "Joe"]) t.send("ari", { type: "remove", seat });
+  t.send("ari", { type: "start" });
+  t.return("reece");
+  expect(reeceSees()).toMatchObject({ type: "table", game: 2, view: { round: 1 } });
+
+  // A game saved before games were counted goes on, and its rematch is different too.
+  delete t.room.games;
+  expect(reeceSees()).toMatchObject({ type: "table", game: 0 });
+  finish();
+  t.send("ari", { type: "playAgain" });
+  t.send("ari", { type: "start" });
+  expect(reeceSees()).toMatchObject({ type: "table", game: 1 });
+});
+
 test("the host picks the theme, until the game starts", () => {
   const t = new Table("Ari", "Reece");
   const july = { type: "setTheme", theme: "july" } as const;

@@ -80,6 +80,8 @@ export interface Room {
   theme: Theme;
   /** Null in the waiting room. */
   game: Game | null;
+  /** How many games have started at this link. Rooms saved before we counted don't have it. */
+  games?: number;
   /** When the current turn started. */
   turnSince: number;
   /** When anyone last did anything. */
@@ -353,6 +355,7 @@ function start(room: Room, now: number, random: Random) {
     room.length,
     random,
   );
+  room.games = (room.games ?? 0) + 1;
   room.removed = [];
   room.turnSince = now;
 }
@@ -577,5 +580,5 @@ export function screenFor(room: Room, key: string): Screen {
   });
   const view = viewFor(room.game, number, sitters);
   if (unnamed) view.players[number].name = YOU;
-  return { type: "table", theme, view };
+  return { type: "table", game: room.games ?? 0, theme, view };
 }
