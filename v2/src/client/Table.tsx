@@ -23,6 +23,11 @@ interface TableProps {
   code: string;
   send: Send;
   online: boolean;
+  /** The tile you've picked by tapping it. */
+  tapped: Tile | null;
+  onTap: (tile: Tile | null) => void;
+  /** The tiles you just drew. */
+  drawn: Tile[];
   menu: MenuItem[];
   /** Nothing if they're closed. The smiley opens them. */
   reactions: ReactNode;
@@ -34,6 +39,7 @@ const same = (a: Tile, b: Tile) => a[0] === b[0] && a[1] === b[1];
 
 export function Table(props: TableProps) {
   const { view, code, send, online, menu, reactions, smiley, onSeeScores } = props;
+  const { tapped, onTap, drawn } = props;
   const { width, height } = useWindowSize();
   const [tip, closeTip] = useStrip(view);
   const lines = useRef<HTMLElement>(null);
@@ -63,7 +69,7 @@ export function Table(props: TableProps) {
     lines,
     hand: handElement,
     onStart: () => {
-      setTapped(null);
+      onTap(null);
       playEffect("pickUp");
     },
     onPlay: (tile, line) => send({ type: "play", tile, line }),
@@ -73,15 +79,13 @@ export function Table(props: TableProps) {
   const shown = dragging && dragging.to !== null ? preview(dragging.tile, dragging.to) : hand;
   useSliding(handElement);
   // Dragging a tile shows where it fits, just as tapping it does.
-  const [tapped, setTapped] = useState<Tile | null>(null);
   const held = dragging?.tile ?? tapped;
   const pick = view.hand.find(({ tile, lines }) => held && same(tile, held) && lines.length > 0);
   const picked = pick?.tile ?? null;
   // So that a tile you take back isn't still picked.
   useEffect(() => {
-    if (!picked) setTapped(null);
+    if (!picked) onTap(null);
   }, [view]);
-  const drawn = useDrawn(view, setTapped);
   const sayings = sayingsOf(view);
   const last = lastPlayed(view.events);
   /** The line whose hidden tiles are showing. */
@@ -164,7 +168,7 @@ export function Table(props: TableProps) {
                   onClick={() => {
                     if (cannotPlay) playEffect("wontFit");
                     if (lines.length === 0) return;
-                    setTapped(isPicked ? null : tile);
+                    onTap(isPicked ? null : tile);
                     playEffect("pickUp");
                   }}
                 >
@@ -249,9 +253,9 @@ function useLanding(view: View, lines: RefObject<HTMLElement | null>) {
 /**
  * The tiles you just drew, or were made to draw, until your next turn. A tile you can play is
  * picked for you instead. The view doesn't say which tiles are new, so this compares your last two
- * hands.
+ * hands. Call it somewhere that stays open for the whole round, or it misses what you draw.
  */
-function useDrawn(view: View, pick: (tile: Tile | null) => void): Tile[] {
+export function useDrawn(view: View, pick: (tile: Tile | null) => void): Tile[] {
   const before = useRef(view);
   const [drawn, setDrawn] = useState<Tile[]>([]);
 

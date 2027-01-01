@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Tile } from "../game/game";
 import type { View } from "../game/view";
 import { keys, savedAvatar, savedName, savedTheme, usePath } from "./browser";
 import { type Send, useGame } from "./connection";
@@ -10,7 +11,7 @@ import { type Reading, ReadingPage } from "./Reading";
 import { FinalScores, MenuScores, RoundScores } from "./Scores";
 import { playEffect } from "./sound";
 import { useMuteItems, useSound, useTaps } from "./sound/useSound";
-import { Table } from "./Table";
+import { Table, useDrawn } from "./Table";
 import { Themed } from "./theme";
 import { WaitingRoom } from "./WaitingRoom";
 
@@ -151,8 +152,10 @@ function GameScreen({ screen, online, send, code, onHome, onCreate, onRead }: Ga
       return <Join screen={screen} send={send} />;
     case "waitingRoom":
       return <WaitingRoom screen={screen} send={send} menu={<Menu items={menu} />} />;
-    case "table":
-      return <AtTable key={screen.view.round} view={screen.view} {...{ online, send, code, menu }} />;
+    case "table": {
+      const { game, view } = screen;
+      return <AtTable key={`${game} ${view.round}`} {...{ view, online, send, code, menu }} />;
+    }
     default:
       return null;
   }
@@ -172,6 +175,9 @@ function AtTable({ view, code, online, send, menu }: AtTableProps) {
   const now = `${view.round} ${view.result ? "over" : "playing"}`;
   const [scoresAt, setScoresAt] = useState("");
   const { bar: reactions, showing, smiley } = useReactionBar(view, send);
+  // These are here, not in Table, so that they're the same after you look at the scores.
+  const [tapped, setTapped] = useState<Tile | null>(null);
+  const drawn = useDrawn(view, setTapped);
   const myTurn = view.turn === view.seat;
   // So that you can see it from another tab.
   useEffect(() => {
@@ -200,6 +206,9 @@ function AtTable({ view, code, online, send, menu }: AtTableProps) {
       code={code}
       send={send}
       online={online}
+      tapped={tapped}
+      onTap={setTapped}
+      drawn={drawn}
       menu={menu}
       reactions={showing && reactions}
       smiley={smiley}

@@ -335,7 +335,9 @@ the host leaves on purpose, or after a minute disconnected. It doesn't pass back
 **Play again.** The host taps it, and everyone returns to the waiting room at the
 same link, in the same seats. Anyone who was waiting joins at the end, and people
 who left on purpose are dropped. The host can change the players, the seats, or
-the length, and then starts.
+the length, and then starts. The server counts the games at each link, so that a page that
+was disconnected for all of this can tell the new game's round 1 from the old one's, and
+starts the table over.
 
 ## 7. The plain computer player
 
@@ -474,8 +476,8 @@ name. [reactions.md](reactions.md) covers both.
 - The tile you draw is raised, with a yellow side. If it fits, it's already
   picked, so the lines it fits light up too. If it doesn't, your turn is over,
   and it stays raised and outlined until your next turn. So do the two tiles you draw when
-  you're caught. Only you see which tiles they are. After a refresh, they aren't
-  raised, because the view doesn't say which tiles are new.
+  you're caught. Only you see which tiles they are. Looking at the scores doesn't change
+  that. After a refresh, they aren't raised, because the view doesn't say which tiles are new.
 - The Walking button appears only when you're walking (R10), and goes away once
   you've said it.
 - Take back appears only when you can.
